@@ -644,8 +644,9 @@ fed alone (5.70 V, white `+`, no cassette): clockwise seen from the back, as in 
 5.0 to 6.0 V: no speed difference by eye, so the speed control is likely inside the motor (a tape's pitch will tell).
 **Head cable (2026-11-29):** the big brown cable going under the mechanism holds red, white, black: red-white 309 Ohm, black open (0.L) to
 both, black to the mechanism's metal frame 0 Ohm. So likely a mono playback head on red/white, black the ground (head not seen yet).
-A thin red + brown pair beside it: likely the erase head, not measured. The red + white pair on two springy strips by the key bar:
+A thin red + brown pair beside it: 439 Ohm, likely the erase head; unsoldered. The red + white pair on two springy strips by the key bar:
 a leaf switch (photo read; likely the motor switch), keep it for the ESP to sense the keys.
+The four labelled by the user; stripping the boards is next (speaker wires not traced yet).
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
 photos: TA7668 + KBP206 rectifier + a TO-220 regulator, 2-screw supply terminal, `L GND R IN` / `R GND L OUT` JST
 connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V") and the MT3608 10-pack (LAOMAO,
