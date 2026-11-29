@@ -642,6 +642,10 @@ one inside, soldered to the two legs of a 220 uF capacitor. Both wires beep to b
 winding), so the beep doesn't give the polarity. Measured in PLAY with 6.00 V on the battery box: **white `+`, bare `-`, 5.7 V**. Unsoldered and
 fed alone (5.70 V, white `+`, no cassette): clockwise seen from the back, as in PLAY, ~0.130 A. So it runs without the boards.
 5.0 to 6.0 V: no speed difference by eye, so the speed control is likely inside the motor (a tape's pitch will tell).
+**Head cable (2026-11-29):** the big brown cable going under the mechanism holds red, white, black: red-white 309 Ohm, black open (0.L) to
+both, black to the mechanism's metal frame 0 Ohm. So likely a mono playback head on red/white, black the ground (head not seen yet).
+A thin red + brown pair beside it: likely the erase head, not measured. The red + white pair on two springy strips by the key bar:
+a leaf switch (photo read; likely the motor switch), keep it for the ESP to sense the keys.
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
 photos: TA7668 + KBP206 rectifier + a TO-220 regulator, 2-screw supply terminal, `L GND R IN` / `R GND L OUT` JST
 connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V") and the MT3608 10-pack (LAOMAO,
