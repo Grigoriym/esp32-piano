@@ -727,12 +727,19 @@ Ruled out on the way: the supply. The BAT/REC lamp flickered with the speaker's 
 and 0.141-0.147 A, and wiggling the clips and the PLAY key changed nothing; the lamp seems to follow the audio
 (inference). **The clue that found it: the mic heard in PLAY** (blowing into it, headphones in the earphone jack) =
 the record/play switch in its record position. After the fix the same tapes play; ~0.17 A in PLAY.
-**Next (the user, for 2026-11-29): record onto the Nordmende from another ESP** (a spare S3 + a PCM5102). Open first:
-the user's level test, phone into `MIC` at 1 / 3 / 6 volume steps (a first recording that way sounded distorted;
-likely overload, not checked), and a bought tape played at the same VOLUME to rule out playback. Then a divider for
-the PCM5102 into `MIC` (sized from that test), the PCM5102's `esp32-hw-checks` check and back jumpers first. The small
-jack beside `MIC` is likely REMOTE (motor on/off; usual layout, not checked). A cassette's leader (first ~5-10 s)
-takes no recording.
+**Recording from an ESP works (2026-11-29, the user: "seems fine"):** a usual ESP32 DevKit (ELEGOO, MAC
+70:4b:ca:25:bc:dc) + a PCM5102 -> a plain 3.5 mm cable from the PCM5102's socket into the Nordmende's `MIC`, no
+resistors: the firmware keeps the signal tiny instead. Wiring: `docs/recorder-wiring.html`. A headset cable with one
+3-ring plug works (the 3-ring end in the PCM5102, ~1 Ohm through ground and left). Test tones at 8 levels 6 dB apart
+(~0.17-21 mV) sounded the same on tape to the user, so likely automatic level (not checked); files play at full scale =
+~10 mV. Noise over a faint tone on playback = the cassette sat badly; reinserting it cleared it. Tested at 6.0 V, 0.5 A limit.
+- `tape/`: the ESP firmware (ESP-IDF, esp32; plays 32 kHz mono from the USB cable). `tools/tape_play.py x.mp3 y.wav*3
+  [--trim s]` (IDF python env) sends files to it; it starts at once, so for hands-on recording play it on repeat in
+  the background. A beat alone: `render_riffs.render()` with no layers (rendered TECHNO to `build-host/tape/`).
+  The tone test is `../esp32-hw-checks/pcm5102`.
+- Not looked at: the PCM5102 wires `L`/`G` the user soldered (not needed now). A cassette's leader (first ~5-10 s)
+  takes no recording. The small jack beside `MIC` is likely REMOTE (usual layout, not checked).
+- `pkill -f tape_play.py` from a command that contains that text kills its own shell: use TaskStop or `pgrep -f 'tape_pla[y]'`.
 
 **State 2026-11-11:** the user's loop saved as riffs #11 Song #5 with the `save-song` skill (first real use; it
 worked as written). New: the compact one-screen view on top of a song (the user's ask, now `save_song.py`'s default;
