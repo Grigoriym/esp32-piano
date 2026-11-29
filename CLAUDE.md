@@ -64,6 +64,9 @@ milestones.
   on the key board run through black printed bars and read ~280-300 Ω,
   above the beep threshold. A silent pair is not proof of no connection
   (4-wire wire 3 looked dead until read in Ω).
+- **A beep doesn't give a motor's polarity** (2026-11-29): the winding is a few ohms, so both wires beep to both supply contacts. I
+  wrote "bare = minus" off a beep; the user's own double-check caught it, the DC volts while running settled it.
+- **"0 Ohm" in a reply may be `0.L` (open)** (2026-11-29, boom box head): first ask what the meter shows with the probes apart.
 - **Photos are not readings**: pad type, pin labels and markings read off
   a phone photo were wrong twice (carbon vs metal pads, `EF`/`AB` label
   list). Ask for a sharp straight-on close-up before writing them anywhere.
@@ -646,7 +649,10 @@ fed alone (5.70 V, white `+`, no cassette): clockwise seen from the back, as in 
 both, black to the mechanism's metal frame 0 Ohm. So likely a mono playback head on red/white, black the ground (head not seen yet).
 A thin red + brown pair beside it: 439 Ohm, likely the erase head; unsoldered. The red + white pair on two springy strips by the key bar:
 a leaf switch (photo read; likely the motor switch), keep it for the ESP to sense the keys.
-The four labelled by the user; stripping the boards is next (speaker wires not traced yet).
+The four labelled by the user. **Stripping the boards is under way; next session starts there** (the user, 2026-11-29: "I will proceed
+later"): unsolder at the board end, keep wires long, bag the green board. Speaker wires: not traced. TONE and VOLUME are slide pots
+(one read off a photo: `A50K`), caps look pushed on, pulling them off not tried yet. Photos: `docs/teardown/boombox/2026-11-29-*`.
+After the strip: motor through a MOSFET, head (red/white/black) to the TA7668; what can't be ESP-driven is the keys (mechanical).
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
 photos: TA7668 + KBP206 rectifier + a TO-220 regulator, 2-screw supply terminal, `L GND R IN` / `R GND L OUT` JST
 connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V") and the MT3608 10-pack (LAOMAO,
