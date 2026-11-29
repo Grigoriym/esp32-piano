@@ -641,7 +641,7 @@ whole back, mechanism with the rubber band, with the new belt, with the flywheel
 one inside, soldered to the two legs of a 220 uF capacitor. Both wires beep to both battery contacts (likely through the motor's
 winding), so the beep doesn't give the polarity. Measured in PLAY with 6.00 V on the battery box: **white `+`, bare `-`, 5.7 V**. Unsoldered and
 fed alone (5.70 V, white `+`, no cassette): clockwise seen from the back, as in PLAY, ~0.130 A. So it runs without the boards.
-Speed control inside the motor: likely, not tested.
+5.0 to 6.0 V: no speed difference by eye, so the speed control is likely inside the motor (a tape's pitch will tell).
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
 photos: TA7668 + KBP206 rectifier + a TO-220 regulator, 2-screw supply terminal, `L GND R IN` / `R GND L OUT` JST
 connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V") and the MT3608 10-pack (LAOMAO,
