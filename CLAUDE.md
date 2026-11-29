@@ -692,8 +692,7 @@ listen to the deck's signal electrically (before its volume, not a microphone: t
 the kicks. The user's plan: a second ESP (a spare S3) with a PCM5102 "controls the recording". **Next, once the user
 has a tape (the user, 2026-11-26: later):** push a DIN plug into the SL 53's socket unsoldered (does it seat?), then a
 sharp straight-on photo of the plug's pin end to map plug pins to socket holes; measure the record input's level
-before feeding it (DIN inputs usually want far less than line level: a divider). The PCM5102 boards: check the back
-jumpers (H1L-H4L) on a real board, then `esp32-hw-checks` first. First recording test needs no ESP: idea 1 on the page.
+before feeding it (DIN inputs usually want far less than line level: a divider). The PCM5102 is checked (2026-11-29, Homebox); First recording test needs no ESP: idea 1 on the page.
 
 **The Nordmende MC 3060 (2026-11-28, the user's second recorder; next session continues here):** model no.
 981.402 H, `6V = 4x1,5V R6` (4 AA); keys CASS. (eject), record, PLAY, REW/REV, F.F./CUE, PAUSE; built-in mic,
@@ -739,6 +738,11 @@ resistors: the firmware keeps the signal tiny instead. Wiring: `docs/recorder-wi
   The tone test is `../esp32-hw-checks/pcm5102`.
 - Not looked at: the PCM5102 wires `L`/`G` the user soldered (not needed now). A cassette's leader (first ~5-10 s)
   takes no recording. The small jack beside `MIC` is likely REMOTE (usual layout, not checked).
+- The 30 min beat stopped after 13 min with `the board stopped after ...`: the user had unplugged the board. Up to then
+  no fault seen; a whole tape side (30+ min) hasn't been run. The PC names `the board stopped`, not the unplugging.
+- Order that worked for a new DAC: a loud tone into headphones (`LOUD_TEST 1` in the tone test, recorder unplugged) before the
+  recorder. The first tape pass was made with the PCM5102's GND/VIN not wired (noise only, no error).
+- Next (not said by the user): the SL 53 (needs a belt), the boom box strip. Offered: any file the user names.
 - `pkill -f tape_play.py` from a command that contains that text kills its own shell: use TaskStop or `pgrep -f 'tape_pla[y]'`.
 
 **State 2026-11-11:** the user's loop saved as riffs #11 Song #5 with the `save-song` skill (first real use; it

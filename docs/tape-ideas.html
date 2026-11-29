@@ -163,8 +163,7 @@ header, section { display: flex; flex-direction: column; gap: 12px; }
       <li>The SL 53's DIN socket has 7 pins (you counted). A 5-pin plug with its pins in a half circle (180&deg;) normally fits a 7-pin socket; pins 6 and 7 stay unused <span class="tag">usual for DIN, check with the plug</span>. On the standard tape socket, 1 = record in, 2 = ground, 3 = playback out, 4 / 5 = the right channel's in / out <span class="tag">standard, not checked on this recorder</span>. What 6 and 7 do on the SL 53: unknown, measure before connecting anything there.</li>
       <li>The DIN record input expects a much smaller signal than line level <span class="tag">usual for DIN, to measure</span>: a PCM5102 or PC output needs a divider in front of it, or the recording distorts.</li>
       <li>A cassette that plays: hear the SL 53 and the boom box (after its belt) play a known song.</li>
-      <li>The PCM5102 boards: check the back's jumpers H1L-H4L are bridged (XSMT unbridged = muted, the usual "no sound" on this board) and SCK goes to GND <span class="tag">listing photos + common for this board, check on yours</span>.</li>
-      <li>The PCM5102 goes through <span class="mono">esp32-hw-checks</span> first, like every new module, and gets a Homebox entry (your OK).</li>
+      <li>Done 2026-11-29: the PCM5102 works (Homebox), and an ESP32 + PCM5102 recorded the PC's sound onto the Nordmende through <span class="mono">MIC</span> (<span class="mono">tools/tape_play.py</span>).</li>
     </ol>
   </div>
 </section>
