@@ -637,6 +637,8 @@ stalls** (the user). Sound stayed quiet and uneven, the radio no better (not cle
 fault is likely in the shared part (volume, amp, speaker; inference). **The user's call: stop repairing the old
 electronics; strip them all, keep only the cassette mechanism.** Photos: `docs/teardown/boombox/` (front bay, door,
 whole back, mechanism with the rubber band, with the new belt, with the flywheel out).
+**Motor cable (2026-11-29):** the boom box's motor has one brown cable (to the green board's corner) with a bare twisted wire and a white
+one inside; bare beeps to the battery box's `-` (measured). White = `+` and the speed control being inside the motor: not tested yet.
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
 photos: TA7668 + KBP206 rectifier + a TO-220 regulator, 2-screw supply terminal, `L GND R IN` / `R GND L OUT` JST
 connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V") and the MT3608 10-pack (LAOMAO,
