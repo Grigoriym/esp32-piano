@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boom box knob base</title>
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#1b2422;--muted:#5b6964;--line:#d3dcd8;--now:#d0204a;--done:#2e7d55;--guess:#9a6a00}
+@media (prefers-color-scheme:dark){:root{--bg:#121716;--card:#1b2220;--ink:#e4ebe8;--muted:#95a39e;--line:#2e3936;--now:#ff6b8a;--done:#5cc08c;--guess:#e0b050}}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:1200px;margin:auto;display:grid;gap:20px}h1,h2,p,ol{margin:0}h2{margin-bottom:10px}ol{padding-left:1.4em}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0;overflow-x:auto}
+.now{border:3px solid var(--now)}.big{font-size:1.25rem}img{width:100%;display:block;border-radius:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.d{color:var(--done);font-weight:700}.n{color:var(--now);font-weight:700}.m{color:var(--muted)}.g{color:var(--guess);font-weight:700}
+</style>
+<main>
+<h1>Boom box: the knob base</h1>
+
+<section class="now"><h2>Do now</h2>
+<p class="big">Measure <b>M1</b>: the width of the opening, left edge to right edge, in mm. <span class="m">(Red arrow in "Measurements". Take the paper out first.)</span></p></section>
+
+<section><h2>1. What we build</h2><div class="two"><img src="teardown/boombox/2026-11-30-fit-4steps.png" alt="Four pictures: now, after the cut, base in, plate on">
+<div><p><b>Base:</b> a printed frame. Goes into the opening from the front, screwed down, stays there.</p><p><b>Plate:</b> a flat printed piece with the 10 knobs. 4 screws from the front. New layout = new plate, same base.</p>
+<p><b>Wires:</b> the ADS1115 boards sit on the back of the plate, so one plug with 4 wires (3V3, GND, SDA, SCL) goes to the ESP32.</p><p class="m">It stands out about 5 mm in front. That is fine (your call).</p><p style="margin-top:14px"><b>The plate:</b></p><img src="teardown/boombox/2026-11-30-paper-panel-fits.jpg" alt="The paper panel in the opening"><p class="m">Paper panel, 108 x 116 mm: fits with a small gap. On it: the dashed line is the line between red (cut away) and green (stays); it moved a little since.</p></div></div></section>
+
+<section><h2>2. Measurements</h2><div class="two"><img src="teardown/boombox/2026-11-30-base-measure.jpg" alt="M1 to M6 marked on the front">
+<table><tr><th></th><th>What</th><th>mm</th></tr>
+<tr><td class="d">done</td><td>Grille, width x height</td><td>108 x 116</td></tr>
+<tr><td class="d">done</td><td>How deep the black floor lies under the aluminium</td><td>3</td></tr>
+<tr><td class="n">M1</td><td>Opening, left to right</td><td class="n">now</td></tr>
+<tr><td class="m">M2</td><td>Opening, top to bottom</td><td class="m">next</td></tr>
+<tr><td class="m">M3</td><td>Aluminium strip: cassette opening to this opening</td><td></td></tr>
+<tr><td class="m">M4</td><td>Aluminium strip: dial's chrome frame to this opening</td><td></td></tr>
+<tr><td class="m">M5</td><td>Aluminium strip: this opening to where the side starts to curve</td><td></td></tr>
+<tr><td class="m">M6</td><td>Thickness of the black floor (pinch it with the caliper in the green circle)</td><td></td></tr>
+<tr><td class="m">M7</td><td>One pot: length of the threaded part</td><td></td></tr>
+<tr><td class="m">M8</td><td>One pot: the small metal tab next to the shaft, distance from the shaft's middle</td><td></td></tr>
+<tr><td class="m">M9</td><td>One knob cap: how wide</td><td></td></tr></table></div></section>
+
+<section><h2>3. Parts</h2><table><tr><th>Part</th><th>How many</th><th>Have it?</th></tr>
+<tr><td>Printed base, printed plate</td><td>1 + 1</td><td>base drafted, waits for M1 to M6; plate after M7 to M9</td></tr>
+<tr><td>Pots with knobs (WH148, 10k)</td><td>10</td><td>in Homebox; whether the ones on the piano now get reused: you decide</td></tr>
+<tr><td>ADS1115 boards</td><td>3</td><td>5 in Homebox, 2 of them on the piano now</td></tr>
+<tr><td>Screws, 3 mm self-tapping: 6 flat head (base), 4 (plate)</td><td>10</td><td>in Homebox; the length follows from M6</td></tr>
+<tr><td>4-wire plug</td><td>1</td><td>not chosen</td></tr></table></section>
+
+<section><h2>4. Order of work</h2><ol>
+<li class="d">Boom box apart, grille off, paper panel tried</li>
+<li class="n">Measure M1 to M9, one by one</li>
+<li>I finish the base; you print it and lay it in</li>
+<li>Draw the cutting line along the base's inner edge, then cut the lattice out</li>
+<li>Screw the base in</li>
+<li>Plate: print, put pots and boards on, wire, screw on</li></ol></section>
+
+<section><h2>5. Not decided yet</h2><p>Screen, 32x8 matrix, LED module, menu knob, the ESP32's place (idea: over the mechanism), power. After the base.</p></section>
+
+<section><h2>6. Posts inside</h2><p>Read off photos. Red can go. Green stays (back cover screws, mechanism screw).</p><img src="teardown/boombox/2026-11-30-fit-posts.jpg" alt="Posts to keep and posts that can go"></section>
+</main></html>

@@ -299,6 +299,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   74HC595s on D25/D26/D27, 1 kHz timer), `viz.c` (the "Mix" picture: falling notes + beat count) and its test are in
   git at `007f8a5`; D25/D26/D27 are free again. `docs/matrix-ideas.html` (9 picture ideas) stays. Likely successor:
   the 32x8 MAX7219 board (Homebox, both passed `esp32-hw-checks` check 4 on 25/26/27, 2026-11-09), not decided.
+- `docs/boombox-base.html`: the boom box knob base (2026-11-30), see Next step.
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Moving to the ESP32-S3 DevKitC-1** (2026-11-21, Homebox unit `cc:68:c7:97:ee:4c`, all self-tests pass; its XMC
   flash 20 70 18 needs the bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343). The
@@ -614,6 +615,23 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**State 2026-11-30 (next session starts here): the knob base for the boom box.** The boom box is fully apart and stripped
+(the user). **Everything for the base is on one page, `docs/boombox-base.html`** (4 pictures, measurements M1-M9, parts,
+order of work); keep it as the only page, its red "Do now" box first. Waiting for **M1, the opening's width**.
+- The user's calls: the cassette player stays; the old sliders + buttons section comes out (connected to the dial strip);
+  the grey grille is off (glued; aluminium edges bent, fine); the lattice under it gets cut out completely; a base that
+  stays plus a swappable plate with the knobs (customizable); easy to insert and holding well matters, looks don't.
+- Proposed by me: base frame from the front with a rim over the bent edges, 6 screws into the black ledge left after
+  the cut; plate 108 x 116 x 3 on 4 screws, ADS1115s on its back (3 boards, 10 pots) so 4 wires to the ESP; stands out
+  ~5 mm. Back plate for the boards over the mechanism (the green board's old posts). Screen, matrix, LED module, knob,
+  ESP place and power: open. The dial's clear half is only its right half, its size not measured.
+- Measured: grille 108 x 116 (ruler), black floor 3 mm under the aluminium. A 108 x 116 paper panel fits with a small gap.
+  Nothing cut. Posts read off photos: the two long ones below the lattice match no back-cover screw.
+- `enclosure/boombox/knob_base.scad`: a draft with guesses (rim width, 0.3 play, floor-screw holes); its first STL was
+  deleted, export a new one only from M1-M6 (`enclosure/stl/boombox/`, gitignored). Screw pilots and the countersink
+  aren't checked against the real screws (Homebox: 3.64 across the thread, 4.0 clearance).
+- The cardboard/paper template: `docs/boombox-panel.pdf` is enlarged 1/0.96 for a print with "Shrink to Printable Area".
+
 **2026-11-21, the boom box:** the parts may move into a cassette radio, a "Tokyo Flipper TR-404AL" (the user's;
 label: AC 220 V 8 W, BATT 6 V = 4 C cells): it would replace the printed box. Opened (back off, photo in the chat
 only): mains transformer top left, radio board (brown) + tuning gang + ferrite antenna on the right half, the cassette
@@ -649,8 +667,7 @@ fed alone (5.70 V, white `+`, no cassette): clockwise seen from the back, as in 
 both, black to the mechanism's metal frame 0 Ohm. So likely a mono playback head on red/white, black the ground (head not seen yet).
 A thin red + brown pair beside it: 439 Ohm, likely the erase head; unsoldered. The red + white pair on two springy strips by the key bar:
 a leaf switch (photo read; likely the motor switch), keep it for the ESP to sense the keys.
-The four labelled by the user. **Stripping the boards is under way; next session starts there** (the user, 2026-11-29: "I will proceed
-later"): unsolder at the board end, keep wires long, bag the green board. Speaker wires: not traced. TONE and VOLUME are slide pots
+The four labelled by the user. **Stripped 2026-11-30, see the State above**: unsolder at the board end, keep wires long, bag the green board. Speaker wires: not traced. TONE and VOLUME are slide pots
 (one read off a photo: `A50K`), caps look pushed on, pulling them off not tried yet. Photos: `docs/teardown/boombox/2026-11-29-*`.
 After the strip: motor through a MOSFET, head (red/white/black) to the TA7668; what can't be ESP-driven is the keys (mechanical).
 **Ordered 2026-11-28 for it:** a TA7668 tape-head preamp board ("Ticha TA7668 Tape Drive Preamp", Amazon.de; listing
