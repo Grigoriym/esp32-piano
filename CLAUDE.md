@@ -615,21 +615,31 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-11-30 (next session starts here): the knob base for the boom box.** The boom box is fully apart and stripped
-(the user). **Everything for the base is on one page, `docs/boombox-base.html`** (4 pictures, measurements M1-M9, parts,
-order of work); keep it as the only page, its red "Do now" box first. M1/M2 (the opening) = the grille's 108 x 116 (the paper panel that size fits; the user: "didn't we measure that already?"). M6 (floor thickness) dropped: the floor is uneven (the user), a screw poking through only reaches the empty inside. M3 = 9.54, M4 = 5.80, M5 = 9 (first said 0.9, corrected). Base drawn from them (fixing screws M3 x 10 flat head), STL exported 2026-12-03. Waiting for **the user's fit-test print**. The removed grille has a second layer whose left and bottom edges stuck out and sat under the aluminium (the user, photo `2026-12-03-grille-back-flanges.jpg`): the original was held by tabs there. Measured on it: left 2.40, bottom 7.58. The base copies it (2026-12-03): 2 mm tabs left and bottom (2.0 thick: the aluminium is 0.57, so 2.43 under it), the plug 2.5 mm short on the right and top to slide them in, 3 screws on the right only. The user: no guesses in it; aluminium 0.57 thick, strip below the opening 13.64; M3 flat head 5.37 across. All measured; the countersink cone assumes the usual 90 degrees. Next: the user prints the fit test.
+**State 2026-12-03 (next session starts here): the boom box knob base is drawn and ready to print.** The boom box is
+fully apart and stripped (the user). **Everything for the base is on one page, `docs/boombox-base.html`**: its red "Do
+now" box first, then "How it works, step by step" (6 steps: front view + cuts through the left and right edge), the
+measurements, parts, order of work; keep it the only page. **Next: the user prints `enclosure/stl/boombox/knob_base.stl`
+(flat face down) and tries it in the opening, no screws, nothing cut:** does it slide in, does the lip cover the gap.
+Then: mark the base's inner edge on the lattice, cut the lattice out, screw the base in; then the knob plate (M7-M9:
+pot thread length, pot tab distance, knob cap width, not measured yet).
+- How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
+  the aluminium (photo `2026-12-03-grille-back-flanges.jpg`). The base: 2 mm tabs left and bottom, 2.0 thick; the plug
+  2.5 mm short on the right and top, so it drops in at the top right and slides down-left; 3 M3 x 10 flat-head screws on
+  the right only into the black ledge. Lip past the plug: left 4, top 5.5, right 5.5, bottom 4.
+- Measured (the user, ruler/caliper): grille face 108 x 116 = the opening (a paper panel that size fits with a small
+  gap); aluminium face to black floor 3; aluminium sheet 0.57; aluminium room around the opening: left 9.54 (to the
+  cassette window), top 5.80 (to the dial's chrome frame), right 9 (to the curve; first said 0.9, the photo didn't fit,
+  asked), bottom 13.64; M3 flat head 5.37 across. Not measured, on purpose: the floor's thickness (uneven, the user; a
+  screw that pokes through only reaches the inside). Only assumption left: the countersink cone's 90 degrees.
 - The user's calls: the cassette player stays; the old sliders + buttons section comes out (connected to the dial strip);
   the grey grille is off (glued; aluminium edges bent, fine); the lattice under it gets cut out completely; a base that
-  stays plus a swappable plate with the knobs (customizable); easy to insert and holding well matters, looks don't.
-- Proposed by me: base frame from the front with a rim over the bent edges, 6 screws into the black ledge left after
-  the cut; plate 108 x 116 x 3 on 4 screws, ADS1115s on its back (3 boards, 10 pots) so 4 wires to the ESP; stands out
-  ~5 mm. Back plate for the boards over the mechanism (the green board's old posts). Screen, matrix, LED module, knob,
-  ESP place and power: open. The dial's clear half is only its right half, its size not measured.
-- Measured: grille 108 x 116 (ruler), black floor 3 mm under the aluminium. A 108 x 116 paper panel fits with a small gap.
-  Nothing cut. Posts read off photos: the two long ones below the lattice match no back-cover screw.
-- `enclosure/boombox/knob_base.scad`: a draft with guesses (rim width, 0.3 play, floor-screw holes); its first STL was
-  deleted; the 2026-12-03 STL is from the measurements (`enclosure/stl/boombox/`, gitignored). Screw pilots and the countersink
-  aren't checked against the real screws (Homebox: 3.64 across the thread, 4.0 clearance).
+  stays plus a swappable plate with the knobs (customizable); easy to insert and holding well matters, looks don't; no
+  guesses in a print file (2026-12-03).
+- Proposed by me, not built yet: the plate on 4 screws into the base's corners, ADS1115s on its back (3 boards, 10 pots)
+  so 4 wires to the ESP; stands out ~5 mm. Back plate for the boards over the mechanism (the green board's old posts).
+  Screen, matrix, LED module, knob, ESP place and power: open. The dial's clear half is only its right half, its size
+  not measured. Posts read off photos: the two long ones below the lattice match no back-cover screw.
+- `enclosure/boombox/knob_base.scad` (STL in `enclosure/stl/boombox/`, gitignored; re-export after any change).
 - The cardboard/paper template: `docs/boombox-panel.pdf` is enlarged 1/0.96 for a print with "Shrink to Printable Area".
 
 **2026-11-21, the boom box:** the parts may move into a cassette radio, a "Tokyo Flipper TR-404AL" (the user's;
