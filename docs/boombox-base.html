@@ -22,7 +22,7 @@ figure{margin:0}figcaption{color:var(--muted);font-size:.9rem;margin-bottom:6px}
 <h1>Boom box: the knob base</h1>
 
 <section class="now"><h2>Do now</h2>
-<p class="big">Print the base: <code>enclosure/stl/boombox/knob_base.stl</code>, flat face down. Then try it in the opening, no screws, nothing cut: drop it in, slide it left and down so the tabs go under the aluminium. Does it go in, and does the edge cover the gap all round?</p><p class="m">Held like the old grille: 2 mm tabs on the left and bottom go under the aluminium (the grille had 2.40 and 7.58); 3 screws on the right. Scrape old glue off the floor along the left and bottom edges if the tabs don't slide.</p><img src="teardown/boombox/2026-12-03-base-render.png" alt="The base seen from the front" style="max-width:320px"></section>
+<p class="big">Print the base: <code>enclosure/stl/boombox/knob_base.stl</code>, flat face down. Then try it in the opening, no screws, nothing cut: drop it in, slide it left and down so the tabs go under the aluminium. Does it go in, and does the edge cover the gap all round?</p><p class="m">Held like the old grille: 2 mm tabs on the left and bottom go under the aluminium (the grille had 2.40 and 7.58), 2 mm thick, in the 2.43 mm under the 0.57 mm aluminium; 3 screws on the right. Scrape old glue off the floor along the left and bottom edges if the tabs don't slide.</p><img src="teardown/boombox/2026-12-03-base-render.png" alt="The base seen from the front" style="max-width:320px"></section>
 
 <section id="how"><h2>How it works, step by step</h2>
 <div class="stepbar"><button id="hw-prev">&larr;</button><span id="hw-btns"></span><button id="hw-next">&rarr;</button></div>
@@ -55,19 +55,19 @@ figure{margin:0}figcaption{color:var(--muted);font-size:.9rem;margin-bottom:6px}
 <svg viewBox="-14 -9 30 18" class="hwsvg cut">
  <rect x="-14" y="-9" width="30" height="18" fill="#f4f1ea"/>
  <text x="-13.5" y="-7.3" class="s">outside (you)</text><text x="-13.5" y="8.4" class="s">inside the boom box</text>
- <rect x="-14" y="0" width="14" height="1" fill="#9aa3a8"/><text x="-13.5" y="-0.4" class="s">aluminium</text>
+ <rect x="-14" y="0" width="14" height="0.57" fill="#9aa3a8"/><text x="-13.5" y="-0.4" class="s">aluminium</text>
  <rect id="hw-lfloor" x="-14" y="3" width="30" height="2" fill="#262626"/><text x="-13.5" y="4.4" class="s" style="fill:#fff">black floor</text>
  <g id="hw-lbase" class="mv">
-  <rect x="-4" y="-2" width="14" height="2" class="base"/><rect x="0" y="0" width="10" height="3" class="base"/><rect x="-2" y="2" width="2.05" height="1" class="base"/>
-  <text x="-2.4" y="2.85" class="s" text-anchor="end" style="fill:#b0501a;font-weight:700">tab</text>
+  <rect x="-4" y="-2" width="14" height="2" class="base"/><rect x="0" y="0" width="10" height="3" class="base"/><rect x="-2" y="1" width="2.05" height="2" class="base"/>
+  <text x="-2.4" y="2.6" class="s" text-anchor="end" style="fill:#b0501a;font-weight:700">tab</text>
  </g>
  <rect id="hw-lplate" x="0" y="-5" width="16" height="3" fill="#3a7bd5"/>
- <text id="hw-lgap" x="1.25" y="1.5" class="s red" text-anchor="middle">gap</text>
+ <text id="hw-lgap" x="1.25" y="0.95" style="font-size:.7px" class="s red" text-anchor="middle">gap</text>
 </svg></figure>
 <figure><figcaption>Cut through the <b>right</b> edge, seen from above (top edge: the same, no screws)</figcaption>
 <svg viewBox="92 -9 30 18" class="hwsvg cut">
  <rect x="92" y="-9" width="30" height="18" fill="#f4f1ea"/>
- <rect x="108" y="0" width="14" height="1" fill="#9aa3a8"/><text x="114.5" y="-0.4" class="s">aluminium</text>
+ <rect x="108" y="0" width="14" height="0.57" fill="#9aa3a8"/><text x="114.5" y="-0.4" class="s">aluminium</text>
  <rect id="hw-rfloor" x="92" y="3" width="30" height="2" fill="#262626"/>
  <g id="hw-rbase" class="mv">
   <rect x="95.5" y="-2" width="15.5" height="2" class="base"/><rect x="95.5" y="0" width="10" height="3" class="base"/>
@@ -78,7 +78,7 @@ figure{margin:0}figcaption{color:var(--muted);font-size:.9rem;margin-bottom:6px}
  <text id="hw-rpoke" x="104" y="7.4" class="s">screw tip: inside, harmless</text>
 </svg></figure>
 </div>
-<p class="m" style="margin-top:8px">Orange: the printed base. Blue: the knob plate. Dashed black line: the edge of the aluminium. Dashed orange: the tabs, hidden under the aluminium. The aluminium's thickness (1 mm here) and the floor's are guesses; everything else is to scale from your measurements.</p>
+<p class="m" style="margin-top:8px">Orange: the printed base. Blue: the knob plate. Dashed black line: the edge of the aluminium. Dashed orange: the tabs, hidden under the aluminium. To scale from your measurements (aluminium 0.57 thick, 3 mm from its face to the floor), except the floor's own thickness: not needed, drawn 2 mm.</p>
 </section>
 
 <section><h2>1. What we build</h2><div class="two"><img src="teardown/boombox/2026-11-30-fit-4steps.png" alt="Four pictures: now, after the cut, base in, plate on">

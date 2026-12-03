@@ -11,7 +11,8 @@ W = 108; H = 116;       // the grille's face (user, ruler, 2026-11-30); a paper 
 deep = 3;               // aluminium face to black floor (user)
 slide = 2.5;            // the plug's play on the right and at the top, for sliding the tabs in
 tab = [2.0, 2.0];       // left, bottom: how far the tabs reach under the aluminium (grille: 2.40, 7.58)
-tab_t = 1.0;            // ASSUMED: the aluminium sheet's thickness is not measured; tabs lie on the floor
+tab_t = 2.0;            // tabs lie on the floor; aluminium 0.57 thick (user, caliper, 2026-12-03), so under it
+                        // there is 3 - 0.57 = 2.43: the tab takes 2.0, leaving 0.43 play for the sliding
 rim_t = 2;
 // past the plug's edge; room on the aluminium (user, 2026-12-03): left 9.54, top 5.80 (to the dial's
 // chrome frame), right 9.0 (to the curve), bottom not measured (photo: wider than left). Top and right
