@@ -16,7 +16,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px
 <h1>Boom box: the knob base</h1>
 
 <section class="now"><h2>Do now</h2>
-<p class="big">Measure <b>M5</b>: the aluminium strip right of this opening, from the opening's edge to where the side starts to curve, in mm. <span class="m">(Blue M5 mark in "Measurements".)</span></p></section>
+<p class="big">Print the base: <code>enclosure/stl/boombox/knob_base.stl</code>, flat face down. Then just lay it into the opening: no screws, nothing cut. Does it go in, and does the edge cover the gap all round?</p><img src="teardown/boombox/2026-12-03-base-render.png" alt="The base seen from the front" style="max-width:320px"></section>
 
 <section><h2>1. What we build</h2><div class="two"><img src="teardown/boombox/2026-11-30-fit-4steps.png" alt="Four pictures: now, after the cut, base in, plate on">
 <div><p><b>Base:</b> a printed frame. Goes into the opening from the front, screwed down, stays there.</p><p><b>Plate:</b> a flat printed piece with the 10 knobs. 4 screws from the front. New layout = new plate, same base.</p>
@@ -29,7 +29,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px
 <tr><td class="d">done</td><td>M1, M2: opening, width x height: the 108 x 116 paper panel fits with a small gap, so the base's insert is 108 x 116 less a little play</td><td>108 x 116</td></tr>
 <tr><td class="d">done</td><td>M3, aluminium strip: cassette opening to this opening</td><td>9.54</td></tr>
 <tr><td class="d">done</td><td>M4, aluminium strip: dial's chrome frame to this opening</td><td>5.80</td></tr>
-<tr><td class="n">M5</td><td>Aluminium strip: this opening to where the side starts to curve</td><td class="n">now</td></tr>
+<tr><td class="d">done</td><td>M5, aluminium strip: this opening to where the side starts to curve</td><td>9</td></tr>
 <tr><td class="d">skip</td><td>M6, the black floor's thickness: not needed. It is uneven, and a screw that pokes out at the back only reaches the empty inside of the box. Take screws long enough to bite.</td><td></td></tr>
 <tr><td class="m">M7</td><td>One pot: length of the threaded part</td><td></td></tr>
 <tr><td class="m">M8</td><td>One pot: the small metal tab next to the shaft, distance from the shaft's middle</td><td></td></tr>
@@ -44,11 +44,11 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px
 
 <section><h2>4. Order of work</h2><ol>
 <li class="d">Boom box apart, grille off, paper panel tried</li>
-<li class="n">Measure M1 to M9, one by one</li>
-<li>I finish the base; you print it and lay it in</li>
+<li class="d">Measure M1 to M6 (the base's)</li>
+<li class="n">You print the base and lay it in (a fit test)</li>
 <li>Draw the cutting line along the base's inner edge, then cut the lattice out</li>
 <li>Screw the base in</li>
-<li>Plate: print, put pots and boards on, wire, screw on</li></ol></section>
+<li>Measure M7 to M9 (pot, knob cap); plate: print, put pots and boards on, wire, screw on</li></ol></section>
 
 <section><h2>5. Not decided yet</h2><p>Screen, 32x8 matrix, LED module, menu knob, the ESP32's place (idea: over the mechanism), power. After the base.</p></section>
 

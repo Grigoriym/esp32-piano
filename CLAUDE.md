@@ -617,7 +617,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 ## Next step
 **State 2026-11-30 (next session starts here): the knob base for the boom box.** The boom box is fully apart and stripped
 (the user). **Everything for the base is on one page, `docs/boombox-base.html`** (4 pictures, measurements M1-M9, parts,
-order of work); keep it as the only page, its red "Do now" box first. M1/M2 (the opening) = the grille's 108 x 116 (the paper panel that size fits; the user: "didn't we measure that already?"). M6 (floor thickness) dropped: the floor is uneven (the user), a screw poking through only reaches the empty inside. M3 = 9.54, M4 = 5.80. Waiting for **M5**.
+order of work); keep it as the only page, its red "Do now" box first. M1/M2 (the opening) = the grille's 108 x 116 (the paper panel that size fits; the user: "didn't we measure that already?"). M6 (floor thickness) dropped: the floor is uneven (the user), a screw poking through only reaches the empty inside. M3 = 9.54, M4 = 5.80, M5 = 9 (first said 0.9, corrected). Base drawn from them (rim 4 mm all round; fixing screws M3 x 10 flat head), STL exported 2026-12-03. Waiting for **the user's fit-test print**.
 - The user's calls: the cassette player stays; the old sliders + buttons section comes out (connected to the dial strip);
   the grey grille is off (glued; aluminium edges bent, fine); the lattice under it gets cut out completely; a base that
   stays plus a swappable plate with the knobs (customizable); easy to insert and holding well matters, looks don't.
@@ -628,7 +628,7 @@ order of work); keep it as the only page, its red "Do now" box first. M1/M2 (the
 - Measured: grille 108 x 116 (ruler), black floor 3 mm under the aluminium. A 108 x 116 paper panel fits with a small gap.
   Nothing cut. Posts read off photos: the two long ones below the lattice match no back-cover screw.
 - `enclosure/boombox/knob_base.scad`: a draft with guesses (rim width, 0.3 play, floor-screw holes); its first STL was
-  deleted, export a new one only from M1-M6 (`enclosure/stl/boombox/`, gitignored). Screw pilots and the countersink
+  deleted; the 2026-12-03 STL is from the measurements (`enclosure/stl/boombox/`, gitignored). Screw pilots and the countersink
   aren't checked against the real screws (Homebox: 3.64 across the thread, 4.0 clearance).
 - The cardboard/paper template: `docs/boombox-panel.pdf` is enlarged 1/0.96 for a print with "Shrink to Printable Area".
 

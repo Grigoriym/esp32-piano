@@ -6,7 +6,9 @@ W = 108; H = 116;       // the grille (user, ruler, 2026-11-30); paper panel fit
 gap = 0.3;              // ASSUMED play around the plug
 deep = 3;               // aluminium to black floor (user)
 rim_t = 2;
-rim = [4, 6, 4, 6];     // left, top, right, bottom, past the panel; ASSUMED, covers the bent edges
+rim = [4, 4, 4, 4];     // left, top, right, bottom, past the panel; covers the bent edges.
+                        // Room on the aluminium (user, 2026-12-03): left 9.54, top 5.80 (to the dial's
+                        // chrome frame), right 9.0 (to the curve), bottom not measured (photo: wider than left)
 hole = [10, 12, 101, 106]; // x0 y0 x1 y1 of the opening, and of the cut in the floor
 plate_screws = [[5.5, 5.5], [W - 5.5, 5.5], [5.5, H - 5.5], [W - 5.5, H - 5.5]];
 floor_screws = [[5, 38], [5, 78], [104.5, 38], [104.5, 78], [38, 111], [70, 111]];
@@ -27,7 +29,7 @@ module base() difference() {
     translate([0, 0, -10]) linear_extrude(20) rr(hole[0], hole[1], hole[2], hole[3], 3);
     for (p = plate_screws) translate([p[0], p[1], -5]) cylinder(d = 2.5, h = 10);       // M3 self-tapping
     for (p = floor_screws) translate([p[0], p[1], -5]) {
-        cylinder(d = 4.0, h = 10);
+        cylinder(d = 4.0, h = 10);                                    // M3 x 10 flat head (Homebox): 5 through the base, 5 into the floor
         translate([0, 0, 5 - rim_t - .01]) cylinder(d1 = 6.2, d2 = 3.2, h = 1.5);       // countersunk head
     }
 }
