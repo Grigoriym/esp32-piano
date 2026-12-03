@@ -23,6 +23,7 @@ hole = [10, slide + 12, W - slide - 10, H - 10]; // the plug's opening for the p
 plate_screws = [[P[0] + 5.5, P[1] + 5.5], [P[2] - 5.5, P[1] + 5.5], [P[0] + 5.5, P[3] - 5.5], [P[2] - 5.5, P[3] - 5.5]];
 floor_screws = [for (y = [30, 60, 90]) [(hole[2] + P[2]) / 2, y]]; // right side only: left and bottom hold by the tabs
 pots = [[21, 28], [43, 28], [65, 28], [87, 28], [32, 60], [54, 60], [76, 60], [32, 92], [54, 92], [76, 92]];
+head = 5.37;            // M3 x 10 flat head, across the head (user, caliper, 2026-12-03); cone: the usual 90 degrees
 pot_r = 8.4;            // body 16.8 (Homebox, listing)
 
 for (p = pots) assert(p[0] - pot_r >= hole[0] && p[0] + pot_r <= hole[2]
@@ -46,7 +47,7 @@ module base() difference() {
     for (p = plate_screws) translate([p[0], p[1], -5]) cylinder(d = 2.5, h = 10);       // M3 self-tapping
     for (p = floor_screws) translate([p[0], p[1], -5]) {
         cylinder(d = 4.0, h = 10);                     // M3 x 10 flat head (Homebox): 5 through the base, 5 into the floor
-        translate([0, 0, 5 - rim_t - .01]) cylinder(d1 = 6.2, d2 = 3.2, h = 1.5);       // countersunk head
+        translate([0, 0, 5 - rim_t - .01]) cylinder(d1 = head + 0.4, d2 = 3.2, h = (head + 0.4 - 3.2) / 2); // countersink, 90 degrees
     }
 }
 base(); // z grows into the boom box: printed rim face down on the bed, as drawn
