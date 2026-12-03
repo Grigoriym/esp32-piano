@@ -15,7 +15,7 @@ tab_t = 2.0;            // tabs lie on the floor; aluminium 0.57 thick (user, ca
                         // there is 3 - 0.57 = 2.43: the tab takes 2.0, leaving 0.43 play for the sliding
 rim_t = 2;
 // past the plug's edge; room on the aluminium (user, 2026-12-03): left 9.54, top 5.80 (to the dial's
-// chrome frame), right 9.0 (to the curve), bottom not measured (photo: wider than left). Top and right
+// chrome frame), right 9.0 (to the curve), bottom 13.64. Top and right
 // stay within that room in both the drop-in and the slid position (5.5 past the opening while dropping in).
 rim = [4, 5.5, 5.5, 4]; // left, top, right, bottom
 P = [0, slide, W - slide, H];          // the plug: x0 y0 x1 y1, slid home
