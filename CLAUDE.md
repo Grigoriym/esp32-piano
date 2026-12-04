@@ -631,7 +631,10 @@ hole (85.5 x 91.5): 10-12 fit, 22 apart, 7 mm between caps. **The user's pick (2
 "we will iteratively"; drafted on the page (2-4-2, 21.25 apart, rows 25.75; no slack). Which 8 of the 10: open. Next:
 K11, the thread's diameter, then the plate's scad (plate <= 3.48 at the pots). The user's idea: the plate stands
 off the base so the board + pins sit in front of the floor (full rectangle) and only the round can goes through the
-circle: then 10 fit. Decided by K12 (step top to the board's underside). Page now has tabs Main / Measurements /
+circle: then 10 fit. Decided by K12 (step top to the board's underside). Thread 6.78 across (K11). K12 "presumably 3.4"
+(the user, not firm): plate on the base's front, so the board's underside is 3.4 behind it, the floor 5 behind it:
+1.6 to spare. Then 10 fit (3-4-3, 21 apart, rows 25.25, cans 1 mm inside the circle, outlines in the base's hole).
+Waiting for a firm K12. Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
