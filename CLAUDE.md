@@ -617,8 +617,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 ## Next step
 **State 2026-12-04 (next session starts here): the printed knob base fits and holds** (photo
 `docs/teardown/boombox/2026-12-04-base-fitted.jpg`; the first "doesn't fit" was which side goes where, fixed by the
-simple page). The user would make the left and bottom tabs a bit longer, "ok for now". Next: draw along the base's
-inner edge on the lattice, take it out, cut the lattice out along the line.
+simple page). The user would make the left and bottom tabs a bit longer, "ok for now". The floor under the 3 right screw holes is solid plastic
+(the user, seen through the holes). **The user's call (2026-12-04): cut out only the round grille (the lattice's circle)
+first, not the whole rectangle**; the pots then go inside the circle (layout open, circle not measured yet).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
