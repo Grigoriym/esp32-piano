@@ -642,7 +642,9 @@ from the back, "TOP" on the back. **Printed and fitted 2026-12-04: all 10 pots i
 base, "seems fine"** (photos `2026-12-04-plate-knobs-front.jpg`, `-pots-back.jpg`). The tab pockets of that print
 were widened by melting (the scad has them moved). Plate not screwed down yet. Screws: the base's 3 = M3 x 10 flat head from the stainless set (pilot holes
 in the floor first, offered); the plate's holes were 3.4, too small for those screws (3.64 thread, Homebox): 4.0 in the
-scad now, drill the printed plate's to 4. Page now has tabs Main / Measurements /
+scad now, drill the printed plate's to 4. **Plate to base: brass inserts (M3 x 4 x 5) in the base's 4 corner holes,
+drilled out, no reprint (the user's idea), with M3 x 6 socket-head screws from the user's 760-pc M3 kit (not in
+Homebox; offered). Waiting for I1/I2 (the insert's width and length) for the drill size.** Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
