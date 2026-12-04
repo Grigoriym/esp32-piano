@@ -644,7 +644,9 @@ were widened by melting (the scad has them moved). Plate not screwed down yet. S
 in the floor first, offered); the plate's holes were 3.4, too small for those screws (3.64 thread, Homebox): 4.0 in the
 scad now, drill the printed plate's to 4. **Plate to base: brass inserts (M3 x 4 x 5) in the base's 4 corner holes,
 drilled out, no reprint (the user's idea), with M3 x 6 socket-head screws from the user's 760-pc M3 kit (not in
-Homebox; offered). Waiting for I1/I2 (the insert's width and length) for the drill size.** Page now has tabs Main / Measurements /
+Homebox; offered). Insert M3x4x5: 4.96 wide, 3.96 long (the user, caliper; first given swapped, my drawing was
+ambiguous). Drill 4.0 (the usual for a ~5 mm knurled insert, not tested here), heat-set from the front, flush or a
+hair below.** Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
