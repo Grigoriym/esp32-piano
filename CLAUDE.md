@@ -615,42 +615,28 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-04 (next session starts here): the printed knob base fits and holds** (photo
-`docs/teardown/boombox/2026-12-04-base-fitted.jpg`; the first "doesn't fit" was which side goes where, fixed by the
-simple page). The user would make the left and bottom tabs a bit longer, "ok for now". The floor under the 3 right screw holes is solid plastic
-(the user, seen through the holes). **The user's call (2026-12-04): cut out only the round grille (the lattice's circle)
-first, not the whole rectangle**; the pots then go inside the circle (layout open, circle not measured yet).
-The circle is cut out (2026-12-04, edge a bit coarse; photo `2026-12-04-grille-circle-cut.jpg`). Measured (the user, 2026-12-04): round, 85 wide and 85 tall; its left edge 8.5 from the opening's left edge, its top 15
-from the opening's top (opening 108 x 116). Knob cap (AG1, the WH148 box's) 14.94 across (the user, caliper, 2026-12-04), the pot body 17 across (the user, caliper):
-10 bodies fit in the 85 circle with room (e.g. rows 3-4-3, 18 apart). Thread 6.09 long (K3, from the raised step at its foot, where the plate rests). Nut 2.22, washer 0.39 (K4, K5): 3.48 of thread left for the plate. The anti-rotation
-tab: left of the thread with the pins down, 6.90 from the shaft's middle, tip 1.39 above the step, 1.12 wide (K6-K8).
-All on `docs/boombox-base.html`. Front view: body top to pin tips 24.89, board 15.19 wide (K9, K10).
-Computed (pins all down, 1 mm from every edge, outlines >= 0.5 apart): **only 8 pots fit in the circle** (rows 2-4-2,
-21 apart, 6 mm between caps); the earlier "10 fit" counted the round bodies only. With the lattice cut to the base's
-hole (85.5 x 91.5): 10-12 fit, 22 apart, 7 mm between caps. **The user's pick (2026-12-04): 8 knobs in the circle**,
-"we will iteratively"; drafted on the page (2-4-2, 21.25 apart, rows 25.75; no slack). Which 8 of the 10: open. Next:
-K11, the thread's diameter, then the plate's scad (plate <= 3.48 at the pots). The user's idea: the plate stands
-off the base so the board + pins sit in front of the floor (full rectangle) and only the round can goes through the
-circle: then 10 fit. Decided by K12 (step top to the board's underside). Thread 6.78 across (K11). K12 "presumably 3.4"
-(the user, not firm): plate on the base's front, so the board's underside is 3.4 behind it, the floor 5 behind it:
-1.6 to spare. Then 10 fit (3-4-3, 21 apart, rows 25.25, cans 1 mm inside the circle, outlines in the base's hole).
-K12 can't be measured; the user: "let it be 3.5" (1.5 to spare). **10 knobs, 3-4-3**, drawn on
-the page's Main tab (the 8-knob draft is in its Archive). The plate: `enclosure/boombox/knob_plate.scad` (STL in
-`enclosure/stl/boombox/`), every number's source listed at its top; 3 thick, holes 7.2, tab pockets 3.5 round at 7.8 from the shaft
-(first print 3.0 at K6's 6.90: the tab sat at the pocket's outer edge; the user: move it, don't just widen it), 2.0 deep
-from the back, "TOP" on the back. **Printed and fitted 2026-12-04: all 10 pots in, plate flat on the
-base, "seems fine"** (photos `2026-12-04-plate-knobs-front.jpg`, `-pots-back.jpg`). The tab pockets of that print
-were widened by melting (the scad has them moved). Plate not screwed down yet. Screws: the base's 3 = M3 x 10 flat head from the stainless set (pilot holes
-in the floor first, offered); the plate's holes were 3.4, too small for those screws (3.64 thread, Homebox): 4.0 in the
-scad now, drill the printed plate's to 4. **Plate to base: brass inserts (M3 x 4 x 5) in the base's 4 corner holes,
-drilled out, no reprint (the user's idea), with M3 x 6 socket-head screws from the user's 760-pc M3 kit (not in
-Homebox; offered). Insert M3x4x5: 4.96 wide, 3.96 long (the user, caliper; first given swapped, my drawing was
-ambiguous). Drill 4.0 (the usual for a ~5 mm knurled insert, not tested here), heat-set from the front, flush or a
-hair below.** **The user wants inserts for the main base too** (into the boom box floor under its 3 right holes;
-I first left that out): floor there 4.85 thick (F1, the user), so an M3x4x5 insert fits. Page now has tabs Main / Measurements /
-Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
-`docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
-the measurements live below and in the scad.
+**State 2026-12-04 (next session starts here): base and knob plate printed and fitted, not fastened yet; waiting for
+screws.** Everything is on `docs/boombox-base.html` (tabs: **Main** = current state and next step, **Measurements** =
+every number with its drawing, **Archive** = older content, kept at the user's ask; the Main tab stays simple).
+- **Main base** (`enclosure/boombox/knob_base.scad`): in the opening, holds (photo `2026-12-04-base-fitted.jpg`; the
+  first "doesn't fit" was which side goes where). The user would make its left/bottom tabs a bit longer, "ok for now".
+- **Round grille cut out** (the user's call: only the circle, not the whole rectangle): 85 across, 8.5 from the
+  opening's left, 15 from its top (C1-C4).
+- **Knob plate** (`enclosure/boombox/knob_plate.scad`, every number's source at its top): 10 WH148 pots, rows 3-4-3,
+  21 apart, rows 25.25; 3 thick. It sits on the base's front, so each pot's board + pins (3.5 behind the plate: K12,
+  the user's estimate, can't be measured) sit in front of the floor and only the round cans go through the circle;
+  with the pins counted, only 8 would fit inside the circle itself (my first "10 fit" counted the cans only).
+  Printed and fitted, all 10 pots in, "seems fine" (photos `2026-12-04-plate-*.jpg`). That print's tab pockets were
+  melted wider; the scad has them moved out to 7.8 from the shaft (K6 said 6.90; the tab sat at the 3.0 pocket's outer
+  edge; the user: move it, don't just widen it) and screw holes 4.0. Reprint only when something else changes.
+- **Fastening, both joints with brass inserts M3 x 4 x 5 (4.96 wide, 3.96 long)** (the user's call, for both; I first
+  applied it to the plate only):
+  - main base -> boom box: inserts in the black floor under the base's 3 right holes (floor 4.85 thick there, F1),
+    screws **M3 x 8 countersunk machine** (ordered 2026-12-04, Amazon "Jiahezhi" M3 x 4-12 set). On arrival: measure
+    one head across; the base's countersink is 5.77 wide at the top.
+  - plate -> main base: inserts in the base's 4 corner holes (now 2.5), drilled to 4.0 (the usual for a ~5 mm
+    insert, untried here), top flush or a hair below; screws M3 x 6 socket head from the user's 760-pc M3 kit
+    (not in Homebox, offered). Open: the user may have no 4 mm drill (asked: drill machine or by hand; not answered).
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
   the aluminium (photo `2026-12-03-grille-back-flanges.jpg`). The base: 2 mm tabs left and bottom, 2.0 thick; the plug
   2.5 mm short on the right and top, so it drops in at the top right and slides down-left; 3 M3 x 10 flat-head screws on
