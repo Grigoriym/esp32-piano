@@ -12,8 +12,8 @@
 //   my choices (no measurement behind them, change freely):
 //     plate 3.0 thick (thread left for washer + nut: 6.09 - 3.0 = 3.09 >= 2.61);
 //     hole 7.2 for the 6.78 thread (0.42 play: printed holes come out small);
-//     tab pocket 3.0 round, 2.0 deep from the back (tab 1.12 wide; its thickness is not measured,
-//       a round 3.0 takes it up to 2.78 thick), so nothing shows on the front;
+//     tab pocket 4.0 round (was 3.0), 2.0 deep from the back (tab 1.12 wide; its thickness is not measured,
+//       a round 4.0 takes it up to 3.84 thick), so nothing shows on the front;
 //     screw holes 3.4 (M3 through); layout spacing from the search in the notes.
 $fn = 64;
 t = 3.0;                     // plate thickness
@@ -21,7 +21,7 @@ z0 = -2 - t;                 // front face; the back face lies on the base's rim
 outline = [-4, -3, 111, 120];          // the base's rim outline (knob_base.scad: P - rim), corners r 5
 screws = [[5.5, 8], [100, 8], [5.5, 110.5], [100, 110.5]]; // the base's plate_screws
 thread_hole = 7.2;
-tab_off = 6.90; tab_hole = 3.0; tab_depth = 2.0;
+tab_off = 6.90; tab_hole = 4.0; tab_depth = 2.0; // 4.0 since the first print: the tab sat at the 3.0 pocket's edge (user)
 P = 21; Q = 25.25; Y0 = 32.25; X = 51; // 3-4-3 rows, centred on the circle (51, 57.5)
 pots = [for (i = [0:2]) let(n = [3, 4, 3][i]) for (j = [0:n - 1]) [X + (j - (n - 1) / 2) * P, Y0 + i * Q]];
 
