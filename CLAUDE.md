@@ -646,7 +646,8 @@ scad now, drill the printed plate's to 4. **Plate to base: brass inserts (M3 x 4
 drilled out, no reprint (the user's idea), with M3 x 6 socket-head screws from the user's 760-pc M3 kit (not in
 Homebox; offered). Insert M3x4x5: 4.96 wide, 3.96 long (the user, caliper; first given swapped, my drawing was
 ambiguous). Drill 4.0 (the usual for a ~5 mm knurled insert, not tested here), heat-set from the front, flush or a
-hair below.** Page now has tabs Main / Measurements /
+hair below.** **The user wants inserts for the main base too** (into the boom box floor under its 3 right holes;
+I first left that out): floor there 4.85 thick (F1, the user), so an M3x4x5 insert fits. Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
