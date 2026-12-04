@@ -638,7 +638,9 @@ K12 can't be measured; the user: "let it be 3.5" (1.5 to spare). **10 knobs, 3-4
 the page's Main tab (the 8-knob draft is in its Archive). The plate: `enclosure/boombox/knob_plate.scad` (STL in
 `enclosure/stl/boombox/`), every number's source listed at its top; 3 thick, holes 7.2, tab pockets 3.5 round at 7.8 from the shaft
 (first print 3.0 at K6's 6.90: the tab sat at the pocket's outer edge; the user: move it, don't just widen it), 2.0 deep
-from the back, "TOP" on the back. Next: the user test-prints it (one pot + nut, then on the base). Page now has tabs Main / Measurements /
+from the back, "TOP" on the back. **Printed and fitted 2026-12-04: all 10 pots in, plate flat on the
+base, "seems fine"** (photos `2026-12-04-plate-knobs-front.jpg`, `-pots-back.jpg`). The tab pockets of that print
+were widened by melting (the scad has them moved). Plate not screwed down yet. Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
