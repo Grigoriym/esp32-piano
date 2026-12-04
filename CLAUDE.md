@@ -615,10 +615,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-04 (next session starts here): the printed knob base doesn't fit** (the user; how not known yet:
-asked for a photo of where it stops). Not measured in the model: the corner shape of the opening, the floor being flat
-behind it (lattice, posts), room under the aluminium along the whole left/bottom edges; the drop-in play was only 0.5 mm
-with no print allowance. Before the next print: list every number in the scad with its source for the user.
+**State 2026-12-04 (next session starts here): the printed knob base fits and holds** (photo
+`docs/teardown/boombox/2026-12-04-base-fitted.jpg`; the first "doesn't fit" was which side goes where, fixed by the
+simple page). The user would make the left and bottom tabs a bit longer, "ok for now". Next: draw along the base's
+inner edge on the lattice, take it out, cut the lattice out along the line.
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
