@@ -640,7 +640,9 @@ the page's Main tab (the 8-knob draft is in its Archive). The plate: `enclosure/
 (first print 3.0 at K6's 6.90: the tab sat at the pocket's outer edge; the user: move it, don't just widen it), 2.0 deep
 from the back, "TOP" on the back. **Printed and fitted 2026-12-04: all 10 pots in, plate flat on the
 base, "seems fine"** (photos `2026-12-04-plate-knobs-front.jpg`, `-pots-back.jpg`). The tab pockets of that print
-were widened by melting (the scad has them moved). Plate not screwed down yet. Page now has tabs Main / Measurements /
+were widened by melting (the scad has them moved). Plate not screwed down yet. Screws: the base's 3 = M3 x 10 flat head from the stainless set (pilot holes
+in the floor first, offered); the plate's holes were 3.4, too small for those screws (3.64 thread, Homebox): 4.0 in the
+scad now, drill the printed plate's to 4. Page now has tabs Main / Measurements /
 Archive (the pre-2026-12-04 page, the user's ask: keep old content in an archive tab).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
