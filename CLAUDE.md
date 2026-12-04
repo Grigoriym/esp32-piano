@@ -622,7 +622,8 @@ simple page). The user would make the left and bottom tabs a bit longer, "ok for
 first, not the whole rectangle**; the pots then go inside the circle (layout open, circle not measured yet).
 The circle is cut out (2026-12-04, edge a bit coarse; photo `2026-12-04-grille-circle-cut.jpg`). Measured (the user, 2026-12-04): round, 85 wide and 85 tall; its left edge 8.5 from the opening's left edge, its top 15
 from the opening's top (opening 108 x 116). Knob cap (AG1, the WH148 box's) 14.94 across (the user, caliper, 2026-12-04), the pot body 17 across (the user, caliper):
-10 bodies fit in the 85 circle with room (e.g. rows 3-4-3, 18 apart). Next: K3, the thread's length (plate thickness).
+10 bodies fit in the 85 circle with room (e.g. rows 3-4-3, 18 apart). Thread 6.09 long (K3). Next: nut and washer thickness (K4, K5): plate + washer + nut must fit
+in the thread.
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
