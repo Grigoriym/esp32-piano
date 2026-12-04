@@ -627,7 +627,9 @@ tab: left of the thread with the pins down, 6.90 from the shaft's middle, tip 1.
 All on `docs/boombox-base.html`. Front view: body top to pin tips 24.89, board 15.19 wide (K9, K10).
 Computed (pins all down, 1 mm from every edge, outlines >= 0.5 apart): **only 8 pots fit in the circle** (rows 2-4-2,
 21 apart, 6 mm between caps); the earlier "10 fit" counted the round bodies only. With the lattice cut to the base's
-hole (85.5 x 91.5): 10-12 fit, 22 apart, 7 mm between caps. Asked the user: cut more or 8 knobs.
+hole (85.5 x 91.5): 10-12 fit, 22 apart, 7 mm between caps. **The user's pick (2026-12-04): 8 knobs in the circle**,
+"we will iteratively"; drafted on the page (2-4-2, 21.25 apart, rows 25.75; no slack). Which 8 of the 10: open. Next:
+K11, the thread's diameter, then the plate's scad (plate <= 3.48 at the pots).
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
