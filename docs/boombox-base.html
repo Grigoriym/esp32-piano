@@ -2,148 +2,77 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boom box knob base</title>
 <style>
-:root{--bg:#eef1f0;--card:#fff;--ink:#1b2422;--muted:#5b6964;--line:#d3dcd8;--now:#d0204a;--done:#2e7d55;--guess:#9a6a00}
-@media (prefers-color-scheme:dark){:root{--bg:#121716;--card:#1b2220;--ink:#e4ebe8;--muted:#95a39e;--line:#2e3936;--now:#ff6b8a;--done:#5cc08c;--guess:#e0b050}}
-*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
-main{max-width:1200px;margin:auto;display:grid;gap:20px}h1,h2,p,ol{margin:0}h2{margin-bottom:10px}ol{padding-left:1.4em}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0;overflow-x:auto}
-.now{border:3px solid var(--now)}.big{font-size:1.25rem}img{width:100%;display:block;border-radius:6px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
-table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-.d{color:var(--done);font-weight:700}.n{color:var(--now);font-weight:700}.m{color:var(--muted)}.g{color:var(--guess);font-weight:700}
-.stepbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.stepbar button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.stepbar button.on{background:var(--now);color:#fff;border-color:var(--now)}
-.how3{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:16px;align-items:start}@media (max-width:900px){.how3{grid-template-columns:1fr}}
-figure{margin:0}figcaption{color:var(--muted);font-size:.9rem;margin-bottom:6px}.hwsvg{width:100%;display:block;border-radius:6px}
-.hwsvg .t{font-size:4px;fill:#1b2422}.hwsvg .s{font-size:.95px;fill:#1b2422}.hwsvg .red{fill:#d0204a;font-weight:700}
-.hwsvg .tab{fill:none;stroke:#8a3a0a;stroke-width:.5;stroke-dasharray:1.5 1}.hwsvg .scr{fill:#777;stroke:#333;stroke-width:.4}
-.hwsvg .base{fill:#e8833a}.mv{transition:transform .9s ease}
+:root{--bg:#eef1f0;--card:#fff;--ink:#1b2422;--muted:#5b6964;--line:#d3dcd8;--now:#d0204a}
+@media (prefers-color-scheme:dark){:root{--bg:#121716;--card:#1b2220;--ink:#e4ebe8;--muted:#95a39e;--line:#2e3936;--now:#ff6b8a}}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;display:grid;gap:20px}h1,h2,p{margin:0}h2{margin-bottom:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.now{border:3px solid var(--now)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start}
+svg{width:100%;display:block;border-radius:6px;background:#f4f1ea}
+svg text{font-family:system-ui,sans-serif;fill:#1b2422}
+.cap{color:var(--muted);margin-top:6px}
+ol{margin:0;padding-left:1.3em}li{margin-bottom:8px}
 </style>
 <main>
 <h1>Boom box: the knob base</h1>
 
-<section class="now"><h2>Do now</h2>
+<section class="now"><h2>Now</h2>
+<p>The printed base doesn't fit. Hold it in the opening as far as it goes, take a photo of where it stops or hits, and send it.</p></section>
 
-<p class="big">Print the base: <code>enclosure/stl/boombox/knob_base.stl</code>, flat face down. Then try it in the opening, no screws, nothing cut: drop it in, slide it left and down so the tabs go under the aluminium. Does it go in, and does the edge cover the gap all round?</p><p class="m">Held like the old grille: 2 mm tabs on the left and bottom go under the aluminium (the grille had 2.40 and 7.58), 2 mm thick, in the 2.43 mm under the 0.57 mm aluminium; 3 screws on the right. Scrape old glue off the floor along the left and bottom edges if the tabs don't slide.</p><img src="teardown/boombox/2026-12-03-base-render.png" alt="The base seen from the front" style="max-width:320px"></section>
+<section><h2>Which side is which</h2>
+<div class="row">
+<figure style="margin:0">
+<svg viewBox="-30 -25 170 165">
+ <!-- rim -->
+ <path fill-rule="evenodd" fill="#e8833a" d="M1-3H106A5 5 0 0 1 111 2V115A5 5 0 0 1 106 120H1A5 5 0 0 1 -4 115V2A5 5 0 0 1 1-3Z M13 14.5H92.5A3 3 0 0 1 95.5 17.5V103A3 3 0 0 1 92.5 106H13A3 3 0 0 1 10 103V17.5A3 3 0 0 1 13 14.5Z"/>
+ <!-- 3 cone holes, right -->
+ <g fill="#fff" stroke="#333" stroke-width=".6"><circle cx="100.5" cy="30" r="2.9"/><circle cx="100.5" cy="60" r="2.9"/><circle cx="100.5" cy="90" r="2.9"/></g>
+ <g fill="#333"><circle cx="100.5" cy="30" r="1.6"/><circle cx="100.5" cy="60" r="1.6"/><circle cx="100.5" cy="90" r="1.6"/></g>
+ <!-- 4 small corner holes -->
+ <g fill="#333"><circle cx="5.5" cy="8" r="1.25"/><circle cx="100" cy="8" r="1.25"/><circle cx="5.5" cy="110.5" r="1.25"/><circle cx="100" cy="110.5" r="1.25"/></g>
+ <!-- tabs, on the back -->
+ <g fill="none" stroke="#7a2a00" stroke-width="1" stroke-dasharray="3 2"><rect x="-6" y="14.5" width="4" height="89.5"/><rect x="12" y="122" width="81.5" height="4"/></g>
+ <text x="53" y="-15" font-size="7" text-anchor="middle" font-weight="700">TOP</text>
+ <text x="-14" y="60" font-size="6" text-anchor="middle" transform="rotate(-90 -14 60)" fill="#7a2a00">tab (on the back)</text>
+ <text x="53" y="134" font-size="6" text-anchor="middle" fill="#7a2a00">tab (on the back)</text>
+ <text x="123" y="60" font-size="6" text-anchor="middle" transform="rotate(90 123 60)">3 cone holes</text>
+ <text x="53" y="60" font-size="6" text-anchor="middle">hole</text><text x="53" y="68" font-size="6" text-anchor="middle">(for the knobs)</text>
+</svg>
+<p class="cap"><b>Hold the part like this:</b> the flat face (the one that lay on the printer bed) toward you, the 3 cone-shaped holes on your right. Then the tabs, which stick out on the back, are on the left and at the bottom.</p>
+</figure>
 
-<section id="how"><h2>How it works, step by step</h2>
-<div class="stepbar"><button id="hw-prev">&larr;</button><span id="hw-btns"></span><button id="hw-next">&rarr;</button></div>
-<p class="big" id="hw-text" style="margin:12px 0"></p>
-<div class="how3">
-<figure><figcaption>Front, as you look at it</figcaption>
-<svg viewBox="-22 -22 152 160" class="hwsvg">
- <defs><pattern id="hw-lat" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#4a4038"/><path d="M0 0H10M0 0V10" stroke="#262626" stroke-width="2.4"/></pattern></defs>
- <rect x="-22" y="-22" width="152" height="160" fill="#262626"/>
- <rect id="hw-cut" x="10" y="14.5" width="85.5" height="91.5" rx="3" fill="#4a4038"/>
- <rect id="hw-lattice" x="10" y="10" width="88" height="96" fill="url(#hw-lat)"/>
- <path d="M-22-22H130V138H-22ZM0 0V116H108V0Z" fill-rule="evenodd" fill="#c9ced1"/>
- <rect x="-22" y="-22" width="152" height="16.2" fill="#9aa3a8"/><text x="40" y="-11" class="t">radio dial frame</text>
- <rect x="-22" y="4" width="12.46" height="90" fill="#555"/><text x="-16" y="60" class="t" transform="rotate(-90 -16 60)">cassette window</text>
- <rect x="117" y="-6" width="13" height="144" fill="#aeb4b7"/><text x="124" y="70" class="t" transform="rotate(90 124 70)">side curves away</text>
- <g id="hw-fbase" class="mv">
-  <path d="M1-3H106.5A5 5 0 0 1 111 2V115A5 5 0 0 1 106 120H1A5 5 0 0 1 -4 115V2A5 5 0 0 1 1-3ZM13 14.5H92.5A3 3 0 0 1 95.5 17.5V103A3 3 0 0 1 92.5 106H13A3 3 0 0 1 10 103V17.5A3 3 0 0 1 13 14.5Z" fill-rule="evenodd" fill="#e8833a" opacity=".93"/>
-  <rect x="-2" y="26.5" width="2" height="77.5" class="tab"/><rect x="12" y="116" width="81.5" height="2" class="tab"/>
-  <g id="hw-fscrews"><circle cx="100.5" cy="30" r="3" class="scr"/><circle cx="100.5" cy="60" r="3" class="scr"/><circle cx="100.5" cy="90" r="3" class="scr"/></g>
- </g>
- <g id="hw-plate"><rect x="0" y="2.5" width="105.5" height="113.5" rx="4" fill="#3a7bd5" opacity=".95"/>
-  <g fill="#1b2422"><circle cx="21" cy="28" r="7"/><circle cx="43" cy="28" r="7"/><circle cx="65" cy="28" r="7"/><circle cx="87" cy="28" r="7"/><circle cx="32" cy="60" r="7"/><circle cx="54" cy="60" r="7"/><circle cx="76" cy="60" r="7"/><circle cx="32" cy="92" r="7"/><circle cx="54" cy="92" r="7"/><circle cx="76" cy="92" r="7"/></g>
-  <g class="scr"><circle cx="5.5" cy="8" r="2"/><circle cx="100" cy="8" r="2"/><circle cx="5.5" cy="110.5" r="2"/><circle cx="100" cy="110.5" r="2"/></g>
-  <text x="52" y="112" class="t" text-anchor="middle" style="fill:#fff">knob plate (designed later)</text></g>
- <path d="M0 0V116H108V0Z" fill="none" stroke="#000" stroke-width=".5" stroke-dasharray="2 1.5"/>
- <line id="hw-mark" x1="10" y1="14.5" x2="95.5" y2="14.5" stroke="none"/>
- <rect id="hw-markbox" x="10" y="14.5" width="85.5" height="91.5" rx="3" fill="none" stroke="#ff3b6b" stroke-width="1" stroke-dasharray="3 2"/>
-</svg></figure>
-<figure><figcaption>Cut through the <b>left</b> edge, seen from above (bottom edge: the same)</figcaption>
-<svg viewBox="-14 -9 30 18" class="hwsvg cut">
- <rect x="-14" y="-9" width="30" height="18" fill="#f4f1ea"/>
- <text x="-13.5" y="-7.3" class="s">outside (you)</text><text x="-13.5" y="8.4" class="s">inside the boom box</text>
- <rect x="-14" y="0" width="14" height="0.57" fill="#9aa3a8"/><text x="-13.5" y="-0.4" class="s">aluminium</text>
- <rect id="hw-lfloor" x="-14" y="3" width="30" height="2" fill="#262626"/><text x="-13.5" y="4.4" class="s" style="fill:#fff">black floor</text>
- <g id="hw-lbase" class="mv">
-  <rect x="-4" y="-2" width="14" height="2" class="base"/><rect x="0" y="0" width="10" height="3" class="base"/><rect x="-2" y="1" width="2.05" height="2" class="base"/>
-  <text x="-2.4" y="2.6" class="s" text-anchor="end" style="fill:#b0501a;font-weight:700">tab</text>
- </g>
- <rect id="hw-lplate" x="0" y="-5" width="16" height="3" fill="#3a7bd5"/>
- <text id="hw-lgap" x="1.25" y="0.95" style="font-size:.7px" class="s red" text-anchor="middle">gap</text>
-</svg></figure>
-<figure><figcaption>Cut through the <b>right</b> edge, seen from above (top edge: the same, no screws)</figcaption>
-<svg viewBox="92 -9 30 18" class="hwsvg cut">
- <rect x="92" y="-9" width="30" height="18" fill="#f4f1ea"/>
- <rect x="108" y="0" width="14" height="0.57" fill="#9aa3a8"/><text x="114.5" y="-0.4" class="s">aluminium</text>
- <rect id="hw-rfloor" x="92" y="3" width="30" height="2" fill="#262626"/>
- <g id="hw-rbase" class="mv">
-  <rect x="95.5" y="-2" width="15.5" height="2" class="base"/><rect x="95.5" y="0" width="10" height="3" class="base"/>
-  <g id="hw-rscrew"><path d="M97.4-2H103.6L101.9-.5H99.1Z" fill="#777"/><rect x="99.1" y="-.5" width="2.8" height="8.5" fill="#999"/></g>
- </g>
- <rect id="hw-rplate" x="92" y="-5" width="13.5" height="3" fill="#3a7bd5"/>
- <text id="hw-rgap" x="106.75" y="2.2" class="s red" text-anchor="middle">gap</text>
- <text id="hw-rpoke" x="104" y="7.4" class="s">screw tip: inside, harmless</text>
-</svg></figure>
-</div>
-<p class="m" style="margin-top:8px">Orange: the printed base. Blue: the knob plate. Dashed black line: the edge of the aluminium. Dashed orange: the tabs, hidden under the aluminium. To scale from your measurements (aluminium 0.57 thick, 3 mm from its face to the floor), except the floor's own thickness: not needed, drawn 2 mm.</p>
-</section>
+<figure style="margin:0">
+<svg viewBox="-30 -25 170 165">
+ <rect x="-30" y="-25" width="170" height="165" fill="#c9ced1"/>
+ <rect x="-30" y="-25" width="170" height="19" fill="#9aa3a8"/><text x="55" y="-13" font-size="6" text-anchor="middle">radio dial</text>
+ <rect x="-30" y="4" width="20.5" height="100" fill="#555"/><text x="-20" y="55" font-size="6" text-anchor="middle" transform="rotate(-90 -20 55)" fill="#fff">cassette window</text>
+ <rect x="0" y="0" width="108" height="116" fill="#262626"/>
+ <path fill-rule="evenodd" fill="#e8833a" d="M1-3H106A5 5 0 0 1 111 2V115A5 5 0 0 1 106 120H1A5 5 0 0 1 -4 115V2A5 5 0 0 1 1-3Z M13 14.5H92.5A3 3 0 0 1 95.5 17.5V103A3 3 0 0 1 92.5 106H13A3 3 0 0 1 10 103V17.5A3 3 0 0 1 13 14.5Z"/>
+ <g fill="#333"><circle cx="100.5" cy="30" r="2"/><circle cx="100.5" cy="60" r="2"/><circle cx="100.5" cy="90" r="2"/></g>
+ <text x="55" y="132" font-size="6" text-anchor="middle">BOTTOM</text>
+</svg>
+<p class="cap"><b>In the boom box, seen from the front:</b> the tabs go toward the cassette window (left) and toward the bottom. The top edge is under the radio dial, the cone holes on the right.</p>
+</figure>
+</div></section>
 
-<section><h2>1. What we build</h2><div class="two"><img src="teardown/boombox/2026-11-30-fit-4steps.png" alt="Four pictures: now, after the cut, base in, plate on">
-<div><p><b>Base:</b> a printed frame. Goes into the opening from the front, screwed down, stays there.</p><p><b>Plate:</b> a flat printed piece with the 10 knobs. 4 screws from the front. New layout = new plate, same base.</p>
-<p><b>Wires:</b> the ADS1115 boards sit on the back of the plate, so one plug with 4 wires (3V3, GND, SDA, SCL) goes to the ESP32.</p><p class="m">It stands out about 5 mm in front. That is fine (your call).</p><p style="margin-top:14px"><b>The plate:</b></p><img src="teardown/boombox/2026-11-30-paper-panel-fits.jpg" alt="The paper panel in the opening"><p class="m">Paper panel, 108 x 116 mm: fits with a small gap. On it: the dashed line is the line between red (cut away) and green (stays); it moved a little since.</p></div></div></section>
-
-<section><h2>2. Measurements</h2><div class="two"><img src="teardown/boombox/2026-11-30-base-measure.jpg" alt="M1 to M6 marked on the front">
-<table><tr><th></th><th>What</th><th>mm</th></tr>
-<tr><td class="d">done</td><td>Grille, width x height</td><td>108 x 116</td></tr>
-<tr><td class="d">done</td><td>How deep the black floor lies under the aluminium</td><td>3</td></tr>
-<tr><td class="d">done</td><td>M1, M2: opening, width x height: the 108 x 116 paper panel fits with a small gap, so the base's insert is 108 x 116 less a little play</td><td>108 x 116</td></tr>
-<tr><td class="d">done</td><td>M3, aluminium strip: cassette opening to this opening</td><td>9.54</td></tr>
-<tr><td class="d">done</td><td>M4, aluminium strip: dial's chrome frame to this opening</td><td>5.80</td></tr>
-<tr><td class="d">done</td><td>Aluminium strip below the opening</td><td>13.64</td></tr>
-<tr><td class="d">done</td><td>Aluminium sheet thickness</td><td>0.57</td></tr>
-<tr><td class="d">done</td><td>M3 x 10 flat-head screw, head across</td><td>5.37</td></tr>
-<tr><td class="d">done</td><td>M5, aluminium strip: this opening to where the side starts to curve</td><td>9</td></tr>
-<tr><td class="d">skip</td><td>M6, the black floor's thickness: not needed. It is uneven, and a screw that pokes out at the back only reaches the empty inside of the box. Take screws long enough to bite.</td><td></td></tr>
-<tr><td class="m">M7</td><td>One pot: length of the threaded part</td><td></td></tr>
-<tr><td class="m">M8</td><td>One pot: the small metal tab next to the shaft, distance from the shaft's middle</td><td></td></tr>
-<tr><td class="m">M9</td><td>One knob cap: how wide</td><td></td></tr></table></div></section>
-
-<section><h2>3. Parts</h2><table><tr><th>Part</th><th>How many</th><th>Have it?</th></tr>
-<tr><td>Printed base, printed plate</td><td>1 + 1</td><td>base drafted, waits for M1 to M6; plate after M7 to M9</td></tr>
-<tr><td>Pots with knobs (WH148, 10k)</td><td>10</td><td>in Homebox; whether the ones on the piano now get reused: you decide</td></tr>
-<tr><td>ADS1115 boards</td><td>3</td><td>5 in Homebox, 2 of them on the piano now</td></tr>
-<tr><td>Screws, 3 mm self-tapping: 6 flat head (base), 4 (plate)</td><td>10</td><td>in Homebox; the length follows from M6</td></tr>
-<tr><td>4-wire plug</td><td>1</td><td>not chosen</td></tr></table></section>
-
-<section><h2>4. Order of work</h2><ol>
-<li class="d">Boom box apart, grille off, paper panel tried</li>
-<li class="d">Measure M1 to M6 (the base's)</li>
-<li class="n">You print the base and lay it in (a fit test)</li>
-<li>Draw the cutting line along the base's inner edge, then cut the lattice out</li>
-<li>Screw the base in</li>
-<li>Measure M7 to M9 (pot, knob cap); plate: print, put pots and boards on, wire, screw on</li></ol></section>
-
-<section><h2>5. Not decided yet</h2><p>Screen, 32x8 matrix, LED module, menu knob, the ESP32's place (idea: over the mechanism), power. After the base.</p></section>
-
-<section><h2>6. Posts inside</h2><p>Read off photos. Red can go. Green stays (back cover screws, mechanism screw).</p><img src="teardown/boombox/2026-11-30-fit-posts.jpg" alt="Posts to keep and posts that can go"></section>
-</main><script>
-(()=>{
-const S=[
- {t:"1. The opening today: the black floor with the lattice, 3 mm under the aluminium. The aluminium hangs over the floor at the edges: the old grille's tabs went there.",at:"in",base:0},
- {t:"2. Drop the base in, pushed to the top right. Its lip rests on the aluminium. There is a 2.5 mm gap on the left and at the bottom; the tabs are not under yet.",at:"drop",base:1},
- {t:"3. Slide it left and down by 2.5 mm: the tabs go 2 mm under the aluminium. The gap is now on the right and top, hidden under the lip. The fit test ends here: take it out again.",at:"home",base:1},
- {t:"4. Before taking it out, draw along the base's inner edge (red dashes) on the lattice. Then cut the lattice out along that line. The black ledge outside the line stays: the base sits and screws on it.",at:"home",base:0,cut:1,mark:1},
- {t:"5. Base back in: drop, slide left and down, then 3 screws on the right (M3 x 10, flat head) into the black ledge. The tabs hold the left and bottom, the screws the right; it can't slide back.",at:"home",base:1,cut:1,screws:1},
- {t:"6. The knob plate goes on the front with 4 screws into the base's corners. The pots go through the hole; their ADS1115 boards sit on the plate's back. A new layout later = a new plate, same base.",at:"home",base:1,cut:1,screws:1,plate:1}];
-const $=id=>document.getElementById(id);let i=0;const bt=$("hw-btns");
-S.forEach((_,k)=>{const b=document.createElement("button");b.textContent=k+1;b.onclick=()=>show(k);bt.appendChild(b)});
-function vis(id,on){$(id).style.display=on?"":"none"}
-function show(k){i=Math.max(0,Math.min(S.length-1,k));const s=S[i];$("hw-text").textContent=s.t;
- [...bt.children].forEach((b,n)=>b.classList.toggle("on",n==i));
- const d=s.at=="drop";
- $("hw-fbase").style.transform=d?"translate(2.5px,-2.5px)":"translate(0px,0px)";
- $("hw-lbase").style.transform=$("hw-rbase").style.transform=d?"translate(2.5px,0px)":"translate(0px,0px)";
- ["hw-fbase","hw-lbase","hw-rbase"].forEach(x=>vis(x,s.base));
- vis("hw-lattice",!s.cut);vis("hw-cut",s.cut);vis("hw-markbox",s.mark);
- $("hw-lfloor").setAttribute("width",s.cut?24:30);$("hw-rfloor").setAttribute("x",s.cut?95.5:92);$("hw-rfloor").setAttribute("width",s.cut?26.5:30);
- vis("hw-fscrews",s.screws);vis("hw-rscrew",s.screws);vis("hw-rpoke",s.screws);
- vis("hw-plate",s.plate);vis("hw-lplate",s.plate);vis("hw-rplate",s.plate);
- vis("hw-lgap",d);vis("hw-rgap",s.base&&!d);}
-$("hw-prev").onclick=()=>show(i-1);$("hw-next").onclick=()=>show(i+1);show(0);
-})();
-</script>
+<section><h2>Putting it in</h2>
+<div class="row">
+<ol>
+<li>Hold it as above. Push it into the opening <b>up and to the right</b>, so the left and bottom tabs clear the edge.</li>
+<li>Slide it <b>left and down</b> (2.5 mm). The tabs go under the aluminium.</li>
+<li>Later, once it fits: 3 screws through the cone holes on the right.</li>
+</ol>
+<figure style="margin:0">
+<svg viewBox="-14 -9 30 18">
+ <text x="-13.5" y="-7.3" font-size="1.1">outside (you)</text><text x="-13.5" y="8.4" font-size="1.1">inside the boom box</text>
+ <rect x="-14" y="0" width="14" height="0.57" fill="#9aa3a8"/><text x="-13.5" y="-0.5" font-size="1.1">aluminium</text>
+ <rect x="-14" y="3" width="30" height="2" fill="#262626"/>
+ <g fill="#e8833a"><rect x="-4" y="-2" width="14" height="2"/><rect x="0" y="0" width="10" height="3"/><rect x="-2" y="1" width="2.05" height="2"/></g>
+ <text x="-2.4" y="2.6" font-size="1.1" text-anchor="end" fill="#7a2a00" font-weight="700">tab</text>
+</svg>
+<p class="cap">The left edge after step 2, cut through, seen from above: the tab sits under the aluminium.</p>
+</figure>
+</div></section>
+</main>
 </html>
