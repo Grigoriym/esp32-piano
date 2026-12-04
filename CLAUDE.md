@@ -620,6 +620,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 simple page). The user would make the left and bottom tabs a bit longer, "ok for now". The floor under the 3 right screw holes is solid plastic
 (the user, seen through the holes). **The user's call (2026-12-04): cut out only the round grille (the lattice's circle)
 first, not the whole rectangle**; the pots then go inside the circle (layout open, circle not measured yet).
+The circle is cut out (2026-12-04, edge a bit coarse; photo `2026-12-04-grille-circle-cut.jpg`). Next: measure it.
 `docs/boombox-base.html` is kept simple (the user, 2026-12-04): which side goes where and how it goes in, nothing else;
 the measurements live below and in the scad.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
