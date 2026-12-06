@@ -616,7 +616,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 
 ## Next step
 **State 2026-12-06 (next session starts here): base and knob plate fastened (inserts + screws, both joints).** Open:
-the pots' wiring (ADS1115s on the plate's back?), screen, matrix, LEDs, knob, ESP place, power. Everything is on `docs/boombox-base.html` (tabs: **Main** = current state and next step, **Measurements** =
+the pots' wiring (ADS1115s on the plate's back?), screen, matrix, LEDs, knob, ESP place, power. **The user's next
+step: wire it all temporarily and see** (then decide the layout). Everything is on `docs/boombox-base.html` (tabs: **Main** = current state and next step, **Measurements** =
 every number with its drawing, **Archive** = older content, kept at the user's ask; the Main tab stays simple).
 - **Main base** (`enclosure/boombox/knob_base.scad`): in the opening, holds (photo `2026-12-04-base-fitted.jpg`; the
   first "doesn't fit" was which side goes where). The user would make its left/bottom tabs a bit longer, "ok for now".
@@ -640,7 +641,8 @@ every number with its drawing, **Archive** = older content, kept at the user's a
   - plate -> main base: inserts in the base's 4 corner holes (now 2.5), drilled to 4.0 (the usual for a ~5 mm
     insert, untried here), top flush or a hair below; screws M3 x 6 socket head from the user's 760-pc M3 kit
     (not in Homebox, offered). **Done 2026-12-06**: drilled from the front, inserts flush, plate on through its printed
-    3.4 holes (the scad's 4.0 was for self-tappers, set back to 3.4). Both joints done.
+    3.4 holes (the scad's 4.0 was for self-tappers, set back to 3.4; the user's "are the holes fine?" caught it: when a
+    fastening plan changes, recheck every part file the old plan sized). Both joints done.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
   the aluminium (photo `2026-12-03-grille-back-flanges.jpg`). The base: 2 mm tabs left and bottom, 2.0 thick; the plug
   2.5 mm short on the right and top, so it drops in at the top right and slides down-left; 3 M3 x 10 flat-head screws on
