@@ -44,7 +44,7 @@ module base() difference() {
         }
     }
     translate([0, 0, -10]) linear_extrude(20) rr(hole[0], hole[1], hole[2], hole[3], 3);
-    for (p = plate_screws) translate([p[0], p[1], -5]) cylinder(d = 2.5, h = 10);       // M3 self-tapping
+    for (p = plate_screws) translate([p[0], p[1], -5]) cylinder(d = 4.0, h = 10);       // brass insert M3 x 4 x 5 (4.96 wide), heat-set from the front (drilled 2.5 -> 4.0, 2026-12-06)
     for (p = floor_screws) translate([p[0], p[1], -5]) {
         cylinder(d = 4.0, h = 10);                     // M3 x 10 flat head (Homebox): 5 through the base, 5 into the floor
         translate([0, 0, 5 - rim_t - .01]) cylinder(d1 = head + 0.4, d2 = 3.2, h = (head + 0.4 - 3.2) / 2); // countersink, 90 degrees
