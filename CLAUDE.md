@@ -634,10 +634,12 @@ every number with its drawing, **Archive** = older content, kept at the user's a
   - main base -> boom box: inserts in the black floor under the base's 3 right holes (floor 4.85 thick there, F1),
     screws **M3 x 8 countersunk machine** (ordered 2026-12-04, Amazon "Jiahezhi" M3 x 4-12 set, arrived 2026-12-06). Head 4.81
     across (S1) in the base's 5.77 countersink (90 degrees assumed): ~0.5 below the surface, no reprint; tip ~3.5 into the
-    floor's insert (3.96 long).
+    floor's insert (3.96 long). **Done 2026-12-06** (the user: "seems fine"): marked through the base,
+    drilled 4 mm (Bosch HSS metal bit, drill mode, gear 1, slow), inserts heat-set with the iron, narrow (tapered) end
+    first, top flush; base screwed down.
   - plate -> main base: inserts in the base's 4 corner holes (now 2.5), drilled to 4.0 (the usual for a ~5 mm
     insert, untried here), top flush or a hair below; screws M3 x 6 socket head from the user's 760-pc M3 kit
-    (not in Homebox, offered). Open: the user may have no 4 mm drill (asked: drill machine or by hand; not answered).
+    (not in Homebox, offered). Next step. The user has a Bosch cordless drill and a Bosch bit set with a 4 mm metal bit.
 - How it holds (2026-12-03): like the removed grille, whose back layer stuck out 2.40 left and 7.58 at the bottom, under
   the aluminium (photo `2026-12-03-grille-back-flanges.jpg`). The base: 2 mm tabs left and bottom, 2.0 thick; the plug
   2.5 mm short on the right and top, so it drops in at the top right and slides down-left; 3 M3 x 10 flat-head screws on
