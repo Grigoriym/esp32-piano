@@ -621,8 +621,10 @@ the piano (JST-XH leads: crimp on the SN-28B's 22-20 slot, see `docs/jst-crimp.h
 strip; the firmware runs fine without them.** Keys, SELECT, MCP23017 and both ADS1115s work, all 10 pots read. The
 plate's knobs (rows 3-4-3, each row from the left, the user turned them in that order): row 1 beat, keys, filter; row 2
 reverb, pluck, glide, release; row 3 tremolo, metronome tempo (`metro`), metronome volume (`click`). KY-040 not wired
-yet. Seen, not looked into: the metronome volume pot (`click`) drifted 119-127 at rest after the rewiring (a loose
-wire?). Fixed on the way: the pots' GND jumper was loose (all pots, ADS #1 and the knob dead; a pot read 3.1 V then 0),
+yet. The metronome volume pot (`click`) drifted at rest (119-127, then 29-42 ~100 changes a second, the same at both ends:
+GPIO1 floating); fixed 2026-12-14 by resoldering a joint on that knob, still for 10 s at 127 and at 51 after. After the
+MCP23017 went into the piano, nothing on I2C answered (MCP and both ADS1115s, also with the piano unplugged): a wire at
+the ESP side, fixed by the user (which one: not said); the keys play through the module in the piano. Fixed on the way: the pots' GND jumper was loose (all pots, ADS #1 and the knob dead; a pot read 3.1 V then 0),
 and both ADS1115s had ADDR on 3V3 (both at 0x49, none at 0x48): #1's ADDR is empty again.
 **WiFi off since 2026-12-14** (`USE_WIFI 0` in `main.c`, the user's ask: the chip ran warm idle): MIDI over the
 cable only, no mDNS/UDP; core 0 40% idle (was 47%). Set it to 1 to bring WiFi back. Not yet judged: is it cooler.
