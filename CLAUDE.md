@@ -615,7 +615,17 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-06 (next session starts here): base and knob plate fastened (inserts + screws, both joints).** Open:
+**State 2026-12-14 (next session starts here): temporary wiring in the boom box, without screen, 32x8 matrix and LED
+strip; the firmware runs fine without them.** Keys, SELECT, MCP23017 and both ADS1115s work, all 10 pots read. The
+plate's knobs (rows 3-4-3, each row from the left, the user turned them in that order): row 1 beat, keys, filter; row 2
+reverb, pluck, glide, release; row 3 tremolo, metronome tempo (`metro`), metronome volume (`click`). KY-040 not wired
+yet. Fixed on the way: the pots' GND jumper was loose (all pots, ADS #1 and the knob dead; a pot read 3.1 V then 0),
+and both ADS1115s had ADDR on 3V3 (both at 0x49, none at 0x48): #1's ADDR is empty again.
+**The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
+(`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
+`sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.
+
+**State 2026-12-06: base and knob plate fastened (inserts + screws, both joints).** Open:
 the pots' wiring (ADS1115s on the plate's back?), screen, matrix, LEDs, knob, ESP place, power. **The user's next
 step: wire it all temporarily and see** (then decide the layout). Everything is on `docs/boombox-base.html` (tabs: **Main** = current state and next step, **Measurements** =
 every number with its drawing, **Archive** = older content, kept at the user's ask; the Main tab stays simple).
