@@ -147,9 +147,10 @@ static void hello_task(void *param)
     }
 }
 
-void midi_link_init(const char *hostname)
+void midi_link_init(const char *hostname, bool wifi)
 {
     serial_init();
+    if (!wifi) return; /* the USB cable only */
     if (mdns_init() == ESP_OK) {
         mdns_hostname_set(hostname);
         mdns_service_add(NULL, "_chicco-midi", "_udp", MIDI_LINK_PORT, NULL, 0);

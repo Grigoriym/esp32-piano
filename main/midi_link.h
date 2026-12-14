@@ -26,8 +26,8 @@
 #define MIDI_LINK_LEAD_US \
     150000 /* how early sequenced MIDI (beat, DEMO, loop) is sent; 60 ms let ~1% arrive late */
 
-/* Starts mDNS and the HELLO listener; call after WiFi is up (or retrying). */
-void midi_link_init(const char *hostname);
+/* Starts the cable link; with wifi, also mDNS and the UDP HELLO listener (call after WiFi is up or retrying). */
+void midi_link_init(const char *hostname, bool wifi);
 
 /* True while a HELLO came in the last 3 s, over WiFi or the cable. */
 bool midi_link_connected(void);

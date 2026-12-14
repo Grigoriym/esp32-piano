@@ -87,6 +87,7 @@
 #define ADS_CONV   0x00
 #define ADS_FULL   25936 /* counts at a pot's top: 3242 mV on the 3V3 rail (measured 2026-11-09) */
 
+#define USE_WIFI        0     /* 0: MIDI over the USB cable only, radio off (the chip ran warm, 2026-12-14) */
 #define WIFI_TIMEOUT_MS 10000 /* boot waits this long, then scans anyway */
 #define SETTLE_US       50    /* pull-up (100k) against the toy's wiring */
 #define SCAN_PERIOD_MS  2
@@ -699,9 +700,10 @@ void app_main(void)
     esp_err_t dots_err = dots_init();
     if (dots_err != ESP_OK) printf("dot matrix: %s\n", esp_err_to_name(dots_err));
     screen_init();
-    wifi_connect(WIFI_TIMEOUT_MS);
-    midi_link_init("chicco-piano");
-    printf("\nesp32-piano key scanner: %u x %u, MIDI over WiFi and the USB cable\n", N_ROWS, N_COLS);
+    if (USE_WIFI) wifi_connect(WIFI_TIMEOUT_MS);
+    midi_link_init("chicco-piano", USE_WIFI);
+    printf("\nesp32-piano key scanner: %u x %u, MIDI over %s\n", N_ROWS, N_COLS,
+           USE_WIFI ? "WiFi and the USB cable" : "the USB cable (WiFi off)");
     /* The ROM's own rst: line is at 115200, unreadable at the console's 921600. */
     printf("reset reason: %d (1 power on, 3 software, 4 panic, 9 brownout: esp_reset_reason_t)\n",
            (int)esp_reset_reason());
