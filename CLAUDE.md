@@ -340,6 +340,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 - Firmware: ESP-IDF in C, like the siblings. No Arduino.
 
 ### Traps found here
+- **A pot that reads the same jumpy mid-range (~30) at both ends of its turn = its ADC pin is floating** (2026-12-14,
+  metronome volume on GPIO1: 1400 changes in minutes, 28-36 fully left and fully right). The wire beeped and the pot
+  gave 0-3.3 V across its track; a resolder of that knob's joint fixed it. Turn the knob to each end and watch the log
+  before suspecting noise.
+- **Nothing on I2C answers (MCP23017 and both ADS1115s) = a shared-bus wire, not a module** (2026-12-14, after moving
+  the MCP23017 into the piano): unplugging the piano's 4-wire lead changed nothing, so the fault was at the ESP side;
+  the user fixed a wire there. Unplug the newest branch first to split the bus.
 - **Matrix reacts but no sound = check the audio sink first** (2026-11-09): the synth got every note, PipeWire sent
   FluidSynth to the G733 headset (the default sink) and that sink wasn't running. `pw-top -b -n 2` (FluidSynth's sink at
   rate 0 = nothing plays), `pw-link -l | grep -A2 -i fluid`, then `timeout 20 aseqdump -p 128:0` for what arrives.
@@ -616,9 +623,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-14 (next session starts here): the user thinks next about the wiring: how to attach the MCP23017 to
-the piano (JST-XH leads: crimp on the SN-28B's 22-20 slot, see `docs/jst-crimp.html`). Temporary wiring in the boom box, without screen, 32x8 matrix and LED
-strip; the firmware runs fine without them.** Keys, SELECT, MCP23017 and both ADS1115s work, all 10 pots read. The
+**State 2026-12-14, late (next session starts here): the user prints the screen holder's test print 1 (the bar on two
+posts, `enclosure/screen/plate_test.scad`) and tries it on the piano: do the red plate's two screws bite in its 2.4
+holes (the one assumption), does the bar sit level. Then the stand and tilting frame on top (`docs/screen-holder.html`,
+everything measured is there: S1-S9 the screen, P1-P8 the red plate and its screws).** The MCP23017 is inside the piano
+now (stuck flat in the back shell, the 16 lines soldered to it, the toy's `VSS` wire on its `GND`), 4 wires out
+(3V3, GND, SDA, SCL); keys play through it. Temporary wiring in the boom box, without screen, 32x8 matrix and LED
+strip; the firmware runs fine without them. Keys, SELECT, MCP23017 and both ADS1115s work, all 10 pots read. The
 plate's knobs (rows 3-4-3, each row from the left, the user turned them in that order): row 1 beat, keys, filter; row 2
 reverb, pluck, glide, release; row 3 tremolo, metronome tempo (`metro`), metronome volume (`click`). KY-040 not wired
 yet. The metronome volume pot (`click`) drifted at rest (119-127, then 29-42 ~100 changes a second, the same at both ends:
@@ -630,7 +641,7 @@ and both ADS1115s had ADDR on 3V3 (both at 0x49, none at 0x48): #1's ADDR is emp
 cable only, no mDNS/UDP; core 0 40% idle (was 47%). Set it to 1 to bring WiFi back. Not yet judged: is it cooler.
 **Screen: the Waveshare 2" (ST7789VW, 240x320) since 2026-12-14**, same pins as the 1.69", BL on 3V3; the 280-row
 screens centred, 20 black rows above and below (`display.c` clears the panel's RAM once). The user saw it show info.
-Portrait for now. **Holder (2026-12-14, the user):** landscape, on the top centre of the piano, a music-stand frame tilted on two pivot screws; how it attaches: later. `docs/screen-holder.html` (next: a photo of the spot). Landscape needs every layout redone.
+Portrait for now. **Holder (2026-12-14, the user):** landscape, on the piano's top centre in the red "chicco" plate's place (the plate is kept): a plain bar on two posts like the red plate's (its curve not copied, the user's call), screwed from below with its two 2.86 x 9.5 screws, and on it a music-stand frame tilted on two pivot screws. The red plate is only held by those screws. Landscape needs every screen layout redone (not started).
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.
