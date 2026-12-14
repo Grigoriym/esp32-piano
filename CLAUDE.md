@@ -628,7 +628,7 @@ and both ADS1115s had ADDR on 3V3 (both at 0x49, none at 0x48): #1's ADDR is emp
 cable only, no mDNS/UDP; core 0 40% idle (was 47%). Set it to 1 to bring WiFi back. Not yet judged: is it cooler.
 **Screen: the Waveshare 2" (ST7789VW, 240x320) since 2026-12-14**, same pins as the 1.69", BL on 3V3; the 280-row
 screens centred, 20 black rows above and below (`display.c` clears the panel's RAM once). The user saw it show info.
-Portrait for now; landscape (nicer on the piano, needs every layout redone) and a printed holder: later, place not decided.
+Portrait for now. **Holder (2026-12-14, the user):** landscape, on the top centre of the piano, a music-stand frame tilted on two pivot screws; how it attaches: later. `docs/screen-holder.html` (next: a photo of the spot). Landscape needs every layout redone.
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.

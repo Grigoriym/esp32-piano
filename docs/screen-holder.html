@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen holder</title>
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#1b2422;--muted:#5b6964;--line:#d3dcd8;--now:#d0204a;--done:#2e7d55;--guess:#9a6a00}
+@media (prefers-color-scheme:dark){:root{--bg:#121716;--card:#1b2220;--ink:#e4ebe8;--muted:#95a39e;--line:#2e3936;--now:#ff6b8a}}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;display:grid;gap:20px}h1,h2,p{margin:0}h2{margin-bottom:10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.now{border:3px solid var(--now)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+svg{width:100%;display:block;border-radius:6px;background:#f4f1ea}
+svg text{font-family:system-ui,sans-serif;fill:#1b2422}
+.cap{color:var(--muted);margin-top:6px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.d{color:var(--done);font-weight:700}.g{color:var(--guess);font-weight:700}
+ul{margin:0;padding-left:1.3em}li{margin-bottom:6px}
+</style>
+<main>
+<h1>Screen holder (Waveshare 2", landscape)</h1>
+
+<section class="now"><h2>Now</h2>
+<p>Idea agreed, nothing measured or drawn for printing yet. <b>Next:</b> one photo of the spot on the top centre of the
+piano where the holder will stand, taken from straight above, with the keys in the picture.</p></section>
+
+<section><h2>The idea: a music stand</h2>
+<div class="row">
+<figure style="margin:0">
+<svg viewBox="0 0 120 72">
+ <rect x="0" y="60" width="120" height="12" fill="#c9ced1"/>
+ <text x="4" y="68" font-size="3.6">piano top (centre)</text>
+ <rect x="42" y="50" width="36" height="10" fill="#e8833a"/>
+ <text x="60" y="56.5" font-size="3.4" text-anchor="middle" style="fill:#fff">raised base</text>
+ <polygon points="47,50 73,50 62,27" fill="#f0a86a"/>
+ <text x="60" y="47" font-size="3" text-anchor="middle">cheek</text>
+ <g transform="rotate(25 62 31)">
+  <rect x="59" y="10.5" width="6" height="41" fill="#555"/>
+  <rect x="58" y="15" width="1.4" height="32" fill="#3a7bd5"/>
+ </g>
+ <circle cx="62" cy="31" r="1.6" fill="#d0204a"/>
+ <text x="66" y="31.5" font-size="3.2" style="fill:#d0204a">pivot screw (M3 + insert)</text>
+ <path d="M74 56 C 90 56 96 60 104 60" fill="none" stroke="#333" stroke-width=".8"/>
+ <text x="96" y="55" font-size="3">cable out the back</text>
+ <text x="4" y="22" font-size="3.6">you</text>
+ <path d="M12 21 L 46 27" stroke="#333" stroke-width=".6" marker-end="url(#a)"/>
+ <defs><marker id="a" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill="#333"/></marker></defs>
+</svg>
+<p class="cap">Side view, you on the left. Blue = the screen's face. The frame turns on two screws, one in each cheek:
+loosen, set the angle by hand on the piano, tighten. Not to scale.</p>
+</figure>
+<figure style="margin:0">
+<svg viewBox="0 0 100 60">
+ <rect x="18" y="8" width="64" height="41" rx="2" fill="#555"/>
+ <rect x="21" y="11" width="58" height="35" rx="1.5" fill="none" stroke="#e8833a" stroke-width=".5" stroke-dasharray="1.5 1"/>
+ <rect x="29.6" y="13.2" width="40.8" height="30.6" fill="#3a7bd5"/>
+ <text x="50" y="30" font-size="3.4" text-anchor="middle" style="fill:#fff">picture 40.8 x 30.6</text>
+ <g fill="#f4f1ea"><circle cx="23.5" cy="13.5" r="1"/><circle cx="76.5" cy="13.5" r="1"/><circle cx="23.5" cy="43.5" r="1"/><circle cx="76.5" cy="43.5" r="1"/></g>
+ <circle cx="17" cy="28.5" r="1.6" fill="#d0204a"/><circle cx="83" cy="28.5" r="1.6" fill="#d0204a"/>
+ <text x="50" y="55" font-size="3.2" text-anchor="middle">board 58 x 35 behind the frame (dashed), 4 corner screws</text>
+</svg>
+<p class="cap">Front view, landscape. Red dots: the pivot screws on the frame's sides. The picture's place on the board is
+drawn centred: not measured.</p>
+</figure>
+</div>
+</section>
+
+<section><h2>Decided</h2>
+<table>
+<tr><td>Orientation</td><td class="d">landscape (the user, 2026-12-14). The firmware's screens are portrait: they get redone.</td></tr>
+<tr><td>Place</td><td class="d">top centre of the piano, where there is room for it (the user)</td></tr>
+<tr><td>How it attaches to the piano</td><td>later, once the holder is set (the user)</td></tr>
+<tr><td>Tilt</td><td>set by hand on two pivot screws (proposed)</td></tr>
+</table>
+</section>
+
+<section><h2>Known sizes and what is still needed</h2>
+<table>
+<tr><th>What</th><th>mm</th><th>From</th></tr>
+<tr><td>Screen board</td><td>58.0 x 35.0</td><td class="g">seller's drawing, to measure</td></tr>
+<tr><td>Picture area</td><td>40.8 x 30.6</td><td class="g">seller, to measure (and where it sits on the board)</td></tr>
+<tr><td>Corner holes</td><td>centres 2.5 from each edge</td><td class="g">seller's drawing, to measure</td></tr>
+<tr><td>Depth behind the board (standoffs, 8-pin plug)</td><td></td><td>to measure</td></tr>
+<tr><td>The spot on the piano</td><td></td><td>photo first</td></tr>
+</table>
+</section>
+</main>
