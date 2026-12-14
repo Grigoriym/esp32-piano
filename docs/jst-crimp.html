@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crimping a JST-XH pin</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f6f7fb; color: #1d2340; margin: 0; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  p.lede { color: #5a6080; margin: 0 0 20px; }
+  .box { background: #fff; border: 1px solid #dde1ee; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  svg { width: 100%; height: auto; display: block; }
+  ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Crimping a JST-XH pin</h1>
+  <p class="lede">Your crimper, 28-24 slot. Same as Dupont, only the pin sits differently in the jaws.</p>
+
+  <div class="box">
+    <h2>1. The pin, from the side, wire in it</h2>
+    <svg viewBox="0 0 900 230" role="img" aria-label="Pin: box at the left, front wings on bare copper, rear wings on the insulation">
+      <!-- box -->
+      <rect x="60" y="80" width="230" height="70" rx="4" fill="#d9dde8" stroke="#7a8099" stroke-width="2"/>
+      <text x="175" y="122" text-anchor="middle" font-size="18" fill="#1d2340">box</text>
+      <text x="175" y="185" text-anchor="middle" font-size="15" fill="#5a6080">plugs onto the board</text>
+      <!-- base strip -->
+      <rect x="290" y="130" width="330" height="12" fill="#c7ccda" stroke="#7a8099" stroke-width="2"/>
+      <!-- bare copper -->
+      <rect x="330" y="104" width="140" height="22" fill="#d98a3a" stroke="#a35f1e" stroke-width="2"/>
+      <!-- insulation + wire -->
+      <rect x="470" y="98" width="400" height="34" rx="6" fill="#2f9e57" stroke="#1d6b3a" stroke-width="2"/>
+      <text x="760" y="121" text-anchor="middle" font-size="15" fill="#fff">insulation</text>
+      <!-- front wings -->
+      <path d="M335 130 L335 96 Q370 82 400 96 L400 130" fill="none" stroke="#e0503a" stroke-width="6"/>
+      <path d="M405 130 L405 96 Q435 82 465 96 L465 130" fill="none" stroke="#e0503a" stroke-width="6" opacity=".0"/>
+      <!-- rear wings -->
+      <path d="M500 130 L500 90 Q550 70 600 90 L600 130" fill="none" stroke="#2f6fe0" stroke-width="6"/>
+      <!-- labels -->
+      <line x1="368" y1="60" x2="368" y2="84" stroke="#e0503a" stroke-width="2"/>
+      <text x="368" y="50" text-anchor="middle" font-size="17" font-weight="700" fill="#e0503a">front wings</text>
+      <text x="368" y="32" text-anchor="middle" font-size="14" fill="#e0503a">on bare copper</text>
+      <line x1="550" y1="60" x2="550" y2="76" stroke="#2f6fe0" stroke-width="2"/>
+      <text x="550" y="50" text-anchor="middle" font-size="17" font-weight="700" fill="#2f6fe0">rear (edge) wings</text>
+      <text x="550" y="32" text-anchor="middle" font-size="14" fill="#2f6fe0">on the insulation</text>
+      <!-- strip length -->
+      <line x1="330" y1="200" x2="470" y2="200" stroke="#a35f1e" stroke-width="2"/>
+      <line x1="330" y1="192" x2="330" y2="208" stroke="#a35f1e" stroke-width="2"/>
+      <line x1="470" y1="192" x2="470" y2="208" stroke="#a35f1e" stroke-width="2"/>
+      <text x="400" y="224" text-anchor="middle" font-size="15" fill="#a35f1e">strip ~2 mm: copper only under the front wings</text>
+    </svg>
+  </div>
+
+  <div class="box">
+    <h2>2. In the jaws (28-24 slot)</h2>
+    <svg viewBox="0 0 900 220" role="img" aria-label="The slot has a narrow step and a wide step; front wings in the narrow, rear wings in the wide, box outside">
+      <!-- die -->
+      <rect x="300" y="60" width="140" height="90" fill="#b9bfcc" stroke="#5a6080" stroke-width="2"/>
+      <rect x="440" y="45" width="170" height="120" fill="#9aa1b3" stroke="#5a6080" stroke-width="2"/>
+      <text x="370" y="185" text-anchor="middle" font-size="15" fill="#1d2340">narrow step</text>
+      <text x="525" y="185" text-anchor="middle" font-size="15" fill="#1d2340">wide step</text>
+      <!-- pin -->
+      <rect x="80" y="90" width="210" height="34" rx="4" fill="#d9dde8" stroke="#7a8099" stroke-width="2"/>
+      <text x="185" y="112" text-anchor="middle" font-size="15">box: stays outside</text>
+      <rect x="320" y="94" width="100" height="22" fill="#d98a3a" stroke="#a35f1e" stroke-width="2"/>
+      <path d="M322 120 L322 88 Q370 74 418 88 L418 120" fill="none" stroke="#e0503a" stroke-width="6"/>
+      <rect x="440" y="90" width="430" height="30" rx="6" fill="#2f9e57" stroke="#1d6b3a" stroke-width="2"/>
+      <path d="M465 124 L465 80 Q525 60 585 80 L585 124" fill="none" stroke="#2f6fe0" stroke-width="6"/>
+      <text x="370" y="40" text-anchor="middle" font-size="15" font-weight="700" fill="#e0503a">front wings here</text>
+      <text x="525" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#2f6fe0">rear wings here</text>
+    </svg>
+  </div>
+
+  <div class="box">
+    <h2>3. Check</h2>
+    <ol>
+      <li>The rear wings bite into the coloured insulation.</li>
+      <li>No copper sticks out past the front wings toward the box.</li>
+      <li>A gentle tug and a few bends: nothing moves.</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>
