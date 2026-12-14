@@ -20,8 +20,8 @@ ul{margin:0;padding-left:1.3em}li{margin-bottom:6px}
 <h1>Screen holder (Waveshare 2", landscape)</h1>
 
 <section class="now"><h2>Now</h2>
-<p><b>Measure S2:</b> the same screen, face up, long side left to right. The board's height from its top edge to its
-bottom edge (the board, not the glass). S1 done: 58.18.</p></section>
+<p><b>Measure S3:</b> the screen on its side, glass facing away. One brass standoff on the back: how far it sticks out,
+from the board's back surface to the standoff's tip (drawing S3 below). S1 58.18, S2 35.41 done.</p></section>
 
 <section><h2>Measurements</h2>
 <div class="row">
@@ -39,16 +39,33 @@ bottom edge (the board, not the glass). S1 done: 58.18.</p></section>
  <text x="49" y="7.5" font-size="3.6" text-anchor="middle" style="fill:#d0204a;font-weight:700">S1 how wide (board) 58.18</text>
  <line x1="80" y1="16" x2="92" y2="16" stroke="#d0204a" stroke-width=".4"/><line x1="80" y1="51" x2="92" y2="51" stroke="#d0204a" stroke-width=".4"/>
  <line x1="88" y1="17" x2="88" y2="50" stroke="#d0204a" stroke-width=".6" marker-start="url(#r)" marker-end="url(#r)"/>
- <text x="96" y="33.5" font-size="3.6" text-anchor="middle" transform="rotate(90 96 33.5)" style="fill:#d0204a;font-weight:700">S2 how tall (board)</text>
+ <text x="96" y="33.5" font-size="3.6" text-anchor="middle" transform="rotate(90 96 33.5)" style="fill:#d0204a;font-weight:700">S2 how tall (board) 35.41</text>
  <text x="49" y="58" font-size="3.2" text-anchor="middle">screen face up, long side left to right</text>
  <defs><marker id="r" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 z" fill="#d0204a"/></marker></defs>
 </svg>
 <p class="cap">Your screen from the front, turned to landscape: the row of 8 pin holes on the left, "2inch LCD Module" on the right. Photos: <code>teardown/screen/</code>.</p>
 </figure>
+<figure style="margin:0">
+<svg viewBox="0 0 100 46">
+ <rect x="10" y="20" width="80" height="2" fill="#2a5fc0"/>
+ <rect x="22" y="22" width="56" height="3" fill="#111"/>
+ <text x="50" y="30" font-size="3" text-anchor="middle">glass (front, facing down)</text>
+ <rect x="13" y="10" width="3" height="10" fill="#c9a24a"/><rect x="84" y="10" width="3" height="10" fill="#c9a24a"/>
+ <rect x="35" y="14" width="30" height="6" fill="#eee" stroke="#999" stroke-width=".3"/>
+ <text x="50" y="18.3" font-size="2.6" text-anchor="middle">white plug</text>
+ <line x1="16" y1="10" x2="24" y2="10" stroke="#d0204a" stroke-width=".4"/>
+ <line x1="22" y1="10.6" x2="22" y2="19.4" stroke="#d0204a" stroke-width=".6" marker-start="url(#r2)" marker-end="url(#r2)"/>
+ <text x="24" y="7" font-size="3.4" style="fill:#d0204a;font-weight:700">S3 how far the standoff sticks out</text>
+ <text x="50" y="40" font-size="3" text-anchor="middle">side view, back of the board up</text>
+ <defs><marker id="r2" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L6 3 L0 6 z" fill="#d0204a"/></marker></defs>
+</svg>
+<p class="cap">Brass: the standoffs. From the board's back surface to the standoff's tip.</p>
+</figure>
 <table>
 <tr><th></th><th>What</th><th>mm</th></tr>
 <tr><td><b>S1</b></td><td>board, long side, edge to edge</td><td class="d">58.18</td></tr>
-<tr><td><b>S2</b></td><td>board, short side, edge to edge</td><td></td></tr>
+<tr><td><b>S2</b></td><td>board, short side, edge to edge</td><td class="d">35.41</td></tr>
+<tr><td><b>S3</b></td><td>brass standoff: from the board's back to its tip</td><td></td></tr>
 </table>
 </div>
 </section>
