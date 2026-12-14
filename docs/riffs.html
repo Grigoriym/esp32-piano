@@ -571,6 +571,33 @@ const PIECES = [
       ['High', 'Echo on, Pluck left, Reverb nearly full, Release seven eighths, Tremolo a third. RECORD, the High figure for 2 bars, RECORD.'],
     ],
   },
+  {
+    name: '#12 Song #6',
+    compact: true,
+    button: 'SLOW ROCK',
+    beat: 'TECHNO',
+    metronome: true,
+    about: 'Your own loop (2026-12-14), the first made on the boom box knob plate: one layer of long held notes over the techno beat with the metronome on, saved from what the toy played (songs/2026-12-14-song-6.mid, three passes). Four bars, one note a bar: 1, 3, 13, then 10 sliding up to 12 halfway through bar 4. Glide is about the middle, so each new note slides into place from the last one; Pluck, Tremolo and some reverb colour it. No chicks. "As the toy plays it" has the glide, pluck, tremolo, release and reverb from the knob levels in the toy\'s log; the page synth plays only the notes. The saw lead.',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'Am', 'Am', 'Am'],
+    layers: [
+      {
+        name: 'Pad',
+        color: 'bass',
+        hand: 'one hand, normal octave',
+        program: 81,
+        chicks: [],
+        fx: { keys: 127, filter: 127, reverb: 46, pluck: 64, release: 70, tremolo: 57, glide: 67 },
+        tip: 'Echo off. Volume: Keys all the way up. Effects: Filter all the way right, Reverb about a third, Pluck at the middle, Glide a little right of the middle, Release a little right of the middle, Tremolo a little left of the middle. Bar 1: key 1 on the red click, held the whole bar. Bar 2: key 3, held the whole bar. Bar 3: key 13, held the whole bar. Bar 4: key 10 on the red click, held to beat 3, then 12 on beat 3 to the end.',
+        notes: '0:1/16 16:3/17 32:13/16 48:10/9 56:12/7',
+      },
+    ],
+    plan: [
+      ['Start', 'FROG for the metronome, SLOW ROCK, then SELECT: the techno beat. Set the knobs as in the Pad layer.'],
+      ['Pad', 'RECORD, play the four bars from a red click, RECORD again on the next red click.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until
