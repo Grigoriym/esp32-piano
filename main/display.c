@@ -6,19 +6,22 @@
 #include "esp_lcd_panel_vendor.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#include <string.h>
 
+// The Waveshare 2inch LCD Module (ST7789VW, 240x320; Homebox: gap 0, inversion on, RGB passed its check).
 // ESP32-S3 pins (docs/wiring.html), through the GPIO matrix: the S3's SPI2 IO_MUX
-// pins include 12/13, shorted on one of the three boards. BLK open: backlight always on.
+// pins include 12/13, shorted on one of the three boards. BL on 3V3: backlight always on.
 #define SPI_HOST_ID SPI2_HOST
-#define PIN_SCLK    4 // module "SCL"
-#define PIN_MOSI    5 // module "SDA"
+#define PIN_SCLK    4 // module "CLK"
+#define PIN_MOSI    5 // module "DIN"
 #define PIN_CS      6
-#define PIN_RST     15
+#define PIN_RST     15 // module "RST"
 #define PIN_DC      7
 #define PCLK_HZ     (40 * 1000 * 1000)
-#define Y_GAP       20 // controller RAM is 240x320, the panel shows rows 20..299
-// The panel's picture is upside down with the pin header at the bottom;
-// 0 for the header at the top.
+#define PANEL_H     320
+#define Y_GAP       ((PANEL_H - CANVAS_H) / 2) // the 280-row screens, centred; the rows around stay black
+// 1: the picture turned 180 degrees (was right for the 1.69" with its header at the bottom;
+// not yet seen on the Waveshare).
 #define FLIP_180 1
 
 #define STRIP_ROWS 20 // 9.6 KB DMA buffer
@@ -80,6 +83,13 @@ esp_err_t display_init(void)
     // Flipping both axes of the 320-row RAM keeps the 280 visible rows at
     // the same gap, 20 either side.
     if ((err = esp_lcd_panel_mirror(s_panel, FLIP_180, FLIP_180)) != ESP_OK) return err;
+    // The whole panel shows: clear its RAM once, the frames then cover only the middle rows.
+    memset(s_strip, 0, CANVAS_W * STRIP_ROWS * sizeof(uint16_t));
+    for (int y = 0; y < PANEL_H; y += STRIP_ROWS) {
+        if ((err = esp_lcd_panel_draw_bitmap(s_panel, 0, y, CANVAS_W, y + STRIP_ROWS, s_strip)) != ESP_OK)
+            return err;
+        xSemaphoreTake(s_sent, portMAX_DELAY);
+    }
     if ((err = esp_lcd_panel_set_gap(s_panel, 0, Y_GAP)) != ESP_OK) return err;
     return esp_lcd_panel_disp_on_off(s_panel, true);
 }

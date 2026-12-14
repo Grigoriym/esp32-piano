@@ -624,6 +624,9 @@ yet. Fixed on the way: the pots' GND jumper was loose (all pots, ADS #1 and the 
 and both ADS1115s had ADDR on 3V3 (both at 0x49, none at 0x48): #1's ADDR is empty again.
 **WiFi off since 2026-12-14** (`USE_WIFI 0` in `main.c`, the user's ask: the chip ran warm idle): MIDI over the
 cable only, no mDNS/UDP; core 0 40% idle (was 47%). Set it to 1 to bring WiFi back. Not yet judged: is it cooler.
+**Screen: the Waveshare 2" (ST7789VW, 240x320) since 2026-12-14**, same pins as the 1.69", BL on 3V3; the 280-row
+screens centred, 20 black rows above and below (`display.c` clears the panel's RAM once). The user saw it show info.
+Portrait for now; landscape (nicer on the piano, needs every layout redone) and a printed holder: later, place not decided.
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.

@@ -84,7 +84,7 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <h2>MCP23017</h2>
     <div class="box"><svg id="mcp2" viewBox="0 30 760 145" role="img" aria-label="The MCP23017 board's double row and the toy pads on each pair"></svg></div>
     <div class="box"><svg id="mcp" viewBox="0 30 760 145" role="img" aria-label="The MCP23017 board's single row and where each pin goes"></svg></div>
-    <h2>Screen</h2>
+    <h2>Screen (Waveshare 2")</h2>
     <div class="box"><svg id="screen" viewBox="0 30 760 145" role="img" aria-label="The screen's pins and where each goes"></svg></div>
     <h2>Knob (KY-040)</h2>
     <div class="box"><svg id="knob" viewBox="0 30 760 145" role="img" aria-label="The knob's pins and where each goes"></svg></div>
@@ -200,10 +200,10 @@ function header(id, pins, note) {
     el("text", { x: x0 + pins.length * pinStep + 10, y: dotY + 4 + i * 16, fill: "var(--muted)", "font-size": 12 }, line));
 }
 
-// The screen (TFT 1.69", ST7789V2), BLK on the left.
-header("screen", [["BLK", null], ["CS", "6", "tft"], ["DC", "7", "tft"], ["RES", "15", "tft"],
-  ["SDA", "5", "tft"], ["SCL", "4", "tft"], ["VCC", "+rail", "power"], ["GND", "−rail", "gnd"]],
-  []);
+// The screen (Waveshare 2inch LCD Module, ST7789VW, 240x320), in its header's order.
+header("screen", [["VCC", "+rail", "power"], ["GND", "−rail", "gnd"], ["DIN", "5", "tft"], ["CLK", "4", "tft"],
+  ["CS", "6", "tft"], ["DC", "7", "tft"], ["RST", "15", "tft"], ["BL", "+rail", "power"]],
+  ["Waveshare 2\" (was the 1.69\"):", "BL on 3V3 = backlight on."]);
 
 // The MCP23017 board's single row. RESET and A0-A2 have resistors on the board (seller's
 // schematic: RESET up, A0-A2 down, address 0x20); the check confirms them, so they stay empty.
