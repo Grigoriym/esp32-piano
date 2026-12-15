@@ -623,9 +623,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-14, late (next session starts here): the user prints the screen holder's test print 1 (the bar on two
-posts, `enclosure/screen/plate_test.scad`) and tries it on the piano: do the red plate's two screws bite in its 2.4
-holes (the one assumption), does the bar sit level. Then the stand and tilting frame on top (`docs/screen-holder.html`,
+**State 2026-12-15 (next session starts here): the screen holder's test print 1 (the bar on two posts,
+`enclosure/screen/plate_test.scad`) fits on the piano: the red plate's two screws bite and hold in its 2.4 holes, the
+bar sits level (the user). Next: the stand and tilting frame on top (`docs/screen-holder.html`,
 everything measured is there: S1-S9 the screen, P1-P8 the red plate and its screws).** The MCP23017 is inside the piano
 now (stuck flat in the back shell, the 16 lines soldered to it, the toy's `VSS` wire on its `GND`), 4 wires out
 (3V3, GND, SDA, SCL); keys play through it. Temporary wiring in the boom box, without screen, 32x8 matrix and LED

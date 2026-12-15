@@ -7,7 +7,7 @@
 //   posts 69 apart, centre to centre (P2); 5.90 thick (P3); 20.75 long, plate to tip (P8);
 //   screws 2.86 across the thread (P6), 9.5 long (P7), come up from below into the posts' tips.
 //   my choices (no measurement behind them):
-//     screw hole 2.4 (ASSUMED: about 85% of the 2.86 thread for a self-tapper in plastic; this print tests it),
+//     screw hole 2.4 (about 85% of the 2.86 thread; printed and screwed on 2026-12-15: both bite and hold, the user),
 //       12 deep (the 9.5 screw, part of it in the piano's own boss);
 //     bar 89 x 16 x 4 (posts + 10 each side; narrower than the red plate's 22.6, P5).
 $fn = 64;
