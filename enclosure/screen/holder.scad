@@ -34,7 +34,7 @@ bar = [post_gap + 20, 16, 6];
 // inserts and screws
 ins_d = 4.0; ins_l = 5.5;
 m3_d = 3.4; m3_cs_d = 5.9; // countersink top width (the M3 x 8 head is 4.81 across)
-m2_d = 2.4;
+m2_d = 2.4; m2_head_d = 4.4; // M2 socket head is 3.8 across (ISO 4762)
 base_screw_x = 15;
 
 // frame
@@ -56,6 +56,7 @@ tower_x0 = plate[0] / 2 + tower_gap; // inner face
 glass_r = norm([board[1] / 2 + axis_y, 6 + 4.15 + axis_z]); // the lower front edge's distance from the axis
 assert(axis_h > glass_r + 1, "the screen would hit the base when tilted");
 assert(plate[2] + 2.52 > 6 && 6 - plate[2] < 2.52, "M2 x 6 must reach into the standoff but not bottom out");
+assert(-so[1] / 2 - m2_head_d / 2 > axis_y + ins_d / 2 + 1.5, "head pocket runs into the insert hole");
 assert(knuckle_w >= ins_l, "insert hole deeper than the knuckle");
 assert(tower_t + 3.96 <= 8 + 0.01, "M3 x 8 through the tower must reach the insert");
 assert(base[2] + ins_l >= 8, "M3 x 8 countersunk must not bottom out in the bar");
@@ -101,6 +102,8 @@ module frame_part() difference() {
     }
     translate([-win[0] / 2, -win[1] / 2, -0.01]) cube([win[0], win[1], plate[2] + 0.02]);
     for (sx = [-1, 1], sy = [-1, 1]) translate([sx * so[0] / 2, sy * so[1] / 2, -0.01]) cylinder(d = m2_d, h = plate[2] + 0.02);
+    // the lower two holes sit under the knuckles: a pocket through each knuckle for the screw's head and the key
+    for (sx = [-1, 1]) translate([sx * so[0] / 2, -so[1] / 2, plate[2]]) cylinder(d = m2_head_d, h = 20);
     for (s = [-1, 1]) translate([s * (plate[0] / 2 - ins_l / 2 + 0.005), axis_y, axis_z]) rotate([0, 90, 0])
         cylinder(d = ins_d, h = ins_l + 0.01, center = true);
 }
