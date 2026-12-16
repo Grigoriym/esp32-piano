@@ -344,6 +344,11 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   metronome volume on GPIO1: 1400 changes in minutes, 28-36 fully left and fully right). The wire beeped and the pot
   gave 0-3.3 V across its track; a resolder of that knob's joint fixed it. Turn the knob to each end and watch the log
   before suspecting noise.
+- **The Check screen** (2026-12-16, sixth knob screen, one turn left from the first): every pot's level, the boom box's
+  controls, the last press and knob move, and `MCP` / `ADS1` / `ADS2` ok or FAIL; what just changed is yellow. Look there first
+  when "something is off". Same day it showed both faults below again: no I2C chip answering (a wire at the ESP, after the
+  screen holder work; the scan pass grew to ~23 ms of I2C timeouts, `SCAN stalled 25 ms` every pass) and `click` following
+  `glide` (its wire loose again); the user fixed both.
 - **Nothing on I2C answers (MCP23017 and both ADS1115s) = a shared-bus wire, not a module** (2026-12-14, after moving
   the MCP23017 into the piano): unplugging the piano's 4-wire lead changed nothing, so the fault was at the ESP side;
   the user fixed a wire there. Unplug the newest branch first to split the bus.
