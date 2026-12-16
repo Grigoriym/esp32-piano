@@ -23,6 +23,7 @@
   --pot: #b5542a;
   --led: #3a62c9;
   --mx: #b8860b;
+  --bb: #6f7d12;
   --font-display: "Fredoka", "Nunito", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -30,13 +31,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #12152a; --panel: #1b1f3a; --ink: #e8eaf6; --muted: #a2a8c8; --line: #2f3558;
-    --board: #0b1030; --pin: #59607f; --row: #f0a050; --col: #b59bff; --gnd: #77a4ff; --tft: #5fd18a; --power: #ff6b70; --i2c: #4fd3e0; --amp: #f07ac0; --knob: #e0c060; --pot: #f0905e; --led: #8fb0ff; --mx: #e8b84a;
+    --board: #0b1030; --pin: #59607f; --row: #f0a050; --col: #b59bff; --gnd: #77a4ff; --tft: #5fd18a; --power: #ff6b70; --i2c: #4fd3e0; --amp: #f07ac0; --knob: #e0c060; --pot: #f0905e; --led: #8fb0ff; --mx: #e8b84a; --bb: #c8d860;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #12152a; --panel: #1b1f3a; --ink: #e8eaf6; --muted: #a2a8c8; --line: #2f3558;
-  --board: #0b1030; --pin: #59607f; --row: #f0a050; --col: #b59bff; --gnd: #77a4ff; --tft: #5fd18a; --power: #ff6b70; --i2c: #4fd3e0; --amp: #f07ac0; --knob: #e0c060; --pot: #f0905e; --led: #8fb0ff; --mx: #e8b84a;
+  --board: #0b1030; --pin: #59607f; --row: #f0a050; --col: #b59bff; --gnd: #77a4ff; --tft: #5fd18a; --power: #ff6b70; --i2c: #4fd3e0; --amp: #f07ac0; --knob: #e0c060; --pot: #f0905e; --led: #8fb0ff; --mx: #e8b84a; --bb: #c8d860;
   color-scheme: dark;
 }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--font-body); margin: 0; }
@@ -103,6 +104,11 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <h2>Metronome pots, on the S3</h2>
     <div class="box"><svg id="pot6" viewBox="0 30 760 145" role="img" aria-label="Metronome: tempo: ends to the rails, wiper to pin 2"></svg></div>
     <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Metronome: volume: ends to the rails, wiper to pin 1"></svg></div>
+    <h2>Boom box sliders and TAPE/RADIO switch, on the S3</h2>
+    <p class="muted">The boom box's own controls, lugs numbered as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16). Not in the firmware yet: their jobs are open.</p>
+    <div class="box"><svg id="bbfront" viewBox="0 30 760 145" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to pin 8, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbback" viewBox="0 30 760 145" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to pin 9, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbswitch" viewBox="0 30 760 145" role="img" aria-label="TAPE/RADIO switch: lug 1 to pin 14, lug 2 to GND, the other ten empty"></svg></div>
     <h2>Dot matrix (32×8, MAX7219), IN header</h2>
     <div class="box"><svg id="dots" viewBox="0 30 760 145" role="img" aria-label="The dot matrix's IN header: VCC to 5Vin, GND, DIN to pin 42, CS to pin 40, CLK to pin 41"></svg></div>
     <h2>LED strip (8 × WS2812), IN side</h2>
@@ -133,6 +139,7 @@ const role = { "3V3": ["power", "+rail"], GND: ["gnd", "−rail"],
   "10": ["i2c", "SDA"], "11": ["i2c", "SCL"],
   "16": ["knob", "CLK"], "17": ["knob", "DT"], "18": ["knob", "SW"],
   "1": ["pot", "VOL"], "2": ["pot", "TEMPO"], "38": ["led", "LED"],
+  "8": ["bb", "FRONT"], "9": ["bb", "BACK"], "14": ["bb", "T/R"],
   "42": ["mx", "DIN"], "41": ["mx", "CLK"], "40": ["mx", "CS"], "5Vin": ["mx", "5V"] };
 let svg = document.getElementById("board");
 const NS = "http://www.w3.org/2000/svg";
@@ -160,7 +167,7 @@ function row(names, y, labelY, tagY) {
 }
 row(topRow, 80, 106, 46);
 row(botRow, 170, 152, 214);
-el("text", { x: 34, y: 244, fill: "var(--muted)", "font-size": 11 }, "teal = MCP23017 + ADS1115   gold = knob   green = screen   orange = pots   blue-violet = LEDs   amber = dot matrix   red = 3V3   blue = GND");
+el("text", { x: 34, y: 244, fill: "var(--muted)", "font-size": 11 }, "teal = MCP23017 + ADS1115   gold = knob   green = screen   orange = pots   blue-violet = LEDs   amber = dot matrix   olive = boom box   red = 3V3   blue = GND");
 
 // The slot: 3 groups of 8 pads, EF7 first. AUD1 and AUD2 share one solder place.
 svg = document.getElementById("slot");
@@ -244,6 +251,19 @@ header("ads2", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", "1
 ["Pluck", "Glide", "Release", "Tremolo"].forEach((name, i) =>
   header(`lpot${i + 1}`, [["left end", "−rail", "gnd"], ["wiper", `#1 A${i}`, "pot"], ["right end", "+rail", "power"]],
     [`A${i}: ${name}. Use a B10K.`, "Clockwise the wrong way? Swap the two ends."]));
+
+// The boom box's sliders (TOTRV-023 A50K, log track): lugs facing you, the printed text along the top edge.
+// 1 and 3 are the track's ends, 2 and 4 the lever (joined inside: one is enough).
+[["bbfront", "8", "Front slider (nearer the box's front).", "Log track, 45.4 kΩ; lever in the middle: 1-2 38k, 2-3 8k."],
+ ["bbback", "9", "Back slider (nearer the internals).", "47.4 kΩ end to end, lugs as on the front."]].forEach(([id, pin, name, track]) =>
+  header(id, [["1 end", "−rail", "gnd"], ["2 lever", pin, "bb"], ["3 end", "+rail", "power"], ["4 lever", null]],
+    [name, "1 left end, 3 right end, 2 and 4 the lever (0 Ω apart).", track, "Wrong way round? Swap the two ends."]));
+
+// The TAPE/RADIO switch: lugs facing you, the bent strap (4-10) below the middle;
+// left column 1-6 from the top, right column 7-12. 2 is the common: to 1 with the knob
+// toward the 1/7 end, to 3 toward the 6/12 end. One pole is all the ESP needs.
+header("bbswitch", [["1", "14", "bb"], ["2", "−rail", "gnd"], ...["3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((n) => [n, null])],
+  ["2 is the common: low on 14 with the knob", "toward the 1/7 end, high (pull-up) at 6/12.", "Which end is TAPE: the log will tell."]);
 
 // The dot matrix's IN header, as printed (the OUT end's holes stay empty).
 header("dots", [["VCC", "5Vin", "mx"], ["GND", "−rail", "gnd"], ["DIN", "42", "mx"], ["CS", "40", "mx"], ["CLK", "41", "mx"]],

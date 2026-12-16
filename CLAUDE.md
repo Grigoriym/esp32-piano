@@ -653,8 +653,8 @@ numbers on `docs/teardown/boombox/2026-12-16-slider-lugs.jpg` and `...-tape-radi
 sliders: 1 and 3 track ends (front 45.4k, back 47.4k), 2 and 4 the lever (0 Ohm to each other); log track, lever in
 the middle 1-2 38.2k / 2-3 7.8k (front). Switch (12 lugs, 2 positions): 2 is the common, to 1 with the knob toward
 the 1/7 end, to 3 toward the 6/12 end (1-2 OL there); the strap joins 4-10. Which end is TAPE: not known yet, the
-board will tell. Not wired yet; free for them: ADC1 GPIO 8 and 9 (3 is a strapping pin), any free GPIO for the switch
-(not 12/13: shorted on one S3).
+board will tell. In `docs/wiring.html` (2026-12-16, not wired yet, jobs open: "we will figure it out eventually"): front
+slider lever on GPIO 8, back on 9 (ADC1; 1 to GND, 3 to 3V3), switch lug 1 on GPIO 14 (pull-up), lug 2 to GND.
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.
