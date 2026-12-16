@@ -655,6 +655,8 @@ the middle 1-2 38.2k / 2-3 7.8k (front). Switch (12 lugs, 2 positions): 2 is the
 the 1/7 end, to 3 toward the 6/12 end (1-2 OL there); the strap joins 4-10. Which end is TAPE: not known yet, the
 board will tell. In `docs/wiring.html` (2026-12-16, not wired yet, jobs open: "we will figure it out eventually"): front
 slider lever on GPIO 8, back on 9 (ADC1; 1 to GND, 3 to 3V3), switch lug 1 on GPIO 14 (pull-up), lug 2 to GND.
+Wired and read on the board 2026-12-16 (`9a33f60`, `main.c` `bbox_read`, only logged: `BBOX  front|back N (raw R)`,
+`BBOX  switch low|high`): both sliders swept 0-4095 both ways with no jumps, the switch flipped low/high each time.
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.
