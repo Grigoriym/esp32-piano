@@ -742,7 +742,7 @@ connectors, a 4-pin connector (label unread); listing: "AC 8-16 V or DC 12-22 V"
 On arrival: Homebox entries (user's OK), a first test, set the boost with the meter before connecting anything; the
 15 V shares only GND with the ESP. Chain told the user: head -> preamp -> the Freenove module's PAM8403 -> speaker;
 for the ESP to *listen* (follow a beat) a `PCM1808` I2S ADC later. Owned modules can't read the head (PCM5102 and
-Freenove are outputs, ADS1115 too slow). The user dislikes the box's musty smell (told: wash the empty case, bin the
+Freenove are outputs, ADS1115 too slow). **Plan since 2026-12-16 (the user, not started):** no PAM8403 or speaker; the tape's sound goes to the PC the piano's way: head -> TA7668 -> bias (two 10k to 3V3/GND, 1 uF electrolytic, + leg on the ESP side; both from the Homebox assortments) -> the S3's own ADC (12-bit, try before buying a PCM1808) -> streamed over the USB cable next to the MIDI (32 kHz mono ~64 KB/s of ~92 KB/s at 921600) -> the bridge plays it through PipeWire. First: the TA7668 alone (boost at 15 V, head in, headphones on its output); not in Homebox yet (entry offered). Fallback with no code: its output into the PC's line-in. The user dislikes the box's musty smell (told: wash the empty case, bin the
 foam, charcoal/baking soda). Tape speed not judged: play a known song at 6 V and at 5 V. Green board read `TX-126D` on a second photo (photo read). Neither the boom box nor the PeakTech is in
 Homebox (offer the entries; boom box with the `Salvage` tag). If the speed at 5 V is off, the candidate is an MT3608 boost ("DC-DC Step Up 2V-24V to
 5V-28V", LAOMAO, pack of 10, Amazon; check the trimmer and the `MT3608` marking), set to 6.0 V. Before ordering the DIN-to-3.5 mm cable, check which DIN pins
