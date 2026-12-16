@@ -123,7 +123,7 @@ else if (part == "plate") { // the three as above, side by side, 8 apart
     translate([0, bar[1] + 8, 0]) cradle_part();
     translate([0, -bar[1] / 2 - 8 - plate[1] / 2, 0]) frame_part();
 }
-else {
+else if (part == "all") {
     color("#e8833a") bar_part();
     color("#f0a86a") translate([0, 0, post_l + bar[2]]) cradle_part();
     // frame upright: its y (up the board) -> z, its z (backwards) -> y; then onto the pivot axis
