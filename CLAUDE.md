@@ -515,7 +515,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   `file://` (serve `docs/` on 127.0.0.1); `brave-browser --headless` hangs here even on
   about:blank; `firefox --headless --screenshot` worked until 2026-11-05, when it hung twice
   (also with its own `--profile`; the user's Firefox may have been open); on 2026-11-06 it worked again with
-  `--profile <scratchpad dir> --no-remote` (~10 s a shot). 2026-11-11 it wrote the PNG but never exited: run it under `timeout 40`, ignore
+  `--profile <scratchpad dir> --no-remote` (~10 s a shot). 2026-12-16 a reused profile dir gave no PNG at all, a fresh empty one worked: `rm -rf` and recreate it per shot. 2026-11-11 it wrote the PNG but never exited: run it under `timeout 40`, ignore
   the exit code 144, read the PNG. One section of a long page: shoot a copy with a `display:none` rule for the rest. It shoots right after load: for a canvas page, feed it data
   and call its resize and draw synchronously first, or it catches an empty frame. `docs/live.html` was checked that
   way with a recorded event stream replayed into a copy of the page. A copy of the page with a
