@@ -209,8 +209,13 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     m.keys = 30; /* pot 3, the live keys' fader */
     mixer_freeze_layer(&m, 1, midi_rec, &r);
     /* the fader, the pluck's envelope (5 NRPNs), filter, pluck, release, tremolo, glide (3 CCs), reverb,
-     * on the layer's own channel */
-    TEST_ASSERT_EQUAL(44, r.n);
+     * on the layer's own channel, then the same on its echo channel */
+    TEST_ASSERT_EQUAL(88, r.n);
+    for (size_t i = 0; i < 44; i++) {
+        TEST_ASSERT_EQUAL_HEX8((r.e[i].msg[0] & 0xf0) | LOOP_ECHO_CH(1), r.e[44 + i].msg[0]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[1], r.e[44 + i].msg[1]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[2], r.e[44 + i].msg[2]);
+    }
     TEST_ASSERT_EQUAL_HEX8(0xb0 | (LOOP_CH + 1), r.e[0].msg[0]);
     TEST_ASSERT_EQUAL(11, r.e[0].msg[1]);
     TEST_ASSERT_EQUAL(30, r.e[0].msg[2]);
@@ -223,7 +228,7 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     TEST_ASSERT_EQUAL(65, r.e[39].msg[1]);
     TEST_ASSERT_EQUAL(16, r.e[41].msg[2]);
     TEST_ASSERT_EQUAL(8192 + MIXER_REVERB_SEND, r.e[43].msg[2] << 7 | r.e[42].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[43].what, 44));
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[87].what, 44));
 
     /* The pots move on: the live channels change, the layer doesn't. */
     memset(&r, 0, sizeof(r));
@@ -236,7 +241,7 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     turn(MIXER_KEYS, 127, 1);
     mixer_send_layer_fx(&m, 1, midi_rec, &r); /* again, after a reconnect */
     TEST_ASSERT_EQUAL(30, r.e[0].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[43].what, 44));
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[87].what, 44));
 }
 
 static void test_keys_pot_is_cc11_on_the_keys_channel(void)

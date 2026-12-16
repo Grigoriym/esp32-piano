@@ -27,7 +27,7 @@
  * plays every other pass (the user, 2026-11-06). Notes before that start (a
  * pickup) go to the new loop's end; notes past its end (a late RECORD) are dropped. Each layer's keys play on
  * their own channel (LOOP_CH + layer) with the instrument they were recorded
- * with, drums stay on DRUM_CH. looper_undo (the knob's press) drops the layer
+ * with, drums stay on DRUM_CH; Echo's repeats (FX_ECHO_CH, from take.c) on LOOP_ECHO_CH(layer). looper_undo (the knob's press) drops the layer
  * being added, or else the last one; the last one left: the whole loop.
  *
  * REPLAY stops the loop or starts it again from the top (at the next bar line
@@ -84,7 +84,7 @@ typedef struct {
     int64_t played_us;                   /* playing: how far into the pass looper_tick has sent */
     int64_t grid_origin_us, grid_bar_us; /* the beat's bars; bar 0: no beat */
     int64_t due_us;                      /* when what looper_tick sends right now should sound */
-    uint8_t rec_held[2][16];             /* bit per note, keys and drums: held while recording */
+    uint8_t rec_held[3][16];             /* bit per note, keys, drums, echoes: held while recording */
     uint8_t sounding[16][16];            /* bit per channel and note: loop notes on */
     uint8_t pluck[LOOPER_LAYERS]; /* each layer's frozen pluck (main.c), for its recorded filter moves */
     uint8_t gain[LOOPER_LAYERS];  /* each layer's level, 0-127 (127: no pot sets it since 2026-11-06) */

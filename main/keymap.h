@@ -23,23 +23,26 @@
  * EDM mode (DISCO, MARCH, SLOW ROCK or ROCK, until another style button or RESET): the keys play only
  * the notes of A natural minor, 7 keys an octave, so no key sounds wrong, and
  * the drum channel plays EDM_KIT (every other style: kit 0). */
-#define KEY_CH         0
-#define DRUM_CH        9
-#define LOOP_CH        2  /* the looper's keys (DEMO_CH is 1), its first layer */
-#define LOOP_CHANNELS  4  /* one per looper layer: LOOP_CH..LOOP_CH+3 */
-#define BASE_NOTE      53 /* key 1 = F3: the black keys start with a group of three */
-#define VELOCITY       100
-#define EDM_VELOCITY   55 /* the saw lead is loud: the beat should lead */
-#define VOLUME_STEP    16
-#define DEFAULT_VOLUME 127 /* max: what RESET and boot give */
-#define MAX_OCTAVE     2
-#define DEFAULT_STYLE  7  /* BLUES: SELECT's beat before a style button is pressed (not an EDM one) */
-#define EDM_STYLE      3  /* DISCO: EDM mode, the keys play A natural minor */
-#define EDM_STYLE_2    4  /* MARCH: EDM mode too, with a breakbeat */
-#define EDM_STYLE_3    0  /* SLOW ROCK: EDM mode too, with a techno beat */
-#define EDM_STYLE_4    1  /* ROCK: EDM mode too, dubstep: the growl bass, a half-time beat */
-#define EDM_KIT        30 /* drum program in EDM mode: tools/gen_edm_kit_sf2.py on the PC */
-#define SCALE_ROOT     33 /* EDM mode: key 1 = A1, then one key per scale step (key 8 = A2) */
+#define KEY_CH        0
+#define DRUM_CH       9
+#define LOOP_CH       2 /* the looper's keys (DEMO_CH is 1), its first layer */
+#define LOOP_CHANNELS 4 /* one per looper layer: LOOP_CH..LOOP_CH+3 */
+/* Each layer's Echo repeats on a channel of their own, MIDI 7, 8, 14, 15 (2026-12-16: on the layer's
+ * channel an echo over its still-held key would cut it short, so those echoes were left out). */
+#define LOOP_ECHO_CH(layer) ((uint8_t)((layer) < 2 ? 6 + (layer) : 11 + (layer)))
+#define BASE_NOTE           53 /* key 1 = F3: the black keys start with a group of three */
+#define VELOCITY            100
+#define EDM_VELOCITY        55 /* the saw lead is loud: the beat should lead */
+#define VOLUME_STEP         16
+#define DEFAULT_VOLUME      127 /* max: what RESET and boot give */
+#define MAX_OCTAVE          2
+#define DEFAULT_STYLE       7  /* BLUES: SELECT's beat before a style button is pressed (not an EDM one) */
+#define EDM_STYLE           3  /* DISCO: EDM mode, the keys play A natural minor */
+#define EDM_STYLE_2         4  /* MARCH: EDM mode too, with a breakbeat */
+#define EDM_STYLE_3         0  /* SLOW ROCK: EDM mode too, with a techno beat */
+#define EDM_STYLE_4         1  /* ROCK: EDM mode too, dubstep: the growl bass, a half-time beat */
+#define EDM_KIT             30 /* drum program in EDM mode: tools/gen_edm_kit_sf2.py on the PC */
+#define SCALE_ROOT          33 /* EDM mode: key 1 = A1, then one key per scale step (key 8 = A2) */
 
 typedef struct {
     int octave;                   /* -MAX_OCTAVE..MAX_OCTAVE */

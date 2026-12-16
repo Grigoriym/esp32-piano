@@ -10,9 +10,9 @@ It needs the toy's marks on channel 16 (main.c, 2026-11-08): CC 118 = what the l
 did (* 8 + layers), CC 119 = a pass's start. For each take (the first layer or one
 added) it takes the notes played live between its marks: channel 1 (keys, Octave, Arp,
 Stutter; a note held with Hold ends at the pedal's release) and channel 11 (Echo's
-repeats, except those over their own held key: take.c leaves them out). Then, in each
-full pass after the take, it looks for every one of them on the layer's channel at the
-same place in the loop, and lists what is missing, moved, cut short, longer, or extra.
+repeats). Then, in each full pass after the take, it looks for every one of them at the
+same place in the loop, the keys on the layer's channel and the echoes on its echo
+channel (7, 8, 14, 15 for layers 1-4, since 2026-12-16), and lists what is missing, moved, cut short, longer, or extra.
 
 Places are given in seconds from the pass start and as bar.beat when the metronome or
 the beat played (bars from the metronome's beat-1 clicks, else the pass start).
@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from midi_dump import events  # noqa: E402
 
 KEY_CH, ECHO_CH, LOOP_CH, METRO_CH, MARK_CH = 1, 11, 3, 9, 16  # 1-based, as aseqdump
+LOOP_ECHO_CH = [7, 8, 14, 15]  # each layer's echoes (main/keymap.h LOOP_ECHO_CH, 1-based)
 TAKE_CC, PASS_CC = 118, 119
 ARMED, CLOSED, DUB, DUB_CLOSED, STOPPED, DROPPED = 1, 2, 3, 4, 5, 6
 TIME_MS = 35    # a scan or two, and the cable/WiFi jitter
@@ -152,26 +153,21 @@ def check(path):
     problems = unchecked = 0
     for (t0, t1, layer) in takes:
         played = [k for k in keys if t0 <= k[0] <= t1]
-        held = [(s, e, n) for s, e, n, v in played]
-        left_out = 0
         for s, e, n, v in echoes:
-            if not t0 <= s <= t1:
-                continue
-            if any(hs < s < he and hn == n for hs, he, hn in held):
-                left_out += 1
-                continue
-            played.append([s, e, n, v, 'echo'])
+            if t0 <= s <= t1:
+                played.append([s, e, n, v, 'echo'])
         played = sorted(k[:4] + ['key'] if len(k) == 4 else k for k in played)
         ch = LOOP_CH + layer
         passes = passes_after(marks, t1, last)
-        print(f'take {layer + 1}: {len(played)} notes played ({left_out} echoes over their held key left out'
-              f' by design), layer channel {ch}, {len(passes)} full passes after it')
+        print(f'take {layer + 1}: {len(played)} notes played, layer channels {ch} and {LOOP_ECHO_CH[layer]} (echoes),'
+              f' {len(passes)} full passes after it')
         if len(passes) < 1:
             print('  no full pass to check: let it play 3 passes after RECORD')
             unchecked += 1
             continue
         length = passes[0][1] - passes[0][0]
-        loop_notes = [x for x in notes.get(ch, []) if passes[0][0] <= x[0] < passes[-1][1]]
+        loop_notes = [x + ['key'] for x in notes.get(ch, []) if passes[0][0] <= x[0] < passes[-1][1]]
+        loop_notes += [x + ['echo'] for x in notes.get(LOOP_ECHO_CH[layer], []) if passes[0][0] <= x[0] < passes[-1][1]]
         used = set()
         for s, e, n, v, src in played:
             p = (s - passes[0][0]) % length
@@ -184,7 +180,7 @@ def check(path):
                 for at, c in ((a + p, want), (a + p - period, min(e - s, length))):
                     # played just before the loop's start: it plays at the start and rings on
                     for j, x in enumerate(loop_notes):
-                        if j not in used and x[2] == n and abs(x[0] - at) <= TIME_MS:
+                        if j not in used and x[2] == n and x[4] == src and abs(x[0] - at) <= TIME_MS:
                             hit, cap = j, c
                             break
                     if hit is not None:

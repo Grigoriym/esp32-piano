@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "fx.h"
 #include "mixer.h"
 
 void looper_init(looper_t *l)
@@ -386,12 +387,15 @@ static void apply_mutes(looper_t *l, midi_send_fn send, void *ctx)
     l->due_us = l->mute_at_us;
     for (unsigned layer = 0; layer < LOOPER_LAYERS; layer++) {
         if (!(now_muted & (1u << layer))) continue;
-        unsigned ch = LOOP_CH + layer;
-        for (unsigned note = 0; note < 128; note++) {
-            if (!get_bit(l->sounding[ch], (uint8_t)note)) continue;
-            uint8_t msg[3] = {(uint8_t)(0x80 | ch), (uint8_t)note, 0};
-            send(msg, 3, NULL, ctx);
-            set_bit(l->sounding[ch], (uint8_t)note, false);
+        const unsigned chans[2] = {LOOP_CH + layer, LOOP_ECHO_CH(layer)};
+        for (int i = 0; i < 2; i++) {
+            unsigned ch = chans[i];
+            for (unsigned note = 0; note < 128; note++) {
+                if (!get_bit(l->sounding[ch], (uint8_t)note)) continue;
+                uint8_t msg[3] = {(uint8_t)(0x80 | ch), (uint8_t)note, 0};
+                send(msg, 3, NULL, ctx);
+                set_bit(l->sounding[ch], (uint8_t)note, false);
+            }
         }
     }
 }
@@ -409,9 +413,9 @@ void looper_capture(looper_t *l, int64_t now_us, const uint8_t *msg, size_t len,
     if (len != 3) return;
     uint8_t kind = msg[0] & 0xf0;
     uint8_t ch = msg[0] & 0x0f;
-    if ((kind != 0x90 && kind != 0x80) || (ch != KEY_CH && ch != DRUM_CH)) return;
+    if ((kind != 0x90 && kind != 0x80) || (ch != KEY_CH && ch != DRUM_CH && ch != FX_ECHO_CH)) return;
     bool on = kind == 0x90 && msg[2];
-    uint8_t *held = l->rec_held[ch == DRUM_CH];
+    uint8_t *held = l->rec_held[ch == DRUM_CH ? 1 : ch == FX_ECHO_CH ? 2 : 0];
     if (!on && !get_bit(held, msg[1])) return; /* pressed before recording started */
     size_t used = first_layer ? l->n : l->dub_events;
     size_t room = first_layer ? LOOPER_MAX_EVENTS : LOOPER_DUB_EVENTS;
@@ -430,7 +434,10 @@ void looper_capture(looper_t *l, int64_t now_us, const uint8_t *msg, size_t len,
     if (first_layer ? l->n == 0 : l->dub_events == 0) l->program[layer] = program;
     set_bit(held, msg[1], on);
     int64_t t = now_us - l->start_us;
-    uint8_t status = (uint8_t)(kind | (ch == KEY_CH ? LOOP_CH + layer : DRUM_CH));
+    uint8_t status = (uint8_t)(kind
+                               | (ch == KEY_CH       ? LOOP_CH + layer
+                                  : ch == FX_ECHO_CH ? LOOP_ECHO_CH(layer)
+                                                     : DRUM_CH));
     if (first_layer) {
         l->ev[l->n++] =
             (looper_event_t){.t_us = (uint32_t)(t < 0 ? 0 : t), .msg = {status, msg[1], msg[2]}, .layer = 0};
@@ -452,6 +459,8 @@ void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
             if (!(l->program_due & (1u << layer))) continue;
             uint8_t msg[2] = {(uint8_t)(0xc0 | (LOOP_CH + layer)), l->program[layer]};
             send(msg, 2, NULL, ctx);
+            msg[0] = (uint8_t)(0xc0 | LOOP_ECHO_CH(layer));
+            send(msg, 2, NULL, ctx);
         }
         l->program_due = 0;
         while (l->pos < l->n && l->ev[l->pos].t_us <= t) {
@@ -463,6 +472,8 @@ void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
             if (pot >= 0) {
                 mixer_send_pot_to(e->msg[0] & 0x0f, (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer], send,
                                   ctx);
+                mixer_send_pot_to(LOOP_ECHO_CH(e->layer), (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer],
+                                  send, ctx); /* its echoes too */
                 continue;
             }
             if (is_note(e->msg)) {

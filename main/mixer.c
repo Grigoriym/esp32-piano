@@ -278,18 +278,21 @@ void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void
              (unsigned)m->layer_reverb[layer], (unsigned)m->layer_pluck[layer],
              (unsigned)m->layer_release[layer], (unsigned)m->layer_tremolo[layer],
              (unsigned)m->layer_glide[layer]);
-    uint8_t ch = (uint8_t)(LOOP_CH + layer);
     uint8_t pluck = m->layer_pluck[layer];
-    /* Pot 3's fader as it was (CC11 on the keys' channel isn't in the recording). */
-    uint8_t cc[3] = {(uint8_t)(0xb0 | ch), 11, m->layer_keys[layer]};
-    send(cc, 3, NULL, ctx);
-    send_shape(ch, pluck > 0, send, ctx);
-    send_nrpn(ch, GEN_FILTER, cutoff_offset(m->layer_filter[layer], pluck), NULL, send, ctx);
-    send_nrpn(ch, GEN_PLUCK, pluck_steps(pluck), NULL, send, ctx);
-    send_nrpn(ch, GEN_RELEASE, release_offset(m->layer_release[layer]), NULL, send, ctx);
-    send_nrpn(ch, GEN_TREMOLO, tremolo_offset(m->layer_tremolo[layer]), NULL, send, ctx);
-    send_glide(ch, m->layer_glide[layer], NULL, send, ctx);
-    send_nrpn(ch, GEN_REVERB, reverb_offset(m->layer_reverb[layer]), what, send, ctx);
+    const uint8_t chans[2] = {(uint8_t)(LOOP_CH + layer), LOOP_ECHO_CH(layer)}; /* its keys and its echoes */
+    for (int i = 0; i < 2; i++) {
+        uint8_t ch = chans[i];
+        /* Pot 3's fader as it was (CC11 on the keys' channel isn't in the recording). */
+        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), 11, m->layer_keys[layer]};
+        send(cc, 3, NULL, ctx);
+        send_shape(ch, pluck > 0, send, ctx);
+        send_nrpn(ch, GEN_FILTER, cutoff_offset(m->layer_filter[layer], pluck), NULL, send, ctx);
+        send_nrpn(ch, GEN_PLUCK, pluck_steps(pluck), NULL, send, ctx);
+        send_nrpn(ch, GEN_RELEASE, release_offset(m->layer_release[layer]), NULL, send, ctx);
+        send_nrpn(ch, GEN_TREMOLO, tremolo_offset(m->layer_tremolo[layer]), NULL, send, ctx);
+        send_glide(ch, m->layer_glide[layer], NULL, send, ctx);
+        send_nrpn(ch, GEN_REVERB, reverb_offset(m->layer_reverb[layer]), i ? what : NULL, send, ctx);
+    }
 }
 
 void mixer_freeze_layer(mixer_t *m, size_t layer, midi_send_fn send, void *ctx)

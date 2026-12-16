@@ -155,8 +155,11 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   metronome's tempo. Bend range 12 (RPN, `fx_setup`, at boot and link-up). `send_midi` copies every CC and program on
   channel 1 to channels 11-13. Rendered first: bend RPN and CC64 work; CC93 chorus and CC10 pan did nothing on the saw
   lead. The looper records the notes the chicks make (`take.c`, pure, 2026-11-08, the user's ask: a take with Echo
-  and Octave played back plain): Echo's repeats, Octave, Arp, Stutter, Hold as late note offs, all on the layer's one
-  channel (an echo over its still-held key is left out: it cut held notes to 350 ms, 2026-11-08); not Wide, Rise, Tape (channel-wide bends/copies).
+  and Octave played back plain): Echo's repeats, Octave, Arp, Stutter, Hold as late note offs, the keys' notes on the layer's
+  channel, Echo's repeats on the layer's own echo channel since 2026-12-16 (`LOOP_ECHO_CH`: MIDI 7, 8, 14, 15 for layers
+  1-4, the last free channels; same program and frozen pots as the layer). Before, echoes shared the layer's channel and
+  an echo over its still-held key was left out (it cut held notes to 350 ms, 2026-11-08), so held notes recorded without
+  their echoes (the user noticed; a capture showed 1.9 s notes, 0.35 s repeats). Not Wide, Rise, Tape (channel-wide bends/copies).
   **Chick numbers are the user's** (2026-11-06): 1-4 the top row from the left, 5-8 the bottom row from the left;
   chick 8 is next to the style buttons at the BLUES end (first written as "T1", backwards: Echo sat on chick 8).
   Every screen's bottom row shows them by initial, `E H O A  R T S W` = chicks 1-8,

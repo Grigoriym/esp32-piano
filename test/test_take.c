@@ -35,42 +35,51 @@ static void expect(size_t i, uint8_t status, uint8_t n, uint8_t vel)
     TEST_ASSERT_EQUAL(vel, rec.e[i].msg[2]);
 }
 
-static void test_echo_repeats_come_out_on_the_keys_channel(void)
+static void test_echo_repeats_come_out_on_their_own_channel(void)
 {
     msg(0x90 | FX_ECHO_CH, 60, 38);
     msg(0x80 | FX_ECHO_CH, 60, 0);
     TEST_ASSERT_EQUAL(2, rec.n);
-    expect(0, 0x90 | KEY_CH, 60, 38);
-    expect(1, 0x80 | KEY_CH, 60, 0);
+    expect(0, 0x90 | FX_ECHO_CH, 60, 38);
+    expect(1, 0x80 | FX_ECHO_CH, 60, 0);
 }
 
-static void test_an_echo_over_a_held_key_is_left_out(void)
+/* 2026-12-16, the user: Echo was missing from recordings of held notes. On the keys' channel
+ * an echo over its held key had to be left out; on its own channel both are kept. */
+static void test_an_echo_over_a_held_key_is_kept(void)
 {
     msg(0x90 | KEY_CH, 60, 55);
-    msg(0x90 | FX_ECHO_CH, 60, 38); /* the key still held: the held note rings on */
+    msg(0x90 | FX_ECHO_CH, 60, 38); /* the key still held */
     msg(0x80 | FX_ECHO_CH, 60, 0);
-    msg(0x90 | FX_ECHO_CH, 60, 26);
-    msg(0x80 | KEY_CH, 60, 0); /* ends it, though that echo is still on */
-    msg(0x80 | FX_ECHO_CH, 60, 0);
-    msg(0x90 | FX_ECHO_CH, 60, 18); /* after the key: heard */
-    msg(0x80 | FX_ECHO_CH, 60, 0);
-    TEST_ASSERT_EQUAL(4, rec.n);
-    expect(0, 0x90 | KEY_CH, 60, 55);
-    expect(1, 0x80 | KEY_CH, 60, 0);
-    expect(2, 0x90 | KEY_CH, 60, 18);
-    expect(3, 0x80 | KEY_CH, 60, 0);
-}
-
-static void test_a_key_over_its_echo_retriggers_and_ends_with_the_last_off(void)
-{
-    msg(0x90 | FX_ECHO_CH, 60, 38);
-    msg(0x90 | KEY_CH, 60, 55);
-    msg(0x80 | FX_ECHO_CH, 60, 0); /* the key still holds it */
     msg(0x80 | KEY_CH, 60, 0);
     TEST_ASSERT_EQUAL(4, rec.n);
-    expect(1, 0x80 | KEY_CH, 60, 0);
-    expect(2, 0x90 | KEY_CH, 60, 55);
+    expect(0, 0x90 | KEY_CH, 60, 55);
+    expect(1, 0x90 | FX_ECHO_CH, 60, 38);
+    expect(2, 0x80 | FX_ECHO_CH, 60, 0);
     expect(3, 0x80 | KEY_CH, 60, 0);
+}
+
+static void test_overlapping_repeats_retrigger_and_end_with_the_last_off(void)
+{
+    msg(0x90 | FX_ECHO_CH, 60, 38);
+    msg(0x90 | FX_ECHO_CH, 60, 26);
+    msg(0x80 | FX_ECHO_CH, 60, 0); /* the second still holds it */
+    msg(0x80 | FX_ECHO_CH, 60, 0);
+    TEST_ASSERT_EQUAL(4, rec.n);
+    expect(1, 0x80 | FX_ECHO_CH, 60, 0);
+    expect(2, 0x90 | FX_ECHO_CH, 60, 26);
+    expect(3, 0x80 | FX_ECHO_CH, 60, 0);
+}
+
+static void test_hold_keeps_the_echoes_too(void)
+{
+    msg(0xb0 | KEY_CH, 64, 127);
+    msg(0x90 | FX_ECHO_CH, 60, 38);
+    msg(0x80 | FX_ECHO_CH, 60, 0);
+    TEST_ASSERT_EQUAL(1, rec.n);
+    msg(0xb0 | KEY_CH, 64, 0);
+    TEST_ASSERT_EQUAL(2, rec.n);
+    expect(1, 0x80 | FX_ECHO_CH, 60, 0);
 }
 
 static void test_hold_turns_into_late_note_offs(void)
@@ -109,7 +118,8 @@ static void test_wide_copies_and_other_messages_are_not_passed_on(void)
 /* ---- The whole path, as main.c wires it: keys -> fx -> take -> looper -> playback ----
  * A real take (2026-11-08, captured with arecordmidi: SLOW ROCK at 130 bpm, Echo and
  * Octave on): its held notes came back 350 ms long. Each round of the loop must play
- * every note the take made, at its place, as long as it was held. */
+ * every note the take made, at its place, as long as it was held, the echoes over held
+ * keys included (2026-12-16) on the layer's echo channel. */
 
 #define BAR_US  1846154               /* 130 bpm, 4 beats */
 #define T0      (2 * (int64_t)BAR_US) /* the take's bar line */
@@ -136,27 +146,29 @@ static int64_t e_now;
 typedef struct {
     int64_t on_us, off_us;
     uint8_t note, vel;
+    bool echo; /* on the layer's echo channel */
 } heard_t;
 static heard_t heard[512];
 static size_t n_heard;
-static int64_t sounding_since[128];
-static uint8_t sounding_vel[128];
+static int64_t sounding_since[2][128];
+static uint8_t sounding_vel[2][128];
 
 static void loop_out(const uint8_t *msg, size_t len, const char *what, void *ctx)
 {
     (void)what;
     (void)ctx;
-    if (len != 3 || (msg[0] & 0x0f) != LOOP_CH) return;
+    if (len != 3 || ((msg[0] & 0x0f) != LOOP_CH && (msg[0] & 0x0f) != LOOP_ECHO_CH(0))) return;
+    int e = (msg[0] & 0x0f) == LOOP_ECHO_CH(0);
     uint8_t kind = msg[0] & 0xf0, n = msg[1];
     bool on = kind == 0x90 && msg[2];
     if (kind != 0x90 && kind != 0x80) return;
-    if (sounding_since[n] >= 0 && n_heard < 512) { /* an off, or a retrigger */
-        heard[n_heard++] = (heard_t){sounding_since[n], e_loop.due_us, n, sounding_vel[n]};
-        sounding_since[n] = -1;
+    if (sounding_since[e][n] >= 0 && n_heard < 512) { /* an off, or a retrigger */
+        heard[n_heard++] = (heard_t){sounding_since[e][n], e_loop.due_us, n, sounding_vel[e][n], e};
+        sounding_since[e][n] = -1;
     }
     if (on) {
-        sounding_since[n] = e_loop.due_us;
-        sounding_vel[n] = msg[2];
+        sounding_since[e][n] = e_loop.due_us;
+        sounding_vel[e][n] = msg[2];
     }
 }
 
@@ -181,7 +193,7 @@ static void play_take(void)
     looper_init(&e_loop);
     memset(&rec, 0, sizeof(rec));
     n_heard = 0;
-    for (int i = 0; i < 128; i++) sounding_since[i] = -1;
+    for (int i = 0; i < 128; i++) sounding_since[0][i] = sounding_since[1][i] = -1;
     fx_set_grid(&e_fx, 0, BAR_US / 16);
     looper_set_grid(&e_loop, 0, BAR_US);
     fx_button(&e_fx, FX_ECHO, true, 0, from_fx, NULL);
@@ -206,16 +218,8 @@ static void play_take(void)
 typedef struct {
     int64_t on_us, min_len_us, max_len_us; /* from the pass start */
     uint8_t note, vel;
+    bool echo;
 } want_t;
-
-static bool key_held(uint8_t n, int64_t t_us)
-{
-    for (size_t i = 0; i < TAKE_N; i++) {
-        int64_t on = TAKE[i].on_ms * 1000LL, off = on + TAKE[i].len_ms * 1000LL;
-        if ((TAKE[i].note == n || TAKE[i].note + 12 == n) && on < t_us && t_us < off) return true;
-    }
-    return false;
-}
 
 static size_t wanted(want_t *w, int64_t length)
 {
@@ -228,15 +232,16 @@ static size_t wanted(want_t *w, int64_t length)
             int64_t cap = length - at;                /* held over RECORD: to the loop's end */
             int64_t sounds = on < 0 ? len + on : len; /* moved onto the bar line, it ends where it ended */
             int64_t min = sounds < cap ? sounds : cap;
-            w[n++] = (want_t){at, min - 5000, len + 5000, note, 55};
+            w[n++] = (want_t){at, min - 5000, len + 5000, note, 55, false};
             unsigned v = 55;
             for (int k = 1; k <= fx_echo_repeats(FX_ECHO_LEVEL); k++) {
                 v = v * (unsigned)fx_echo_decay(FX_ECHO_LEVEL) / 100;
                 int64_t t = on + k * ECHO_US;
-                if (t > CLOSE_MS * 1000LL || key_held(note, t)) continue; /* past the take, or over its key */
+                if (t > CLOSE_MS * 1000LL)
+                    continue; /* past the take (over its held key: kept since 2026-12-16) */
                 if (t >= length)
                     continue; /* past the loop's end, after the first note's place: dropped (looper.h) */
-                w[n++] = (want_t){t, 0, INT64_MAX, note, (uint8_t)v};
+                w[n++] = (want_t){t, 0, INT64_MAX, note, (uint8_t)v, true};
             }
         }
     }
@@ -249,7 +254,7 @@ static void test_a_real_take_with_echo_and_octave_plays_back_as_played(void)
     TEST_ASSERT_EQUAL(LOOPER_PLAYING, e_loop.state);
     int64_t length = e_loop.length_us;
     TEST_ASSERT_EQUAL_INT64(3 * (int64_t)BAR_US, length);
-    want_t w[128];
+    want_t w[256];
     size_t nw = wanted(w, length);
     char why[160];
     for (int pass = 2; pass <= 4; pass++) { /* pass 1 was under way when RECORD closed it */
@@ -261,7 +266,8 @@ static void test_a_real_take_with_echo_and_octave_plays_back_as_played(void)
             const heard_t *hit = NULL;
             for (size_t h = 0; h < n_heard; h++) {
                 int64_t d = heard[h].on_us - (start + w[i].on_us);
-                if (heard[h].note == w[i].note && d > -3000 && d < 3000) hit = &heard[h];
+                if (heard[h].note == w[i].note && heard[h].echo == w[i].echo && d > -3000 && d < 3000)
+                    hit = &heard[h];
             }
             snprintf(why, sizeof(why), "pass %d: note %u at %lld ms vel %u", pass, w[i].note,
                      (long long)(w[i].on_us / 1000), w[i].vel);
@@ -281,9 +287,10 @@ static void test_a_real_take_with_echo_and_octave_plays_back_as_played(void)
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_echo_repeats_come_out_on_the_keys_channel);
-    RUN_TEST(test_an_echo_over_a_held_key_is_left_out);
-    RUN_TEST(test_a_key_over_its_echo_retriggers_and_ends_with_the_last_off);
+    RUN_TEST(test_echo_repeats_come_out_on_their_own_channel);
+    RUN_TEST(test_an_echo_over_a_held_key_is_kept);
+    RUN_TEST(test_overlapping_repeats_retrigger_and_end_with_the_last_off);
+    RUN_TEST(test_hold_keeps_the_echoes_too);
     RUN_TEST(test_hold_turns_into_late_note_offs);
     RUN_TEST(test_a_held_note_played_again_retriggers);
     RUN_TEST(test_wide_copies_and_other_messages_are_not_passed_on);

@@ -76,8 +76,13 @@ const char *fx_name(fx_kind_t kind)
 
 void fx_setup(midi_send_fn send, void *ctx)
 {
-    uint8_t chans[] = {KEY_CH,      1,          LOOP_CH,    LOOP_CH + 1, LOOP_CH + 2,
-                       LOOP_CH + 3, FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
+    uint8_t chans[] = {KEY_CH,          1,
+                       LOOP_CH,         LOOP_CH + 1,
+                       LOOP_CH + 2,     LOOP_CH + 3,
+                       LOOP_ECHO_CH(0), LOOP_ECHO_CH(1),
+                       LOOP_ECHO_CH(2), LOOP_ECHO_CH(3),
+                       FX_ECHO_CH,      FX_WIDE_CH,
+                       FX_WIDE2_CH};
     for (size_t i = 0; i < sizeof(chans); i++) {
         uint8_t st = (uint8_t)(0xb0 | chans[i]);
         /* RPN 0 (pitch bend range) = FX_BEND_RANGE semitones, then RPN null. */
@@ -259,7 +264,10 @@ static void ramp_send(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
         level = (uint8_t)(f->filter - f->filter * t / f->ramp_len_us);
         for (size_t i = 0; i < sizeof(COPY_CH); i++) bend(send, ctx, COPY_CH[i], -depth);
         bend(send, ctx, KEY_CH, -depth);
-        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) bend(send, ctx, ch, -depth);
+        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
+            bend(send, ctx, ch, -depth);
+            bend(send, ctx, LOOP_ECHO_CH(ch - LOOP_CH), -depth);
+        }
     }
     mixer_send_filter_to(KEY_CH, level, f->pluck, send, ctx); /* main.c copies it to the effect channels */
     f->ramp_sent_us = now;
@@ -272,7 +280,10 @@ static void ramp_end(fx_t *f, midi_send_fn send, void *ctx)
     bend(send, ctx, KEY_CH, 0);
     for (size_t i = 0; i < sizeof(COPY_CH); i++) bend(send, ctx, COPY_CH[i], 0);
     if (tape) {
-        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) bend(send, ctx, ch, 0);
+        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
+            bend(send, ctx, ch, 0);
+            bend(send, ctx, LOOP_ECHO_CH(ch - LOOP_CH), 0);
+        }
         /* The tape has stopped: what the keys hold stops too. */
         midi3(send, ctx, 0xb0 | KEY_CH, 123, 0, NULL);
         memset(f->sounding, 0, sizeof(f->sounding));

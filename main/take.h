@@ -10,22 +10,19 @@
  * (the user, 2026-11-08: a take with Echo and Octave played back without them).
  * Pure (no ESP-IDF), host-tested.
  *
- * main feeds it everything fx sends; it passes on, as notes on KEY_CH, the notes
- * on KEY_CH (the keys, Octave, Arp, Stutter) and on FX_ECHO_CH (Echo's repeats),
- * and turns Hold (CC64 on KEY_CH) into late note offs: a layer has one channel and
- * no pedal. Wide's copies (detuned on their own channels) and the bends of Rise and
- * Tape are not passed on: they colour the whole channel, not notes.
+ * main feeds it everything fx sends; it passes on the notes on KEY_CH (the keys, Octave,
+ * Arp, Stutter) and on FX_ECHO_CH (Echo's repeats), each on its own channel (the looper
+ * puts the echoes on the layer's echo channel, LOOP_ECHO_CH), and turns Hold (CC64 on
+ * KEY_CH) into late note offs on both: a layer has no pedal. Wide's copies and the bends
+ * of Rise and Tape are not passed on: they colour the whole channel, not notes.
  *
- * One note from two sources is one note on the layer. An echo of a note whose key is
- * still held is left out: on one channel it would cut the held note short (2026-11-08,
- * held notes played back 350 ms long, Echo's spacing); live it plays on its own
- * channel over the held one. Otherwise a second note on retriggers it (off, then on)
- * and it ends with the last note off. */
+ * One note from two sources on a channel (a key and Octave's copy) is one note: a second
+ * note on retriggers it (off, then on) and it ends with the last note off. Until
+ * 2026-12-16 the echoes shared the keys' channel, so an echo over its still-held key was
+ * left out (it would have cut the held note): held notes recorded without their echoes. */
 typedef struct {
-    uint8_t key[128];  /* note ons on KEY_CH not yet ended, per note */
-    uint8_t echo[128]; /* the same for Echo's repeats */
-    uint8_t skip[128]; /* Echo's repeats left out (over a held key): their note offs too */
-    uint8_t hung[16];  /* bit per note: ended while Hold was down, off still to send */
+    uint8_t on[2][128];  /* note ons not yet ended, per note: keys, echoes */
+    uint8_t hung[2][16]; /* bit per note: ended while Hold was down, off still to send */
     bool pedal;
 } take_t;
 
