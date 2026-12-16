@@ -105,10 +105,10 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <div class="box"><svg id="pot6" viewBox="0 30 760 145" role="img" aria-label="Metronome: tempo: ends to the rails, wiper to pin 2"></svg></div>
     <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Metronome: volume: ends to the rails, wiper to pin 1"></svg></div>
     <h2>Boom box sliders and TAPE/RADIO switch, on the S3</h2>
-    <p class="muted">The boom box's own controls, lugs numbered as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16). Not in the firmware yet: their jobs are open.</p>
-    <div class="box"><svg id="bbfront" viewBox="0 30 760 145" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to pin 8, lug 3 to 3V3, lug 4 empty"></svg></div>
-    <div class="box"><svg id="bbback" viewBox="0 30 760 145" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to pin 9, lug 3 to 3V3, lug 4 empty"></svg></div>
-    <div class="box"><svg id="bbswitch" viewBox="0 30 760 145" role="img" aria-label="TAPE/RADIO switch: lug 1 to pin 14, lug 2 to GND, the other ten empty"></svg></div>
+    <p class="muted">The boom box's own controls, drawn as you see them with the lugs facing you, as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16). Not in the firmware yet: their jobs are open.</p>
+    <div class="box"><svg id="bbfront" viewBox="0 0 760 200" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to pin 8, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbback" viewBox="0 0 760 200" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to pin 9, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbswitch" viewBox="0 0 760 330" role="img" aria-label="TAPE/RADIO switch: lug 1 to pin 14, lug 2 to GND, the other ten empty"></svg></div>
     <h2>Dot matrix (32×8, MAX7219), IN header</h2>
     <div class="box"><svg id="dots" viewBox="0 30 760 145" role="img" aria-label="The dot matrix's IN header: VCC to 5Vin, GND, DIN to pin 42, CS to pin 40, CLK to pin 41"></svg></div>
     <h2>LED strip (8 × WS2812), IN side</h2>
@@ -252,18 +252,54 @@ header("ads2", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", "1
   header(`lpot${i + 1}`, [["left end", "−rail", "gnd"], ["wiper", `#1 A${i}`, "pot"], ["right end", "+rail", "power"]],
     [`A${i}: ${name}. Use a B10K.`, "Clockwise the wrong way? Swap the two ends."]));
 
-// The boom box's sliders (TOTRV-023 A50K, log track): lugs facing you, the printed text along the top edge.
-// 1 and 3 are the track's ends, 2 and 4 the lever (joined inside: one is enough).
-[["bbfront", "8", "Front slider (nearer the box's front).", "Log track, 45.4 kΩ; lever in the middle: 1-2 38k, 2-3 8k."],
- ["bbback", "9", "Back slider (nearer the internals).", "47.4 kΩ end to end, lugs as on the front."]].forEach(([id, pin, name, track]) =>
-  header(id, [["1 end", "−rail", "gnd"], ["2 lever", pin, "bb"], ["3 end", "+rail", "power"], ["4 lever", null]],
-    [name, "1 left end, 3 right end, 2 and 4 the lever (0 Ω apart).", track, "Wrong way round? Swap the two ends."]));
+// The boom box's sliders (TOTRV-023 A50K, log track), drawn as seen with the lugs facing you
+// and the printed text along the top edge (photo docs/teardown/boombox/2026-12-16-slider-lugs.jpg).
+// Four lugs: two at each end. Top-left and top-right are the track's ends; the two lower
+// ones are the lever's contact (joined inside, one is enough).
+function lugTag(x, y, tx, ty, text, kind, anchor) {
+  el("line", { x1: x, y1: y, x2: tx, y2: ty + (ty < y ? 6 : -14), stroke: kind ? `var(--${kind})` : "var(--muted)", "stroke-width": 2 });
+  el("text", { x: tx, y: ty, fill: kind ? `var(--${kind})` : "var(--muted)", "font-size": 13, "font-weight": kind ? 700 : 400, "text-anchor": anchor || "middle" }, text);
+}
+function lug(x, y, kind) {
+  el("rect", { x: x - 7, y: y - 7, width: 14, height: 14, rx: 3, fill: kind ? `var(--${kind})` : "var(--pin)", stroke: "#e8eaf6", "stroke-width": 1.5 });
+}
+function slider(id, pin, title, track) {
+  svg = document.getElementById(id);
+  const X = 30, Y = 70, W = 470, H = 62;
+  el("rect", { x: X, y: Y, width: W, height: H, rx: 6, fill: "#7a3b22" });
+  el("text", { x: X + W / 2, y: Y - 8, fill: "var(--muted)", "font-size": 11, "text-anchor": "middle" }, "the edge printed TOTRV-023 A50KΩ");
+  // The metal case's tabs folded over the board: not connections.
+  [[85, 0], [180, 0], [345, 0], [435, 0], [50, 1], [165, 1], [380, 1], [470, 1]].forEach(([x, bottom]) =>
+    el("rect", { x: x - 6, y: bottom ? Y + H - 10 : Y, width: 12, height: 10, fill: "#9a9a8a" }));
+  const ends = [[X + 22, Y + 20, X + 22, 30, "GND", "gnd", "start"], [X + 62, Y + 44, X + 62, 170, pin, "bb"],
+                [X + W - 18, Y + 26, X + W - 18, 30, "3V3", "power"], [X + W - 70, Y + 48, X + W - 70, 170, "empty", null]];
+  ends.forEach(([x, y, tx, ty, t, k, a]) => { lugTag(x, y, tx, ty, t, k, a === "start" ? "middle" : "middle"); lug(x, y, k); });
+  el("text", { x: X + 110, y: 192, fill: "var(--muted)", "font-size": 11 }, "grey tabs on the edges = the case's clips, not connections");
+  [title, track, "Backwards? Swap GND and 3V3."].forEach((line, i) =>
+    el("text", { x: 530, y: 82 + i * 18, fill: i ? "var(--muted)" : "var(--ink)", "font-size": 12, "font-weight": i ? 400 : 700 }, line));
+}
+slider("bbfront", "pin 8", "Front slider", "45.4 kΩ, log track.");
+slider("bbback", "pin 9", "Back slider", "47.4 kΩ, same lugs.");
 
-// The TAPE/RADIO switch: lugs facing you, the bent strap (4-10) below the middle;
-// left column 1-6 from the top, right column 7-12. 2 is the common: to 1 with the knob
-// toward the 1/7 end, to 3 toward the 6/12 end. One pole is all the ESP needs.
-header("bbswitch", [["1", "14", "bb"], ["2", "−rail", "gnd"], ...["3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map((n) => [n, null])],
-  ["2 is the common: low on 14 with the knob", "toward the 1/7 end, high (pull-up) at 6/12.", "Which end is TAPE: the log will tell."]);
+// The TAPE/RADIO switch, lugs facing you, the bent metal strap below the middle
+// (photo docs/teardown/boombox/2026-12-16-tape-radio-switch-lugs.jpg). 12 lugs in two
+// columns of 6; only the top two of the left column are used.
+svg = document.getElementById("bbswitch");
+{
+  const X = 230, Y = 20, W = 120, H = 290, xs = [X + 35, X + 85], ys = [55, 95, 135, 175, 215, 255];
+  el("rect", { x: X, y: Y, width: W, height: H, rx: 6, fill: "#7a3b22" });
+  el("rect", { x: xs[0], y: ys[3] - 6, width: xs[1] - xs[0], height: 12, rx: 3, fill: "#c8c8c0" });
+  el("text", { x: X + W + 14, y: ys[3] + 4, fill: "var(--muted)", "font-size": 11 }, "← the bent strap (landmark: 3 rows above it, 2 below)");
+  xs.forEach((x, c) => ys.forEach((y, r) => {
+    const k = c === 0 && r === 0 ? "bb" : c === 0 && r === 1 ? "gnd" : null;
+    lug(x, y, k);
+  }));
+  lugTag(xs[0], ys[0], X - 70, ys[0] + 4, "pin 14", "bb");
+  lugTag(xs[0], ys[1], X - 70, ys[1] + 4, "GND", "gnd");
+  el("text", { x: X + W + 14, y: ys[0] + 4, fill: "var(--muted)", "font-size": 11 }, "the other ten lugs: empty");
+  ["Knob slid toward the top: pin 14 reads low.", "Toward the bottom: high (pull-up).", "Which end is TAPE: the log will tell."].forEach((line, i) =>
+    el("text", { x: X + W + 14, y: 290 + i * 16 - 40, fill: "var(--muted)", "font-size": 12 }, line));
+}
 
 // The dot matrix's IN header, as printed (the OUT end's holes stay empty).
 header("dots", [["VCC", "5Vin", "mx"], ["GND", "−rail", "gnd"], ["DIN", "42", "mx"], ["CS", "40", "mx"], ["CLK", "41", "mx"]],
