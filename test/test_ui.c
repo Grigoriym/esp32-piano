@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "ui.h"
@@ -257,14 +258,35 @@ static void test_the_knob_walks_the_layers_before_the_next_screen(void)
     TEST_ASSERT_EQUAL(0, cursor);
     ui_knob_turn(&screen, &cursor, -1, 0);
     TEST_ASSERT_EQUAL(UI_SCREEN_GROOVE, screen);
-    screen = UI_SCREEN_DEBUG;
+    screen = UI_SCREEN_CHECK;
     ui_knob_turn(&screen, &cursor, 1, 0);
     TEST_ASSERT_EQUAL(UI_SCREEN_STATUS, screen);
+    ui_knob_turn(&screen, &cursor, -1, 0); /* one turn back from the first screen: Check */
+    TEST_ASSERT_EQUAL(UI_SCREEN_CHECK, screen);
+}
+
+static void test_check_screen_draws_inside_the_screen(void)
+{
+    s.screen = UI_SCREEN_CHECK;
+    for (int i = 0; i < UI_CHECK_POTS; i++) s.check.pot[i] = i * 14;
+    s.check.pot[0] = 999; /* clamped */
+    s.check.pot_hot = 0x3FF;
+    s.check.box_volume = -1;
+    s.check.box_tone = 100;
+    s.check.box_radio = 1;
+    s.check.box_hot = 7;
+    s.check.mcp_ok = 0; /* FAIL is the widest */
+    snprintf(s.check.press, sizeof(s.check.press), "%s", "VOLUME +");
+    snprintf(s.check.knob, sizeof(s.check.knob), "%s", "press");
+    ui_render(&c, &s);
+    TEST_ASSERT_TRUE(count(UI_RED) > 20);
+    TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, CANVAS_W / 2, CANVAS_H - 2));
 }
 
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_check_screen_draws_inside_the_screen);
     RUN_TEST(test_debug_screen_draws_inside_the_screen);
     RUN_TEST(test_layers_screen_draws_inside_the_screen);
     RUN_TEST(test_layers_screen_shows_which_layer_plays);

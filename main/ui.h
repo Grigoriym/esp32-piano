@@ -38,6 +38,11 @@
  *   ▌ 2  Saw lead, Am       muted       the row the knob is on: lit behind
  *   ▌ 3  Saw lead, Am  mute at bar      waits for the next bar line
  *
+ * The sixth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 pots in the
+ * plate's order (rows 3-4-3, read left to right) with their levels, the boom box's VOLUME, TONE and
+ * switch, the last key or button pressed and the knob's last move, and whether each I2C chip answers.
+ * Whatever just changed is yellow, so a pot that moves by itself shows.
+ *
  * The fifth screen, Debug: each core's load as a bar, free memory, the WiFi
  * signal, the scan loop's timing, the time since boot.
  *
@@ -66,6 +71,7 @@ typedef enum {
     UI_SCREEN_GROOVE,
     UI_SCREEN_LAYERS,
     UI_SCREEN_DEBUG,
+    UI_SCREEN_CHECK,
     UI_SCREEN_COUNT,
 } ui_screen_t;
 
@@ -80,6 +86,21 @@ typedef struct {
     int scan_work_us;     /* a scan pass's work, on average */
     int scan_work_max_us; /* and the longest */
 } ui_debug_t;
+
+/* The Check screen's readings. Ints and char arrays only: screen.c compares it with memcmp. */
+#define UI_CHECK_POTS 10
+typedef struct {
+    int pot[UI_CHECK_POTS];   /* 0..127, in the plate's order: beat keys filter, reverb pluck glide release,
+                               tremolo metro click */
+    int pot_hot;              /* bit per pot: changed just now */
+    int box_volume, box_tone; /* 0..100; -1: not read yet */
+    int box_radio;            /* 1 radio, 0 tape, -1 not read yet */
+    int box_hot;              /* bit 0 volume, 1 tone, 2 switch */
+    int mcp_ok, ads_ok[2];    /* the I2C chips answer: the keys' MCP23017, ADS1115 #1 (0x48), #2 (0x49) */
+    int press_hot, knob_hot;
+    char press[16]; /* the last key or button pressed; "": none since boot */
+    char knob[8];   /* the knob's last move: "right", "left", "press" */
+} ui_check_t;
 
 /* Every field here is compared in screen.c's same(): add a new one there too. */
 typedef struct {
@@ -117,6 +138,7 @@ typedef struct {
     bool g_has_last;
     int g_last_ms; /* the last press: <0 early, >0 late */
     ui_debug_t dbg;
+    ui_check_t check;
 } ui_state_t;
 
 /* The margin left and right. */

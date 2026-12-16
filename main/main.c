@@ -133,6 +133,18 @@ static i2c_master_bus_handle_t i2c_bus;
 static i2c_master_dev_handle_t mcp;
 static i2c_master_dev_handle_t ads[ADS_N]; /* NULL: not found at boot */
 
+/* For the Check screen: what each control did last, and whether the chips answer. */
+#define CHECK_HOT_US 600000 /* a change stays yellow this long */
+static bool mcp_failed;
+static bool ads_failed[ADS_N];
+static int box_value[2] = {-1, -1}; /* VOLUME, TONE 0..100 */
+static int box_radio = -1;
+static int64_t box_at[3];
+static char last_press[16];
+static int64_t press_at;
+static const char *last_knob = "";
+static int64_t knob_at;
+
 static esp_err_t mcp_write(uint8_t reg, uint8_t v)
 {
     uint8_t buf[2] = {reg, v};
@@ -168,7 +180,6 @@ static void mcp_init(void)
 /* An I2C error reads as nothing pressed, so a lost chip can't hold a note. */
 static void scan(grid_t g)
 {
-    static bool failed;
     esp_err_t err = ESP_OK;
     for (size_t r = 0; r < N_ROWS && err == ESP_OK; r++) {
         err = mcp_write(ROW_IODIR, (uint8_t)~(1u << r));
@@ -181,11 +192,11 @@ static void scan(grid_t g)
     if (mcp_write(ROW_IODIR, 0xFF) != ESP_OK && err == ESP_OK) err = ESP_FAIL;
     if (err != ESP_OK) {
         memset(g, 0, sizeof(grid_t));
-        if (!failed) printf("mcp23017: %s, keys read as up\n", esp_err_to_name(err));
-    } else if (failed) {
+        if (!mcp_failed) printf("mcp23017: %s, keys read as up\n", esp_err_to_name(err));
+    } else if (mcp_failed) {
         printf("mcp23017: back\n");
     }
-    failed = err != ESP_OK;
+    mcp_failed = err != ESP_OK;
 }
 
 static void report(const grid_t old_g, const grid_t new_g)
@@ -199,6 +210,8 @@ static void report(const grid_t old_g, const grid_t new_g)
             keymap_name(r, c, name, sizeof(name));
             if (is) {
                 printf("DOWN  %-10s (EF%u+AB%u)\n", name, (unsigned)c, (unsigned)r);
+                snprintf(last_press, sizeof(last_press), "%s", name);
+                press_at = esp_timer_get_time();
             } else {
                 printf("UP    %s\n", name);
             }
@@ -310,7 +323,6 @@ static void ads_init(void)
 static int ads_step(int b, int *raw)
 {
     static int ch[ADS_N] = {-1, -1}; /* converting */
-    static bool failed[ADS_N];
     if (!ads[b]) return -1;
     int got = -1;
     esp_err_t err = ESP_OK;
@@ -332,10 +344,10 @@ static int ads_step(int b, int *raw)
         uint8_t w[3] = {ADS_CONFIG, (uint8_t)(c >> 8), (uint8_t)(c & 0xff)};
         err = i2c_master_transmit(ads[b], w, 3, 10);
     }
-    if (err != ESP_OK && !failed[b]) printf("ads1115 0x%02x: %s\n", ADS_ADDR + b, esp_err_to_name(err));
-    if (err == ESP_OK && failed[b]) printf("ads1115 0x%02x: back\n", ADS_ADDR + b);
-    failed[b] = err != ESP_OK;
-    ch[b] = failed[b] ? -1 : next;
+    if (err != ESP_OK && !ads_failed[b]) printf("ads1115 0x%02x: %s\n", ADS_ADDR + b, esp_err_to_name(err));
+    if (err == ESP_OK && ads_failed[b]) printf("ads1115 0x%02x: back\n", ADS_ADDR + b);
+    ads_failed[b] = err != ESP_OK;
+    ch[b] = ads_failed[b] ? -1 : next;
     return got;
 }
 
@@ -399,6 +411,8 @@ static void bbox_read(void)
         if (d >= BBOX_STEP || d <= -BBOX_STEP || ((raw == 0 || raw >= 4095) && raw != last[i])) {
             last[i] = raw;
             printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, raw);
+            box_value[i] = raw * 100 / 4095;
+            box_at[i] = esp_timer_get_time();
         }
     }
     /* The switch: logged after 3 equal reads in a row. */
@@ -411,6 +425,8 @@ static void bbox_read(void)
     if (same >= 2 && level != shown) {
         shown = level;
         printf("BBOX  switch %s\n", level ? "radio" : "tape");
+        box_radio = level;
+        box_at[2] = esp_timer_get_time();
     }
 }
 
@@ -537,6 +553,33 @@ static ui_screen_t screen_shown;
 static int layer_cursor;       /* the Layers screen's row */
 static ui_debug_t debug_stats; /* stats.c, once a second */
 
+/* The Check screen's readings. */
+static void check_state(ui_check_t *k)
+{
+    /* The plate's order: rows 3-4-3, each from the left (the user, 2026-12-14). */
+    static const mixer_pot_t ORDER[UI_CHECK_POTS] = {MIXER_BEAT,  MIXER_KEYS,  MIXER_FILTER,  MIXER_REVERB,
+                                                     MIXER_PLUCK, MIXER_GLIDE, MIXER_RELEASE, MIXER_TREMOLO,
+                                                     MIXER_METRO, MIXER_CLICK};
+    int64_t now = esp_timer_get_time();
+    for (int i = 0; i < UI_CHECK_POTS; i++) {
+        k->pot[i] = mixer.pot[ORDER[i]];
+        int64_t t = mixer.changed_us[ORDER[i]];
+        if (t && now - t < CHECK_HOT_US) k->pot_hot |= 1 << i;
+    }
+    k->box_volume = box_value[0];
+    k->box_tone = box_value[1];
+    k->box_radio = box_radio;
+    for (int i = 0; i < 3; i++) {
+        if (box_at[i] && now - box_at[i] < CHECK_HOT_US) k->box_hot |= 1 << i;
+    }
+    k->mcp_ok = mcp && !mcp_failed;
+    for (int b = 0; b < ADS_N; b++) k->ads_ok[b] = ads[b] && !ads_failed[b];
+    snprintf(k->press, sizeof(k->press), "%s", last_press);
+    k->press_hot = press_at && now - press_at < CHECK_HOT_US;
+    snprintf(k->knob, sizeof(k->knob), "%s", last_knob);
+    k->knob_hot = knob_at && now - knob_at < CHECK_HOT_US;
+}
+
 /* What the screen shows, from the state of every part. */
 static void show(const matrix_t *m)
 {
@@ -601,6 +644,7 @@ static void show(const matrix_t *m)
         s.layer_sound[i] = keymap_program_name(
             i < (int)looper.n_layers || looper.dub_events ? looper.program[i] : keymap.program);
     }
+    check_state(&s.check);
     screen_set(&s);
 }
 
@@ -739,6 +783,8 @@ static void knob_events(void)
     knob_event_t knob;
     while (encoder_poll(&knob)) {
         printf("KNOB  %s\n", knob == KNOB_CW ? "CW" : knob == KNOB_CCW ? "CCW" : "PRESS");
+        last_knob = knob == KNOB_CW ? "right" : knob == KNOB_CCW ? "left" : "press";
+        knob_at = esp_timer_get_time();
         int layers = (int)looper.n_layers; /* a layer being added can't be muted yet */
         if (knob == KNOB_PRESS) {
             /* The Layers screen: mute or bring back the row's layer (BLUE BIRD undoes since 2026-11-08). */

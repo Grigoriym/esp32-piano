@@ -270,6 +270,52 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
     dbg_line(c, 189, "Up", v, INK);
 }
 
+/* The Check screen. */
+static void check_screen(canvas_t *c, const ui_state_t *s)
+{
+    static const char *const NAME[UI_CHECK_POTS] = {"beat",  "keys",    "filter",  "reverb", "pluck",
+                                                    "glide", "release", "tremolo", "metro",  "click"};
+    const ui_check_t *k = &s->check;
+    const int col_w = (RIGHT - LEFT - 8) / 2;
+    char v[24];
+    for (int i = 0; i < UI_CHECK_POTS; i++) {
+        int x = LEFT + (i / 5) * (col_w + 8);
+        int y = 42 + (i % 5) * 20;
+        bool hot = k->pot_hot & (1 << i);
+        int level = k->pot[i] < 0 ? 0 : k->pot[i] > 127 ? 127 : k->pot[i];
+        canvas_text(c, &FONT_TEXT, x, y, NAME[i], hot ? ACCENT : MUTED);
+        int bx = x + 70;
+        int bw = col_w - 70 - 36;
+        canvas_fill(c, bx, y + 6, bw, 8, LINE);
+        canvas_fill(c, bx, y + 6, bw * level / 127, 8, hot ? ACCENT : INK);
+        snprintf(v, sizeof(v), "%d", level);
+        canvas_text_right(c, &FONT_TEXT, x + col_w, y, v, hot ? ACCENT : INK);
+    }
+    int y = 146;
+    canvas_text(c, &FONT_TEXT, LEFT, y, "Box", MUTED);
+    snprintf(v, sizeof(v), k->box_volume < 0 ? "volume ?" : "volume %d", k->box_volume);
+    canvas_text(c, &FONT_TEXT, LEFT + 50, y, v, k->box_hot & 1 ? ACCENT : INK);
+    snprintf(v, sizeof(v), k->box_tone < 0 ? "tone ?" : "tone %d", k->box_tone);
+    canvas_text(c, &FONT_TEXT, LEFT + 160, y, v, k->box_hot & 2 ? ACCENT : INK);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, y,
+                      k->box_radio < 0 ? "?"
+                      : k->box_radio   ? "radio"
+                                       : "tape",
+                      k->box_hot & 4 ? ACCENT : INK);
+    y = 167;
+    canvas_text(c, &FONT_TEXT, LEFT, y, "Last", MUTED);
+    canvas_text(c, &FONT_TEXT, LEFT + 50, y, k->press[0] ? k->press : "-", k->press_hot ? ACCENT : INK);
+    canvas_text(c, &FONT_TEXT, LEFT + 180, y, "Knob", MUTED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, y, k->knob[0] ? k->knob : "-", k->knob_hot ? ACCENT : INK);
+    y = 188; /* the I2C chips */
+    canvas_text(c, &FONT_TEXT, LEFT, y, k->mcp_ok ? "MCP ok" : "MCP FAIL", k->mcp_ok ? UI_GREEN : UI_RED);
+    const char *ads1 = k->ads_ok[0] ? "ADS1 ok" : "ADS1 FAIL";
+    canvas_text(c, &FONT_TEXT, (CANVAS_W - font_text_width(&FONT_TEXT, ads1)) / 2, y, ads1,
+                k->ads_ok[0] ? UI_GREEN : UI_RED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, y, k->ads_ok[1] ? "ADS2 ok" : "ADS2 FAIL",
+                      k->ads_ok[1] ? UI_GREEN : UI_RED);
+}
+
 /* A layer's state on the right: "rec", "mute at bar", "muted", "on"; returns its width. */
 static int layer_state(canvas_t *c, const ui_state_t *s, int i, int y)
 {
@@ -392,6 +438,10 @@ void ui_render(canvas_t *c, const ui_state_t *s)
     }
     if (s->screen == UI_SCREEN_DEBUG) {
         debug_screen(c, s);
+        return;
+    }
+    if (s->screen == UI_SCREEN_CHECK) {
+        check_screen(c, s);
         return;
     }
 
