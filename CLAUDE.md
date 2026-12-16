@@ -645,6 +645,16 @@ cable only, no mDNS/UDP; core 0 40% idle (was 47%). Set it to 1 to bring WiFi ba
 **Screen: the Waveshare 2" (ST7789VW, 240x320) since 2026-12-14**, same pins as the 1.69", BL on 3V3; the 280-row
 screens centred, 20 black rows above and below (`display.c` clears the panel's RAM once). The user saw it show info.
 Portrait for now. **Holder (2026-12-14, the user):** landscape, on the piano's top centre in the red "chicco" plate's place (the plate is kept): a plain bar on two posts like the red plate's (its curve not copied, the user's call), screwed from below with its two 2.86 x 9.5 screws, and on it a music-stand frame tilted on two pivot screws. The red plate is only held by those screws. Landscape needs every screen layout redone (not started).
+**The boom box's own control block (2026-12-16, the user's ask: reuse it):** two slide pots (VOLUME/TONE,
+`TOTRV-023 A50KΩ`), the TAPE/RADIO slide switch and, in the old band selector's hole, the KY-040 (the cap pressed
+down on the panel and swallowed the click; a folded paper at the bottom of its hole raises it, works). The user names
+the sliders **front** (nearer the box's front) and **back**. Lugs mapped with the meter, parts out of the block,
+numbers on `docs/teardown/boombox/2026-12-16-slider-lugs.jpg` and `...-tape-radio-switch-lugs.jpg`:
+sliders: 1 and 3 track ends (front 45.4k, back 47.4k), 2 and 4 the lever (0 Ohm to each other); log track, lever in
+the middle 1-2 38.2k / 2-3 7.8k (front). Switch (12 lugs, 2 positions): 2 is the common, to 1 with the knob toward
+the 1/7 end, to 3 toward the 6/12 end (1-2 OL there); the strap joins 4-10. Which end is TAPE: not known yet, the
+board will tell. Not wired yet; free for them: ADC1 GPIO 8 and 9 (3 is a strapping pin), any free GPIO for the switch
+(not 12/13: shorted on one S3).
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after
 `sleep_gpio` and no MIDI comes over the cable, though the app runs (WiFi up). Check `udevadm info -n /dev/ttyACM0`.
