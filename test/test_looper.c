@@ -582,20 +582,23 @@ static void test_the_first_layer_keeps_its_pot_moves_without_moving_its_start(vo
     TEST_ASSERT_EQUAL(127, l.ev[0].msg[2]);
 }
 
-static void test_a_late_record_drops_the_layers_next_pass(void)
+/* 2026-12-16, the user: a layer's phrase longer than the loop lost its end ("not eaten up, and
+ * nothing on top"): the loop grows a pass, the layer plays whole once in it. */
+static void test_a_layers_phrase_longer_than_the_loop_grows_it(void)
 {
     start_layer();
     note_p(3500000, 64, true, 19);
     note_p(3700000, 64, false, 19);
     run(3050000, 5700000);
-    note_p(5600000, 66, true, 19); /* the next pass, past the layer's first note's place (0.5 s) */
+    note_p(5600000, 66, true, 19); /* past the end, after the layer's first note's place (0.5 s) */
     note_p(5650000, 66, false, 19);
     looper_record(&l, 5700000, midi_rec, &rec);
-    TEST_ASSERT_EQUAL(2000000, l.length_us);
+    TEST_ASSERT_EQUAL(4000000, l.length_us); /* two passes */
     size_t start = rec.n;
-    run(5700000, 9600000); /* 64 at 7.5 and 9.5 s (at 5.5 s it was played live) */
-    TEST_ASSERT_EQUAL(0, count(start, 0x90 | (LOOP_CH + 1), 66));
-    TEST_ASSERT_EQUAL(2, count(start, 0x90 | (LOOP_CH + 1), 64));
+    run(5700000, 10990000); /* the loop from 3 s: its rest, to 7 s, then 7 s to 11 s */
+    TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 66)); /* at 9.6 s, in the second pass */
+    TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 64)); /* at 7.5 s, once */
+    TEST_ASSERT_EQUAL(2, count(start, 0x90 | LOOP_CH, 60));       /* the first layer, twice */
 }
 
 /* 2026-12-16, the user: "the last segment is eaten up, for both recordings": a phrase begun
@@ -718,7 +721,7 @@ int main(void)
     RUN_TEST(test_a_layer_is_heard_once_closed);
     RUN_TEST(test_a_record_near_the_pass_end_counts_from_the_next_pass);
     RUN_TEST(test_a_pickup_held_over_the_pass_start_rings_on);
-    RUN_TEST(test_a_late_record_drops_the_layers_next_pass);
+    RUN_TEST(test_a_layers_phrase_longer_than_the_loop_grows_it);
     RUN_TEST(test_a_layers_phrase_over_the_end_wraps_to_the_start);
     RUN_TEST(test_a_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);

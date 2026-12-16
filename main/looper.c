@@ -1,5 +1,6 @@
 #include "looper.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -238,6 +239,25 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
     int64_t passes = (now_us - l->dub_base_us + len / 2) / len;
     if (passes < 1) passes = 1;
     if (passes > LOOPER_MAX_PASSES) passes = LOOPER_MAX_PASSES;
+    /* A phrase longer than its passes: notes past the end that can't wrap without landing past the
+     * layer's own first note would be dropped, so the loop grows a pass for them instead (the user,
+     * 2026-12-16: "not eaten up, and nothing on top"). */
+    int64_t first = INT64_MAX; /* the layer's first note in its passes (a pickup is before them) */
+    for (size_t i = 0; i < l->dub_events; i++) {
+        const uint8_t *m = l->dub[i].msg;
+        if ((m[0] & 0xf0) == 0x90 && m[2] && l->dub[i].t_us >= 0 && l->dub[i].t_us < first)
+            first = l->dub[i].t_us;
+    }
+    int64_t slack = l->grid_bar_us / 16;
+    for (bool over = true; over && passes < LOOPER_MAX_PASSES;) {
+        over = false;
+        for (size_t i = 0; i < l->dub_events && !over; i++) {
+            const uint8_t *m = l->dub[i].msg;
+            int64_t wrapped = l->dub[i].t_us - passes * len;
+            over = (m[0] & 0xf0) == 0x90 && m[2] && wrapped >= 0 && wrapped + slack >= first;
+        }
+        if (over) passes++;
+    }
     while (passes > 1 && l->n * (size_t)passes + l->dub_events > LOOPER_MAX_EVENTS) passes--;
     size_t n = l->n;
     for (int64_t p = 1; p < passes; p++) { /* the older layers, once a pass */
@@ -248,12 +268,6 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
     }
     int64_t total = passes * len;
     l->length_us = (uint32_t)total;
-    int64_t first = total; /* the layer's first note in its passes (a pickup is before them) */
-    for (size_t i = 0; i < l->dub_events; i++) {
-        const uint8_t *m = l->dub[i].msg;
-        if ((m[0] & 0xf0) == 0x90 && m[2] && l->dub[i].t_us >= 0 && l->dub[i].t_us < first)
-            first = l->dub[i].t_us;
-    }
     uint8_t open[16][16] = {{0}};
     for (size_t i = 0; i < l->dub_events && l->n < LOOPER_MAX_EVENTS; i++) {
         looper_event_t e = {.msg = {l->dub[i].msg[0], l->dub[i].msg[1], l->dub[i].msg[2]},
@@ -264,7 +278,7 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
         if (!is_note(e.msg)) { /* a pot move: past the end it is the next pass's */
             if (t >= total) continue;
         } else {
-            t = place(t, total, first, l->grid_bar_us / 16, e.msg, open);
+            t = place(t, total, first, slack, e.msg, open);
             if (t < 0) continue;
         }
         e.t_us = (uint32_t)t;

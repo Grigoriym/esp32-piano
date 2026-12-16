@@ -26,8 +26,10 @@
  * rounded to whole passes), the loop grows to that many passes and the older
  * layers repeat in it: a part played once, then a pass of silence, is a layer that
  * plays every other pass (the user, 2026-11-06). Notes before that start (a
- * pickup) go to the new loop's end; notes past its end wrap or are dropped as for the first
- * layer, by the layer's own first note (2026-12-16: a layer's last notes were dropped). Each layer's keys play on
+ * pickup) go to the new loop's end; notes past its end that come before the layer's own first
+ * note's place wrap to the start, and if any come later (a phrase longer than its passes), the
+ * loop grows a pass more for them instead: nothing played is dropped or laid over the layer's
+ * start (2026-12-16, the user). Each layer's keys play on
  * their own channel (LOOP_CH + layer) with the instrument they were recorded
  * with, drums stay on DRUM_CH; Echo's repeats (FX_ECHO_CH, from take.c) on LOOP_ECHO_CH(layer). looper_undo (the knob's press) drops the layer
  * being added, or else the last one; the last one left: the whole loop.
