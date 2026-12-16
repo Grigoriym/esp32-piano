@@ -354,6 +354,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   when "something is off". Same day it showed both faults below again: no I2C chip answering (a wire at the ESP, after the
   screen holder work; the scan pass grew to ~23 ms of I2C timeouts, `SCAN stalled 25 ms` every pass) and `click` following
   `glide` (its wire loose again); the user fixed both.
+- **Print files: run the `enclosure-preprint-review` skill before handing over STLs** (2026-12-16: skipped for the
+  screen holder; the frame's two lower M2 holes sat under its knuckles, no way in for the screw, found by the user
+  after printing; the skill's tool-access check covers exactly that). Each build page also gets numbered steps with a
+  picture each (`enclosure/screen/holder_steps.scad` renders them).
 - **Nothing on I2C answers (MCP23017 and both ADS1115s) = a shared-bus wire, not a module** (2026-12-14, after moving
   the MCP23017 into the piano): unplugging the piano's 4-wire lead changed nothing, so the fault was at the ESP side;
   the user fixed a wire there. Unplug the newest branch first to split the bus.
@@ -402,7 +406,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 - **This PC runs ufw, which drops UDP that isn't a reply.** The toy must
   answer from the port the HELLO went to (21928); sending from a second socket
   (another source port) made every packet vanish with no error on either side.
-- **A recording plays back wrong: `tools/loop_check.py record`** (2026-11-08, the user: "sometimes I have problems
+- **A recording plays back wrong: `tools/loop_check.py record`** (run it in the background without `| tail`: a tail cut
+  off the per-take header lines, 2026-12-16; to end it early `pgrep -f 'arecordmid[i]' | xargs kill -INT`, it then checks
+  what it has; an `arecordmidi` started with `( ... &)` inside a Bash call left an empty file: run it in the foreground
+  under `timeout -s INT`. When the user already hears the fault, capture ~20 s of the loop playing, not minutes) (2026-11-08, the user: "sometimes I have problems
   with recordings and you cannot find a problem"). Start it, the user records and lets it play 3 passes, Ctrl+C or
   the timeout; it lists each note of the take that is missing, moved, cut short, longer or extra in each pass
   (`tools/loop_check.py <capture.mid>` checks a saved capture). It reads the toy's marks on channel 16 (`main.c`:
@@ -633,7 +640,18 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**State 2026-12-15 (next session starts here): the screen holder's test print 1 (the bar on two posts,
+**State 2026-12-16 (next session starts here):** the screen holder is printed and assembled on the piano (frame
+reprinted), the screen draws landscape and upright, a Check screen shows every control (Groove screen removed), loop
+fixes flashed (Echo recorded over held notes; a phrase over the loop's end wraps or grows the loop): the last one, a
+layer longer than the loop growing it, flashed `2c22831`, **not yet tried by the user**. **Next: the Hercules DJ
+Control MP3 e2 as the piano's mixing desk, option 2** (the user's pick): the PC bridge reads it and passes its controls
+down the USB cable to the toy, which acts on them like its own knobs. Proposed mapping (not agreed in detail): its
+faders/knobs as one fader per loop layer, its 8 pads as layer mutes, the crossfader between two groups of layers, the
+jog wheels for tempo. Facts (2026-12-07 session, tested): USB `06f8:b105`, **not a MIDI device on Linux** (`aconnect`
+/ `amidi` list nothing): its own protocol, read raw from bulk endpoint `0x82` with libusb (a reader was written in a
+scratchpad then, not kept); the user's account can open it; Mixxx 2.4 maps it (the user tested both decks). The link
+today only carries HELLO from the PC to the toy: that direction needs adding first. Not in Homebox (offered).
+Before that: **State 2026-12-15: the screen holder's test print 1 (the bar on two posts,
 `enclosure/screen/plate_test.scad`) fits on the piano: the red plate's two screws bite and hold in its 2.4 holes, the
 bar sits level (the user). The screen's brass standoffs are M2 (S10 53 x S11 30 apart, 3.06 across flats); the
 frame is a plate behind the board, M2 machine screws through it into the standoffs' tips, the screen untouched (an M2
@@ -1096,6 +1114,8 @@ Future improvements:
   key board, what's on the domes' underside.
 
 Open items:
+- `docs/live.html` doesn't know the layers' echo channels (MIDI 7, 8, 14, 15 since 2026-12-16): a loop's echoes show
+  as unknown sounds. `tools/save_song.py` reads layers from channels 3-6 only (echoes come from the chicks there, fine).
 - **The key scan runs every ~7 ms, not 2** (Debug screen / `STATS`, 2026-11-06, the toy idle): a pass's work is
   ~5.3 ms (worst 7.7) and core 0 ~60% busy, so debounce is ~21 ms, not ~6. Not the I2C clock (already 400 kHz).
   Not looked into: time each part of the pass (the 8 MCP23017 row writes + reads, the pots' 8-sample ADC reads,
