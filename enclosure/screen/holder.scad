@@ -24,7 +24,7 @@
 //   axis 16 above the cradle's base: the farthest point that swings down (the glass's lower front edge) is 14.7
 //   from the axis, so the screen turns all the way round without touching.
 $fn = 64;
-part = "all"; // bar | cradle | frame | all (assembled, for a look); openscad -D 'part="frame"'
+part = "all"; // bar | cradle | frame | plate (all three on one bed) | all (assembled, for a look); openscad -D 'part="frame"'
 
 // bar (from plate_test.scad, bar 6 thick)
 post_d = 5.90; post_l = 20.75; post_gap = 69;
@@ -115,6 +115,11 @@ tilt = 15; // assembled view: degrees the screen leans back
 if (part == "bar") translate([0, 0, post_l + bar[2]]) rotate([180, 0, 0]) bar_part(); // bar on the bed, posts up
 else if (part == "cradle") cradle_part(); // base on the bed
 else if (part == "frame") frame_part(); // the face that meets the standoffs on the bed
+else if (part == "plate") { // the three as above, side by side, 8 apart
+    translate([0, 0, post_l + bar[2]]) rotate([180, 0, 0]) bar_part();
+    translate([0, bar[1] + 8, 0]) cradle_part();
+    translate([0, -bar[1] / 2 - 8 - plate[1] / 2, 0]) frame_part();
+}
 else {
     color("#e8833a") bar_part();
     color("#f0a86a") translate([0, 0, post_l + bar[2]]) cradle_part();
