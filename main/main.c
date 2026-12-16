@@ -27,6 +27,7 @@
  *   MIDI  <what>   what was sent (or "(not connected)")
  *   KNOB  CW / CCW / PRESS
  *   POT   beat|click|keys|filter|reverb|metro|pluck|glide|release|tremolo <level>   a pot turned (0-127)
+ *   BBOX  front|back <percent> / switch low|high   the boom box's own sliders and switch (no job yet)
  * Changes are reported after DEBOUNCE equal scans in a row.
  *
  * The line-pair finder that mapped the grid is in git history (233c8c3).
@@ -42,6 +43,7 @@
 #include "encoder.h"
 #include "fx.h"
 #include "take.h"
+#include "driver/gpio.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
@@ -337,6 +339,8 @@ static int ads_step(int b, int *raw)
     return got;
 }
 
+static void bbox_init(void);
+
 static void pots_init(void)
 {
     mixer_init(&mixer);
@@ -349,9 +353,63 @@ static void pots_init(void)
     }
     adc_oneshot_chan_cfg_t ch = {.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
     for (size_t i = 0; i < ADC_POTS; i++) adc_oneshot_config_channel(adc, ADC_POT[i].ch, &ch);
+    bbox_init();
 }
 
 static bool fx_due[MIXER_POTS];
+
+/* The boom box's own controls (docs/wiring.html), only logged until they get jobs:
+ * the front and back sliders' levers on GPIO 8 and 9 (ADC1 channels 7 and 8), the
+ * TAPE/RADIO switch's lug 1 on GPIO 14 (pull-up; low with the knob toward the 1/7 end). */
+#define BBOX_SWITCH GPIO_NUM_14
+#define BBOX_STEP   82 /* 2% of the 12-bit range before a slider is logged again */
+static const struct {
+    const char *name;
+    adc_channel_t ch;
+} BBOX_SLIDER[2] = {{"front", ADC_CHANNEL_7}, {"back", ADC_CHANNEL_8}};
+
+static void bbox_init(void)
+{
+    adc_oneshot_chan_cfg_t ch = {.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
+    for (size_t i = 0; adc && i < 2; i++) adc_oneshot_config_channel(adc, BBOX_SLIDER[i].ch, &ch);
+    gpio_config_t sw = {
+        .pin_bit_mask = 1ULL << BBOX_SWITCH, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
+    gpio_config(&sw);
+}
+
+static void bbox_read(void)
+{
+    static int last[2] = {-1000, -1000};
+    for (size_t i = 0; adc && i < 2; i++) {
+        int sum = 0;
+        int n = 0;
+        for (int r = 0; r < POT_READS; r++) {
+            int raw;
+            if (adc_oneshot_read(adc, BBOX_SLIDER[i].ch, &raw) == ESP_OK) {
+                sum += raw;
+                n++;
+            }
+        }
+        if (!n) continue;
+        int raw = sum / n;
+        int d = raw - last[i];
+        if (d >= BBOX_STEP || d <= -BBOX_STEP || ((raw == 0 || raw >= 4095) && raw != last[i])) {
+            last[i] = raw;
+            printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, raw);
+        }
+    }
+    /* The switch: logged after 3 equal reads in a row. */
+    static int shown = -1;
+    static int seen = -1;
+    static int same;
+    int level = gpio_get_level(BBOX_SWITCH);
+    same = level == seen ? same + 1 : 0;
+    seen = level;
+    if (same >= 2 && level != shown) {
+        shown = level;
+        printf("BBOX  switch %s\n", level ? "high" : "low");
+    }
+}
 
 static void pot_reading(size_t i, int raw, int64_t now)
 {
@@ -386,6 +444,7 @@ static void pots_read(int64_t now)
         }
         if (n) pot_reading(ADC_POT[i].pot, sum / n, now);
     }
+    bbox_read();
     /* A PC that just said HELLO (the bridge or FluidSynth restarted) gets the effects again. */
     static bool was_connected;
     bool connected = midi_link_connected();
