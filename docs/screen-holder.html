@@ -20,17 +20,16 @@ img{max-width:100%;height:auto;display:block;border-radius:6px}
 <main>
 <h1>Screen holder (Waveshare 2", landscape)</h1>
 
-<section class="now"><h2>Now: print 2, the stand and the tilting frame (drawn 2026-12-16, not printed)</h2>
-<p><code>enclosure/screen/holder.scad</code>, STLs in <code>enclosure/stl/screen/holder_*.stl</code>. Three parts:</p>
-<ul style="margin-top:8px">
-<li><b>bar</b>: test print 1 again, 6 thick instead of 4, with 2 insert holes in its top (bar down on the bed, posts up).</li>
-<li><b>cradle</b>: a base on the bar with two short towers; 2 M3 x 8 countersunk screws into the bar's inserts.</li>
-<li><b>frame</b>: a plate behind the screen, 4 M2 x 6 into the brass standoffs (2.2 of the 2.52 thread), a knuckle under each end
-with an M3 insert. An M3 x 8 through each tower into it is the pivot: loosen, tilt, tighten.</li>
-</ul>
-<p style="margin-top:8px">The pivots sit under the screen's ends, so the cable can bend back past the plate's right end. The screen turns all
-the way round without touching the base. 4 M3 inserts in all.</p>
-<div class="row" style="margin-top:12px"><img src="teardown/screen/2026-12-16-holder-render.png" alt="Holder from the front, leaning back 15 degrees">
+<section class="now"><h2>Screws</h2>
+<table>
+<tr><th>What joins what</th><th>Screw</th><th>How many</th><th>Brass inserts</th></tr>
+<tr><td>Screen to frame</td><td>M2 x 6</td><td>4</td><td>none</td></tr>
+<tr><td>Frame to stand (the tilt)</td><td>M3 x 8</td><td>2</td><td>2, in the frame's knuckles</td></tr>
+<tr><td>Stand to bar</td><td>M3 x 8 countersunk</td><td>2</td><td>2, in the bar's top</td></tr>
+<tr><td>Bar to piano</td><td>the red plate's 2 screws</td><td>2</td><td>none</td></tr>
+</table>
+<p style="margin-top:10px"><b>Frame: print again</b> (<code>enclosure/stl/screen/holder_frame.stl</code>): the first print can't take the 2 bottom screen screws.</p>
+<div class="row" style="margin-top:12px"><img src="teardown/screen/2026-12-16-holder-render.png" alt="Holder from the front">
 <img src="teardown/screen/2026-12-16-holder-render-back.png" alt="Holder from the back"></div></section>
 
 <section><h2>Before: test print 1</h2>
