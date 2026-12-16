@@ -634,8 +634,7 @@ now (stuck flat in the back shell, the 16 lines soldered to it, the toy's `VSS` 
 (3V3, GND, SDA, SCL); keys play through it. Temporary wiring in the boom box, without screen, 32x8 matrix and LED
 strip; the firmware runs fine without them. Keys, SELECT, MCP23017 and both ADS1115s work, all 10 pots read. The
 plate's knobs (rows 3-4-3, each row from the left, the user turned them in that order): row 1 beat, keys, filter; row 2
-reverb, pluck, glide, release; row 3 tremolo, metronome tempo (`metro`), metronome volume (`click`). KY-040 not wired
-yet. The metronome volume pot (`click`) drifted at rest (119-127, then 29-42 ~100 changes a second, the same at both ends:
+reverb, pluck, glide, release; row 3 tremolo, metronome tempo (`metro`), metronome volume (`click`). KY-040 wired since 2026-12-16 (16/17/18), turns and presses read. The metronome volume pot (`click`) drifted at rest (119-127, then 29-42 ~100 changes a second, the same at both ends:
 GPIO1 floating); fixed 2026-12-14 by resoldering a joint on that knob, still for 10 s at 127 and at 51 after. After the
 MCP23017 went into the piano, nothing on I2C answered (MCP and both ADS1115s, also with the piano unplugged): a wire at
 the ESP side, fixed by the user (which one: not said); the keys play through the module in the piano. Fixed on the way: the pots' GND jumper was loose (all pots, ADS #1 and the knob dead; a pot read 3.1 V then 0),
@@ -1097,8 +1096,8 @@ Open items:
   and the longest gap to ~22 ms; `SCAN stalled` >20 ms was logged ~1600 times in one session. Whether the matrix
   (1 kHz timer, `gpio_set_level` x50 a column) or the screen redrawing on every click/step causes it: not measured.
   A key needs 3 equal scans, so ~60 ms with 20 ms gaps: a very short tap could be lost.
-- Which way the knob turns isn't checked: with five screens (Status, Play, Groove, Layers, Debug)
-  it now matters. Pressing it mutes a layer on the Layers screen (2026-11-08; it was undo, now BLUE BIRD).
+- The knob's direction: checked 2026-12-16 (in the boom box block): turned right = `KNOB CW`, left = `CCW`, the
+  press registers with the cap (paper spacer). Pressing it mutes a layer on the Layers screen (2026-11-08; it was undo, now BLUE BIRD).
 - SELECT starts the beat at the press, not on a playing loop's bar line: stop the beat
   under a loop recorded with it and start it again, and they drift apart (seen in the
   code, 2026-11-03, not reported by the user). The song plans use REPLAY for the
