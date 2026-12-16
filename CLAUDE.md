@@ -117,10 +117,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   `midi_out.h`'s callback. The line-pair finder that mapped the grid is in git (`233c8c3`).
 - `main/encoder.c` + `encoder_decode.c` (KY-040, from mukklet, without its press
   gestures): `main.c` turns knob events into the screen shown and logs `KNOB ...`.
-  `groove.c` (pure, 2026-11-03) is the Groove screen's timing (a third knob screen:
-  the beat's bar as steps with a running column, its first two drums, the player's
-  presses green within 30 ms of a step or orange, an early/late meter); main feeds it
-  the beat grid and key presses.
+  `groove.c` (pure, 2026-11-03) keeps the beat's step grid (the strip's and matrix's beat count). Its Groove screen (the
+  beat's bar, the player's presses early/late) was removed 2026-12-16 at the user's ask; its press-timing functions
+  stay in the file, unused. Knob screens since: Status, Play, Layers, Debug, Check.
   `mixer.c` (pure, 2026-11-04; 10 pots since 2026-11-09, 8 of them on two ADS1115s, see Next step): the 3 pots (ADC1, read every 10 ms, smoothed, hysteresis
   tested against +-20 counts; each read is the mean of 8; a pot left alone 0.5 s needs 2 levels to move again (`MIXER_WAKE`: the tempo flipped 130/131 by itself and when other pots turned, 2026-11-06); the LED bar only for a move of 3 levels
   or an end, `MIXER_TURN`: a key press tipped pot 3 a level and lit the bar white, 2026-11-05) scale note-on velocities: pot 1 the beat (level 0 drops the note on); pot 2 is the

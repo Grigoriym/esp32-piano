@@ -606,22 +606,6 @@ static void show(const matrix_t *m)
     for (size_t k = 0; k < FX_COUNT; k++) {
         if (fx.on[k]) s.fx |= (uint8_t)(1u << k);
     }
-    if (rhythm.on) {
-        const rhythm_style_t *st = rhythm_style(rhythm.style);
-        int64_t t = esp_timer_get_time();
-        groove_tick(&groove, t);
-        s.g_steps = st->steps;
-        s.g_steps_per_beat = st->steps_per_beat;
-        s.g_step = groove_step(&groove, t);
-        for (size_t i = 0; i < 2; i++) {
-            s.g_lane[i] = rhythm_lane_mask(st, i);
-            s.g_lane_name[i] = s.g_lane[i] ? rhythm_drum_name(st->lane[i].note) : NULL;
-        }
-        s.g_on_time = groove.on_time;
-        s.g_off = groove.off;
-        s.g_has_last = groove.has_last;
-        s.g_last_ms = groove.last_offset_us / 1000;
-    }
     for (size_t r = 0; r < 4; r++) {
         s.keys |= (uint32_t)m->sent[r] << (8 * r);
         s.held |= (uint32_t)(m->stable[r] & ~m->sent[r]) << (8 * r);
@@ -711,7 +695,6 @@ static void pass_mark(int64_t now, int64_t ahead)
 static void on_cell(size_t r, size_t c, bool down, void *ctx)
 {
     int64_t now = esp_timer_get_time();
-    if (r < 4 && down) groove_press(&groove, now); /* the Groove screen's marks */
     /* What the sequencers send from here (their note offs on a stop) goes after
      * what they already sent ahead, so it can't arrive before a note on. */
     int64_t at = now + MIDI_LINK_LEAD_US;

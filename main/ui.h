@@ -30,7 +30,7 @@
  *
  *   [E][H][O][A]  [R][T][S][W]      Echo Hold Octave Arp, Rise Tape Stutter Wide
  *
- * The fourth screen, Layers (2026-11-08): the loop's layers, one row each, in the LED strip's
+ * The third screen, Layers (2026-11-08): the loop's layers, one row each, in the LED strip's
  * colours, with its sound and whether it plays. The knob walks through the rows before it goes
  * on to the next screen; its press mutes the row's layer or brings it back (looper_mute).
  *
@@ -38,22 +38,14 @@
  *   ▌ 2  Saw lead, Am       muted       the row the knob is on: lit behind
  *   ▌ 3  Saw lead, Am  mute at bar      waits for the next bar line
  *
- * The sixth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 pots in the
+ * The fifth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 pots in the
  * plate's order (rows 3-4-3, read left to right) with their levels, the boom box's VOLUME, TONE and
  * switch, the last key or button pressed and the knob's last move, and whether each I2C chip answers.
  * Whatever just changed is yellow, so a pot that moves by itself shows.
  *
- * The fifth screen, Debug: each core's load as a bar, free memory, the WiFi
+ * The fourth screen, Debug: each core's load as a bar, free memory, the WiFi
  * signal, the scan loop's timing, the time since boot.
  *
- * The third screen: the Groove screen, the beat's bar as 16 (or 12) steps
- *
- *        ●   ○   ○   ○              the beats, the one playing lit
- *   kick ■ · · · ■ · · · ■ · · ·    the beat's first two drums
- *   clap · · · · ■ · · · · · · ·
- *   you  · · ● · · · ● · · · · ●    the presses of about the last bar:
- *              ▲                    green on time, orange early or late
- *   early ├─────┼──●──┤ late +18 ms the last press
  */
 
 typedef enum {
@@ -68,7 +60,6 @@ typedef enum {
 typedef enum {
     UI_SCREEN_STATUS,
     UI_SCREEN_PLAY,
-    UI_SCREEN_GROOVE,
     UI_SCREEN_LAYERS,
     UI_SCREEN_DEBUG,
     UI_SCREEN_CHECK,
@@ -127,16 +118,6 @@ typedef struct {
     uint32_t keys;     /* the keys playing: bit 0 = key 1 */
     uint32_t held;     /* pressed but held back as a possible ghost */
     uint8_t notes[32]; /* the note each playing key sends (chord name); 0: key 1 = F, chromatic */
-    /* Groove screen: the beat's bar and where the player's presses landed. */
-    int g_steps; /* 0: no beat */
-    int g_steps_per_beat;
-    int g_step;         /* playing now */
-    uint32_t g_lane[2]; /* bit per step: the beat's first two drums hit */
-    const char *g_lane_name[2];
-    uint32_t g_on_time; /* bit per step: a press on time */
-    uint32_t g_off;     /* bit per step: a press early or late */
-    bool g_has_last;
-    int g_last_ms; /* the last press: <0 early, >0 late */
     ui_debug_t dbg;
     ui_check_t check;
 } ui_state_t;
@@ -170,9 +151,6 @@ int ui_fx_x(int kind); /* the left edge of effect kind's box */
 /* The Layers screen's rows, for the tests. */
 #define UI_LAYER_ROW_Y 42
 #define UI_LAYER_ROW_H 36
-
-/* The Groove screen's "you" row, for the tests. */
-#define UI_G_YOU_Y 128
 
 void ui_render(canvas_t *c, const ui_state_t *s);
 
