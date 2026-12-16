@@ -278,8 +278,8 @@ function slider(id, pin, title, track) {
   [title, track, "Backwards? Swap GND and 3V3."].forEach((line, i) =>
     el("text", { x: 530, y: 82 + i * 18, fill: i ? "var(--muted)" : "var(--ink)", "font-size": 12, "font-weight": i ? 400 : 700 }, line));
 }
-slider("bbfront", "pin 8", "Front slider", "45.4 kΩ, log track.");
-slider("bbback", "pin 9", "Back slider", "47.4 kΩ, same lugs.");
+slider("bbfront", "pin 8", "Front slider = VOLUME", "Reads 0 at max, 100 at min.");
+slider("bbback", "pin 9", "Back slider = TONE", "Reads 100 at bass, 0 at treble.");
 
 // The TAPE/RADIO switch, lugs facing you, the bent metal strap below the middle
 // (photo docs/teardown/boombox/2026-12-16-tape-radio-switch-lugs.jpg). 12 lugs in two
@@ -297,7 +297,7 @@ svg = document.getElementById("bbswitch");
   lugTag(xs[0], ys[0], X - 70, ys[0] + 4, "pin 14", "bb");
   lugTag(xs[0], ys[1], X - 70, ys[1] + 4, "GND", "gnd");
   el("text", { x: X + W + 14, y: ys[0] + 4, fill: "var(--muted)", "font-size": 11 }, "the other ten lugs: empty");
-  ["Knob slid toward the top: pin 14 reads low.", "Toward the bottom: high (pull-up).", "Which end is TAPE: the log will tell."].forEach((line, i) =>
+  ["TAPE: pin 14 reads low.", "RADIO: high (pull-up).", "(the knob toward the top lugs = TAPE)"].forEach((line, i) =>
     el("text", { x: X + W + 14, y: 290 + i * 16 - 40, fill: "var(--muted)", "font-size": 12 }, line));
 }
 
