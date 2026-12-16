@@ -18,8 +18,8 @@
 #define PIN_DC      7
 #define PCLK_HZ     (40 * 1000 * 1000)
 // Landscape (2026-12-16, the screen holder): the panel's 240x320 RAM written as 320 wide, 240 tall.
-// 1: the picture turned 180 degrees from 0. Which one is upright in the holder: not seen yet.
-#define FLIP_180 0
+// 1: the picture turned 180 degrees from 0; 1 is upright in the holder (the user, 2026-12-16).
+#define FLIP_180 1
 
 #define STRIP_ROWS 20 // 9.6 KB DMA buffer
 #define STRIPS     (CANVAS_H / STRIP_ROWS)
