@@ -6,7 +6,6 @@
 #include "esp_lcd_panel_vendor.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
-#include <string.h>
 
 // The Waveshare 2inch LCD Module (ST7789VW, 240x320; Homebox: gap 0, inversion on, RGB passed its check).
 // ESP32-S3 pins (docs/wiring.html), through the GPIO matrix: the S3's SPI2 IO_MUX
@@ -18,11 +17,9 @@
 #define PIN_RST     15 // module "RST"
 #define PIN_DC      7
 #define PCLK_HZ     (40 * 1000 * 1000)
-#define PANEL_H     320
-#define Y_GAP       ((PANEL_H - CANVAS_H) / 2) // the 280-row screens, centred; the rows around stay black
-// 1: the picture turned 180 degrees (was right for the 1.69" with its header at the bottom;
-// not yet seen on the Waveshare).
-#define FLIP_180 1
+// Landscape (2026-12-16, the screen holder): the panel's 240x320 RAM written as 320 wide, 240 tall.
+// 1: the picture turned 180 degrees from 0. Which one is upright in the holder: not seen yet.
+#define FLIP_180 0
 
 #define STRIP_ROWS 20 // 9.6 KB DMA buffer
 #define STRIPS     (CANVAS_H / STRIP_ROWS)
@@ -80,17 +77,8 @@ esp_err_t display_init(void)
     if ((err = esp_lcd_panel_reset(s_panel)) != ESP_OK) return err;
     if ((err = esp_lcd_panel_init(s_panel)) != ESP_OK) return err;
     if ((err = esp_lcd_panel_invert_color(s_panel, true)) != ESP_OK) return err; // IPS panels need INVON
-    // Flipping both axes of the 320-row RAM keeps the 280 visible rows at
-    // the same gap, 20 either side.
-    if ((err = esp_lcd_panel_mirror(s_panel, FLIP_180, FLIP_180)) != ESP_OK) return err;
-    // The whole panel shows: clear its RAM once, the frames then cover only the middle rows.
-    memset(s_strip, 0, CANVAS_W * STRIP_ROWS * sizeof(uint16_t));
-    for (int y = 0; y < PANEL_H; y += STRIP_ROWS) {
-        if ((err = esp_lcd_panel_draw_bitmap(s_panel, 0, y, CANVAS_W, y + STRIP_ROWS, s_strip)) != ESP_OK)
-            return err;
-        xSemaphoreTake(s_sent, portMAX_DELAY);
-    }
-    if ((err = esp_lcd_panel_set_gap(s_panel, 0, Y_GAP)) != ESP_OK) return err;
+    if ((err = esp_lcd_panel_swap_xy(s_panel, true)) != ESP_OK) return err;
+    if ((err = esp_lcd_panel_mirror(s_panel, !FLIP_180, FLIP_180)) != ESP_OK) return err;
     return esp_lcd_panel_disp_on_off(s_panel, true);
 }
 

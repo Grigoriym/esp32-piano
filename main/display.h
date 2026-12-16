@@ -3,7 +3,7 @@
 #include "esp_err.h"
 #include "canvas.h"
 
-// 1.69" 240x280 ST7789V2 IPS TFT on SPI (HSPI pins), backlight always on.
+// The Waveshare 2" ST7789VW TFT on SPI, landscape 320x240, backlight always on.
 
 esp_err_t display_init(void);
 

@@ -5,7 +5,8 @@
 
 #include "canvas.h"
 
-/* The piano's screen: what the toy is set to right now. Pure: no ESP-IDF
+/* The piano's screen, 320x240 landscape (2026-12-16; the layouts below were portrait until then):
+ * what the toy is set to right now. Pure: no ESP-IDF
  * (host-tested in test/test_ui.c); screen.c feeds it and sends the frames.
  *
  *   Chicco Piano          ● PC      header: DEMO when it plays; the PC link
@@ -118,19 +119,22 @@ typedef struct {
     ui_debug_t dbg;
 } ui_state_t;
 
+/* The margin left and right. */
+#define UI_LEFT 14
+
 /* Where the volume bar sits, for the tests. */
 #define UI_VOL_X 100
-#define UI_VOL_W 72 /* ends 5 px before a right-aligned "100%" */
-#define UI_VOL_Y 117
+#define UI_VOL_W (CANVAS_W - UI_LEFT - 52 - UI_VOL_X) /* ends before a right-aligned "100%" */
+#define UI_VOL_Y 87
 #define UI_VOL_H 10
 
 /* The key strip, for the tests. */
 #define UI_KEYS    32
-#define UI_STRIP_Y 118
-#define UI_STRIP_H 40
+#define UI_STRIP_Y 96
+#define UI_STRIP_H 34
 
 /* The chicks' row, for the tests. */
-#define UI_FX_Y 252
+#define UI_FX_Y 213
 #define UI_FX_H 20
 #define UI_FX_W 20
 int ui_fx_x(int kind); /* the left edge of effect kind's box */
@@ -142,8 +146,11 @@ int ui_fx_x(int kind); /* the left edge of effect kind's box */
 #define UI_FX    RGB(90, 200, 255)
 
 /* The Layers screen's rows, for the tests. */
-#define UI_LAYER_ROW_Y 50
-#define UI_LAYER_ROW_H 38
+#define UI_LAYER_ROW_Y 42
+#define UI_LAYER_ROW_H 36
+
+/* The Groove screen's "you" row, for the tests. */
+#define UI_G_YOU_Y 128
 
 void ui_render(canvas_t *c, const ui_state_t *s);
 

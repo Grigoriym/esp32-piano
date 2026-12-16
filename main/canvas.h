@@ -1,6 +1,6 @@
 #pragma once
 
-// A band of rows of the 240x280 RGB565 screen. The TFT is drawn strip by
+// A band of rows of the 320x240 RGB565 screen (landscape since 2026-12-16). The TFT is drawn strip by
 // strip (a full frame is 134 KB, too much to keep), so everything that
 // draws takes screen coordinates and skips what falls outside the band.
 // No ESP-IDF dependencies (host-testable; the tests use one band as tall
@@ -9,8 +9,8 @@
 #include <stdint.h>
 #include "font.h"
 
-#define CANVAS_W 240
-#define CANVAS_H 280
+#define CANVAS_W 320
+#define CANVAS_H 240
 
 // RGB565 from 8-bit channels.
 #define RGB(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))

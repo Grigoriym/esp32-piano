@@ -10,8 +10,8 @@
 #define LINE   RGB(47, 53, 88)
 #define ACCENT RGB(245, 197, 24)
 
-#define LEFT  18 /* the panel's corners are rounded: keep ~18 px from the edges */
-#define RIGHT (CANVAS_W - 18)
+#define LEFT  UI_LEFT
+#define RIGHT (CANVAS_W - UI_LEFT)
 
 static void dot(canvas_t *c, int cx, int cy, uint16_t color)
 {
@@ -25,24 +25,24 @@ static void header(canvas_t *c, const ui_state_t *s)
          * click, red on beat 1 (the user, 2026-11-06). Takes DEMO's place. */
         char click[24];
         snprintf(click, sizeof(click), "Click %d bpm", s->metro_bpm);
-        dot(c, LEFT + 5, 22, s->metro_flash == 2 ? UI_RED : s->metro_flash ? ACCENT : LINE);
-        canvas_text(c, &FONT_TEXT, LEFT + 16, 12, click, INK);
+        dot(c, LEFT + 5, 20, s->metro_flash == 2 ? UI_RED : s->metro_flash ? ACCENT : LINE);
+        canvas_text(c, &FONT_TEXT, LEFT + 16, 10, click, INK);
     } else if (s->demo) {
-        canvas_text(c, &FONT_TEXT, LEFT, 12, "DEMO playing", ACCENT);
+        canvas_text(c, &FONT_TEXT, LEFT, 10, "DEMO playing", ACCENT);
     } else if (s->metro_bpm) {
         /* Off: the tempo it would click at, greyed, so the knob can be set first (the user, 2026-11-06). */
         char click[24];
         snprintf(click, sizeof(click), "Click %d bpm", s->metro_bpm);
-        dot(c, LEFT + 5, 22, LINE);
-        canvas_text(c, &FONT_TEXT, LEFT + 16, 12, click, MUTED);
+        dot(c, LEFT + 5, 20, LINE);
+        canvas_text(c, &FONT_TEXT, LEFT + 16, 10, click, MUTED);
     } else {
-        canvas_text(c, &FONT_TEXT, LEFT, 12, "Chicco Piano", MUTED);
+        canvas_text(c, &FONT_TEXT, LEFT, 10, "Chicco Piano", MUTED);
     }
     const char *link = s->pc ? "PC" : "no PC";
     int w = font_text_width(&FONT_TEXT, link);
-    canvas_text_right(c, &FONT_TEXT, RIGHT, 12, link, s->pc ? INK : MUTED);
-    dot(c, RIGHT - w - 10, 22, s->pc ? UI_GREEN : LINE);
-    canvas_fill(c, LEFT, 40, RIGHT - LEFT, 1, LINE);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 10, link, s->pc ? INK : MUTED);
+    dot(c, RIGHT - w - 10, 20, s->pc ? UI_GREEN : LINE);
+    canvas_fill(c, LEFT, 36, RIGHT - LEFT, 1, LINE);
 }
 
 int ui_percent(int midi)
@@ -54,10 +54,10 @@ static void volume(canvas_t *c, int v)
 {
     char num[8];
     snprintf(num, sizeof(num), "%d%%", ui_percent(v));
-    canvas_text(c, &FONT_TEXT, LEFT, 112, "Volume", MUTED);
+    canvas_text(c, &FONT_TEXT, LEFT, UI_VOL_Y - 5, "Volume", MUTED);
     canvas_fill(c, UI_VOL_X, UI_VOL_Y, UI_VOL_W, UI_VOL_H, LINE);
     canvas_fill(c, UI_VOL_X, UI_VOL_Y, UI_VOL_W * v / 127, UI_VOL_H, ACCENT);
-    canvas_text_right(c, &FONT_TEXT, RIGHT, 112, num, INK);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, UI_VOL_Y - 5, num, INK);
 }
 
 static void octave(canvas_t *c, int o)
@@ -65,19 +65,19 @@ static void octave(canvas_t *c, int o)
     const int box = 16;
     const int gap = 6;
     const int x0 = RIGHT - 5 * box - 4 * gap;
-    canvas_text(c, &FONT_TEXT, LEFT, 150, "Octave", MUTED);
+    canvas_text(c, &FONT_TEXT, LEFT, 114, "Octave", MUTED);
     for (int i = 0; i < 5; i++) {
         int x = x0 + i * (box + gap);
         if (i - 2 == o) {
-            canvas_fill(c, x, 153, box, box, ACCENT);
+            canvas_fill(c, x, 117, box, box, ACCENT);
         } else {
-            canvas_fill(c, x, 153, box, box, LINE);
-            canvas_fill(c, x + 2, 155, box - 4, box - 4, UI_BG);
+            canvas_fill(c, x, 117, box, box, LINE);
+            canvas_fill(c, x + 2, 119, box - 4, box - 4, UI_BG);
         }
     }
 }
 
-static void loop(canvas_t *c, ui_loop_t l, int layers)
+static void loop(canvas_t *c, ui_loop_t l, int layers, int y)
 {
     static const char *const TEXT[] = {"empty",     "stopped", "waiting for a note",
                                        "recording", "playing", "adding"};
@@ -89,11 +89,11 @@ static void loop(canvas_t *c, ui_loop_t l, int layers)
     } else {
         snprintf(text, sizeof(text), "%s", TEXT[l]);
     }
-    canvas_text(c, &FONT_TEXT, LEFT, 222, "Loop", MUTED);
+    canvas_text(c, &FONT_TEXT, LEFT, y, "Loop", MUTED);
     bool rec = l == UI_LOOP_RECORDING || l == UI_LOOP_ADDING;
     uint16_t color = rec ? UI_RED : l == UI_LOOP_PLAYING ? ACCENT : l == UI_LOOP_EMPTY ? MUTED : INK;
-    canvas_text_right(c, &FONT_TEXT, RIGHT, 222, text, color);
-    if (rec) dot(c, RIGHT - font_text_width(&FONT_TEXT, text) - 10, 232, UI_RED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, y, text, color);
+    if (rec) dot(c, RIGHT - font_text_width(&FONT_TEXT, text) - 10, y + 10, UI_RED);
 }
 
 static void beat_line(canvas_t *c, const ui_state_t *s, int y)
@@ -132,14 +132,14 @@ static void play_screen(canvas_t *c, const ui_state_t *s)
     }
     chord_name_notes(notes, n, name, sizeof(name));
     const font_t *font = font_text_width(&FONT_BIG, name) <= RIGHT - LEFT ? &FONT_BIG : &FONT_TITLE;
-    canvas_text_center(c, font, 56, name, INK);
+    canvas_text_center(c, font, 40, name, INK);
     key_strip(c, s);
-    if (s->held) canvas_text_center(c, &FONT_TEXT, 164, "held back", UI_RED);
+    if (s->held) canvas_text_center(c, &FONT_TEXT, 132, "held back", UI_RED);
 
-    canvas_text(c, &FONT_TEXT, LEFT, 184, "Sound", MUTED);
-    canvas_text_right(c, &FONT_TEXT, RIGHT, 184, s->sound ? s->sound : "?", INK);
-    beat_line(c, s, 203);
-    loop(c, s->loop, s->loop_layers);
+    canvas_text(c, &FONT_TEXT, LEFT, 152, "Sound", MUTED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 152, s->sound ? s->sound : "?", INK);
+    beat_line(c, s, 171);
+    loop(c, s->loop, s->loop_layers, 190);
 }
 
 #define G_LABEL_W 46 /* lane names left of the steps */
@@ -207,8 +207,8 @@ static void timing_meter(canvas_t *c, const ui_state_t *s, int y)
 static void groove_screen(canvas_t *c, const ui_state_t *s)
 {
     if (s->g_steps <= 0) {
-        canvas_text_center(c, &FONT_TEXT, 120, "No beat playing", MUTED);
-        canvas_text_center(c, &FONT_TEXT, 145, "SELECT starts it", MUTED);
+        canvas_text_center(c, &FONT_TEXT, 100, "No beat playing", MUTED);
+        canvas_text_center(c, &FONT_TEXT, 125, "SELECT starts it", MUTED);
         return;
     }
     int beats = s->g_steps / s->g_steps_per_beat;
@@ -218,17 +218,17 @@ static void groove_screen(canvas_t *c, const ui_state_t *s)
         int cx = LEFT + gap / 2 + b * gap;
         uint16_t color = b == now_beat ? (b == 0 ? UI_RED : ACCENT) : LINE;
         float r = b == now_beat ? 11.0f : 8.0f;
-        canvas_ellipse(c, (float)cx, 64.0f, r, r, color, 0, CANVAS_H);
+        canvas_ellipse(c, (float)cx, 56.0f, r, r, color, 0, CANVAS_H);
     }
     /* The step playing: a column behind the rows. */
     int x0 = LEFT + G_LABEL_W;
     int pitch = (RIGHT - x0) / s->g_steps;
-    canvas_fill(c, x0 + s->g_step * pitch - 1, 88, pitch, 96, RGB(36, 42, 74));
-    step_row(c, s, 96, s->g_lane_name[0] ? s->g_lane_name[0] : "", s->g_lane[0], ACCENT);
-    step_row(c, s, 126, s->g_lane_name[1] ? s->g_lane_name[1] : "", s->g_lane[1], RGB(120, 160, 255));
-    you_row(c, s, 160);
-    canvas_fill(c, x0 + s->g_step * pitch + pitch / 2 - 5, 186, 9, 4, INK); /* the pointer */
-    timing_meter(c, s, 208); /* its ms ends above the chicks' row */
+    canvas_fill(c, x0 + s->g_step * pitch - 1, 72, pitch, 76, RGB(36, 42, 74));
+    step_row(c, s, 78, s->g_lane_name[0] ? s->g_lane_name[0] : "", s->g_lane[0], ACCENT);
+    step_row(c, s, 103, s->g_lane_name[1] ? s->g_lane_name[1] : "", s->g_lane[1], RGB(120, 160, 255));
+    you_row(c, s, UI_G_YOU_Y);
+    canvas_fill(c, x0 + s->g_step * pitch + pitch / 2 - 5, 150, 9, 4, INK); /* the pointer */
+    timing_meter(c, s, 170); /* its ms ends above the chicks' row */
 }
 
 static void dbg_line(canvas_t *c, int y, const char *label, const char *value, uint16_t color)
@@ -242,7 +242,7 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
     const ui_debug_t *d = &s->dbg;
     char v[32];
     for (int core = 0; core < 2; core++) {
-        int y = 52 + core * 30;
+        int y = 44 + core * 24;
         int load = d->load[core] < 0 ? 0 : d->load[core] > 100 ? 100 : d->load[core];
         snprintf(v, sizeof(v), "Core %d", core);
         canvas_text(c, &FONT_TEXT, LEFT, y, v, MUTED);
@@ -252,22 +252,22 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
         canvas_text_right(c, &FONT_TEXT, RIGHT, y, v, INK);
     }
     snprintf(v, sizeof(v), "%d KB", d->heap_kb);
-    dbg_line(c, 118, "Free RAM", v, INK);
+    dbg_line(c, 94, "Free RAM", v, INK);
     snprintf(v, sizeof(v), "%d KB", d->heap_min_kb);
-    dbg_line(c, 140, "Lowest", v, INK);
+    dbg_line(c, 113, "Lowest", v, INK);
     if (d->rssi) {
         snprintf(v, sizeof(v), "%d dBm", d->rssi);
     } else {
         snprintf(v, sizeof(v), "off");
     }
-    dbg_line(c, 162, "WiFi", v, d->rssi ? INK : MUTED);
+    dbg_line(c, 132, "WiFi", v, d->rssi ? INK : MUTED);
     snprintf(v, sizeof(v), "%d ms", d->scan_gap_ms);
-    dbg_line(c, 184, "Scan gap", v, d->scan_gap_ms > 20 ? UI_RED : INK);
+    dbg_line(c, 151, "Scan gap", v, d->scan_gap_ms > 20 ? UI_RED : INK);
     snprintf(v, sizeof(v), "%d.%d / %d.%d ms", d->scan_work_us / 1000, d->scan_work_us / 100 % 10,
              d->scan_work_max_us / 1000, d->scan_work_max_us / 100 % 10);
-    dbg_line(c, 206, "Pass", v, INK); /* a scan pass's work: average / longest */
+    dbg_line(c, 170, "Pass", v, INK); /* a scan pass's work: average / longest */
     snprintf(v, sizeof(v), "%d:%02d:%02d", d->uptime_s / 3600, d->uptime_s / 60 % 60, d->uptime_s % 60);
-    dbg_line(c, 228, "Up", v, INK);
+    dbg_line(c, 189, "Up", v, INK);
 }
 
 /* A layer's state on the right: "rec", "mute at bar", "muted", "on"; returns its width. */
@@ -314,8 +314,8 @@ static void layer_row(canvas_t *c, const ui_state_t *s, int i, int y)
 static void layers_screen(canvas_t *c, const ui_state_t *s)
 {
     if (s->loop_layers <= 0) {
-        canvas_text_center(c, &FONT_TEXT, 120, "No loop", MUTED);
-        canvas_text_center(c, &FONT_TEXT, 145, "RECORD starts one", MUTED);
+        canvas_text_center(c, &FONT_TEXT, 100, "No loop", MUTED);
+        canvas_text_center(c, &FONT_TEXT, 125, "RECORD starts one", MUTED);
         return;
     }
     for (int i = 0; i < 4; i++) {
@@ -329,7 +329,7 @@ static void layers_screen(canvas_t *c, const ui_state_t *s)
         if (i == s->layer_cursor) canvas_fill(c, LEFT - 6, y, RIGHT - LEFT + 12, UI_LAYER_ROW_H - 4, LINE);
         layer_row(c, s, i, y);
     }
-    canvas_text_center(c, &FONT_TEXT, 210, "press: mute / unmute", MUTED);
+    canvas_text_center(c, &FONT_TEXT, 189, "press: mute / unmute", MUTED);
 }
 
 void ui_knob_turn(ui_screen_t *screen, int *cursor, int step, int layers)
@@ -395,12 +395,12 @@ void ui_render(canvas_t *c, const ui_state_t *s)
         return;
     }
 
-    canvas_text(c, &FONT_TEXT, LEFT, 52, "Sound", MUTED);
-    canvas_text(c, &FONT_TITLE, LEFT, 72, s->sound ? s->sound : "?", INK);
+    canvas_text(c, &FONT_TEXT, LEFT, 50, "Sound", MUTED);
+    canvas_text(c, &FONT_TITLE, UI_VOL_X, 47, s->sound ? s->sound : "?", INK);
 
     volume(c, s->volume);
     octave(c, s->octave);
 
-    beat_line(c, s, 188);
-    loop(c, s->loop, s->loop_layers);
+    beat_line(c, s, 146);
+    loop(c, s->loop, s->loop_layers, 178);
 }

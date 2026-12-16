@@ -97,8 +97,8 @@ static void test_every_state_draws_inside_the_screen(void)
 static void test_play_screen_lights_the_pressed_keys(void)
 {
     const int y = UI_STRIP_Y + UI_STRIP_H - 2;
-    const int x1 = 18 + 2;                /* key 1 */
-    const int x2 = 18 + 7 * 204 / 32 + 2; /* key 8, a white key too */
+    const int x1 = UI_LEFT + 2;                                     /* key 1 */
+    const int x2 = UI_LEFT + 7 * (CANVAS_W - 2 * UI_LEFT) / 32 + 2; /* key 8, a white key too */
     s.screen = UI_SCREEN_PLAY;
     ui_render(&c, &s);
     uint16_t idle = canvas_get(&c, x1, y);
@@ -165,10 +165,10 @@ static void test_groove_marks_a_press_by_its_timing(void)
     s.g_on_time = 1u << 2;
     s.g_off = 1u << 6;
     ui_render(&c, &s);
-    const int x0 = 18 + 46, pitch = (CANVAS_W - 18 - x0) / 16;
-    TEST_ASSERT_EQUAL_HEX16(UI_GREEN, canvas_get(&c, x0 + 2 * pitch + (pitch - 2) / 2, 160 + 7));
-    TEST_ASSERT_NOT_EQUAL(UI_GREEN, canvas_get(&c, x0 + 6 * pitch + (pitch - 2) / 2, 160 + 7));
-    TEST_ASSERT_NOT_EQUAL(UI_BG, canvas_get(&c, x0 + 6 * pitch + (pitch - 2) / 2, 160 + 7));
+    const int x0 = UI_LEFT + 46, pitch = (CANVAS_W - UI_LEFT - x0) / 16;
+    TEST_ASSERT_EQUAL_HEX16(UI_GREEN, canvas_get(&c, x0 + 2 * pitch + (pitch - 2) / 2, UI_G_YOU_Y + 7));
+    TEST_ASSERT_NOT_EQUAL(UI_GREEN, canvas_get(&c, x0 + 6 * pitch + (pitch - 2) / 2, UI_G_YOU_Y + 7));
+    TEST_ASSERT_NOT_EQUAL(UI_BG, canvas_get(&c, x0 + 6 * pitch + (pitch - 2) / 2, UI_G_YOU_Y + 7));
 }
 
 static void test_chicks_light_on_every_screen(void)
@@ -186,7 +186,7 @@ static void test_chicks_light_on_every_screen(void)
             TEST_ASSERT_EQUAL_HEX16(want, canvas_get(&c, ui_fx_x(k) + 2, UI_FX_Y + 2));
         }
     }
-    TEST_ASSERT_TRUE(ui_fx_x(0) >= 18 && ui_fx_x(7) + UI_FX_W <= CANVAS_W - 18);
+    TEST_ASSERT_TRUE(ui_fx_x(0) >= UI_LEFT && ui_fx_x(7) + UI_FX_W <= CANVAS_W - UI_LEFT);
 }
 
 static void test_debug_screen_draws_inside_the_screen(void)
