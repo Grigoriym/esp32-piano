@@ -587,15 +587,68 @@ static void test_a_late_record_drops_the_layers_next_pass(void)
     start_layer();
     note_p(3500000, 64, true, 19);
     note_p(3700000, 64, false, 19);
-    run(3050000, 5300000);
-    note_p(5100000, 66, true, 19); /* the next pass begun before a late RECORD */
-    note_p(5200000, 66, false, 19);
-    looper_record(&l, 5300000, midi_rec, &rec);
+    run(3050000, 5700000);
+    note_p(5600000, 66, true, 19); /* the next pass, past the layer's first note's place (0.5 s) */
+    note_p(5650000, 66, false, 19);
+    looper_record(&l, 5700000, midi_rec, &rec);
     TEST_ASSERT_EQUAL(2000000, l.length_us);
     size_t start = rec.n;
-    run(5300000, 9000000);
+    run(5700000, 9600000); /* 64 at 7.5 and 9.5 s (at 5.5 s it was played live) */
     TEST_ASSERT_EQUAL(0, count(start, 0x90 | (LOOP_CH + 1), 66));
     TEST_ASSERT_EQUAL(2, count(start, 0x90 | (LOOP_CH + 1), 64));
+}
+
+/* 2026-12-16, the user: "the last segment is eaten up, for both recordings": a phrase begun
+ * mid-pass ran past the loop's end; the layer's notes after the end were dropped. */
+static void test_a_layers_phrase_over_the_end_wraps_to_the_start(void)
+{
+    start_layer();
+    note_p(3500000, 64, true, 19); /* its first note, 0.5 s into the pass */
+    note_p(3700000, 64, false, 19);
+    run(3050000, 5300000);
+    note_p(5100000, 66, true, 19); /* 0.1 s past the end: before the first note's place */
+    note_p(5200000, 66, false, 19);
+    looper_record(&l, 5300000, midi_rec, &rec);
+    size_t start = rec.n;
+    run(5300000, 9200000);
+    TEST_ASSERT_EQUAL(2, count(start, 0x90 | (LOOP_CH + 1), 66)); /* at 7.1 and 9.1 s */
+}
+
+static void test_a_layers_note_held_over_the_end_rings_on(void)
+{
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    note_p(3700000, 64, false, 19);
+    note_p(4800000, 66, true, 19); /* 0.2 s before the end, held 0.5 s */
+    run(3050000, 5300000);
+    note_p(5300000, 66, false, 19);
+    looper_record(&l, 5350000, midi_rec, &rec);
+    run(5350000, 6790000);
+    size_t on = rec.n;
+    run(6790000, 7100000); /* its on at 6.8 s, the wrap at 7 s */
+    TEST_ASSERT_EQUAL(1, count(on, 0x90 | (LOOP_CH + 1), 66));
+    TEST_ASSERT_EQUAL(0, count(on, 0x80 | (LOOP_CH + 1), 66)); /* not cut at the wrap */
+    run(7100000, 7400000);
+    TEST_ASSERT_EQUAL(1, count(on, 0x80 | (LOOP_CH + 1), 66)); /* its own off, at 7.3 s */
+}
+
+static void test_the_first_layers_note_held_over_the_end_rings_on(void)
+{
+    looper_set_grid(&l, 0, BAR);
+    looper_record(&l, 0, midi_rec, &rec);
+    note(1000000, KEY_CH, 60, true); /* mid-bar: the loop starts on the bar line at 0 */
+    note(1500000, KEY_CH, 60, false);
+    note(3900000, KEY_CH, 62, true); /* 0.1 s before a 2-bar loop's end, held 1 s */
+    note(4900000, KEY_CH, 62, false);
+    looper_record(&l, 5000000, midi_rec, &rec); /* 4 s after the first note */
+    TEST_ASSERT_EQUAL(2 * BAR, l.length_us);
+    run(5000000, 7800000); /* the pass from 4 s */
+    size_t on = rec.n;
+    run(7800000, 8500000); /* its on at 7.9 s, the wrap at 8 s */
+    TEST_ASSERT_EQUAL(1, count(on, 0x90 | LOOP_CH, 62));
+    TEST_ASSERT_EQUAL(0, count(on, 0x80 | LOOP_CH, 62)); /* not cut at the wrap */
+    run(8500000, 9000000);                               /* its own off, at 8.9 s */
+    TEST_ASSERT_EQUAL(1, count(on, 0x80 | LOOP_CH, 62));
 }
 
 static void test_clear_forgets_the_loop(void)
@@ -666,6 +719,9 @@ int main(void)
     RUN_TEST(test_a_record_near_the_pass_end_counts_from_the_next_pass);
     RUN_TEST(test_a_pickup_held_over_the_pass_start_rings_on);
     RUN_TEST(test_a_late_record_drops_the_layers_next_pass);
+    RUN_TEST(test_a_layers_phrase_over_the_end_wraps_to_the_start);
+    RUN_TEST(test_a_layers_note_held_over_the_end_rings_on);
+    RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_keeps_the_reverb_turned_while_recording);
     RUN_TEST(test_pots_left_alone_add_nothing);
     RUN_TEST(test_the_first_layer_keeps_its_pot_moves_without_moving_its_start);

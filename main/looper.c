@@ -145,19 +145,41 @@ static uint32_t first_note_t(const looper_t *l)
     return 0;
 }
 
-/* Notes played past the loop's length: those before where the loop's first note
- * comes again finish a phrase that started mid-bar and go to the pass's start;
- * the rest are the next pass played before a late RECORD and are dropped. */
+/* Where a note event played at t (from the pass's start) goes in a loop of length len whose
+ * first note is at first: before len it stays. Past it, a note on that comes before where
+ * the first note comes again finishes a phrase begun mid-bar and goes to the pass's start;
+ * the rest are the next pass played before a late RECORD: dropped (-1). A note off goes
+ * with its note on: wrapped to the start too when the note was held over the end (it rings
+ * on; 2026-12-16 the last note of a phrase held over the end played 40 ms, cut there),
+ * dropped with it. open: bit per channel and note, a kept note on not ended yet. */
+static int64_t place(int64_t t, int64_t len, int64_t first, int64_t slack, const uint8_t *msg,
+                     uint8_t open[16][16])
+{
+    uint8_t ch = msg[0] & 0x0f;
+    bool on = (msg[0] & 0xf0) == 0x90 && msg[2];
+    if (t >= len) {
+        int64_t wrapped = t - len;
+        if (on ? wrapped + slack >= first || wrapped >= len : !get_bit(open[ch], msg[1])) return -1;
+        t = wrapped < len ? wrapped : len - 1;
+    }
+    set_bit(open[ch], msg[1], on);
+    return t;
+}
+
+/* The first layer's notes played past the loop's length: see place(). */
 static void wrap_tail(looper_t *l)
 {
     uint32_t first = first_note_t(l);
-    uint32_t sixteenth = (uint32_t)(l->grid_bar_us / 16);
+    uint8_t open[16][16] = {{0}};
     size_t out = 0;
     for (size_t i = 0; i < l->n; i++) {
         looper_event_t e = l->ev[i];
-        if (e.t_us >= l->length_us) {
-            e.t_us -= l->length_us;
-            if (e.t_us >= l->length_us || e.t_us + sixteenth >= first) continue;
+        if (!is_note(e.msg)) {
+            if (e.t_us >= l->length_us) continue; /* a pot move: past the end it is the next pass's */
+        } else {
+            int64_t t = place(e.t_us, l->length_us, first, l->grid_bar_us / 16, e.msg, open);
+            if (t < 0) continue;
+            e.t_us = (uint32_t)t;
         }
         l->ev[out++] = e;
     }
@@ -226,28 +248,24 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
     }
     int64_t total = passes * len;
     l->length_us = (uint32_t)total;
-    uint8_t dropped[16] = {0}; /* notes on past the end, so their offs go too */
+    int64_t first = total; /* the layer's first note in its passes (a pickup is before them) */
+    for (size_t i = 0; i < l->dub_events; i++) {
+        const uint8_t *m = l->dub[i].msg;
+        if ((m[0] & 0xf0) == 0x90 && m[2] && l->dub[i].t_us >= 0 && l->dub[i].t_us < first)
+            first = l->dub[i].t_us;
+    }
+    uint8_t open[16][16] = {{0}};
     for (size_t i = 0; i < l->dub_events && l->n < LOOPER_MAX_EVENTS; i++) {
         looper_event_t e = {.msg = {l->dub[i].msg[0], l->dub[i].msg[1], l->dub[i].msg[2]},
                             .layer = (uint8_t)l->n_layers};
-        bool on = (e.msg[0] & 0xf0) == 0x90 && e.msg[2];
         int64_t t = l->dub[i].t_us;
         if (t < 0) t += total; /* a pickup: before the loop's start comes round again */
         if (t < 0) t = 0;
         if (!is_note(e.msg)) { /* a pot move: past the end it is the next pass's */
             if (t >= total) continue;
-        } else if (t >= total) {
-            if (on) {
-                set_bit(dropped, e.msg[1], true);
-                continue;
-            }
-            if (get_bit(dropped, e.msg[1])) {
-                set_bit(dropped, e.msg[1], false);
-                continue;
-            }
-            t = total - 1;
-        } else if (on) {
-            set_bit(dropped, e.msg[1], false);
+        } else {
+            t = place(t, total, first, l->grid_bar_us / 16, e.msg, open);
+            if (t < 0) continue;
         }
         e.t_us = (uint32_t)t;
         l->ev[l->n++] = e;

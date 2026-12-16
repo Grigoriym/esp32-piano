@@ -16,8 +16,9 @@
  * is in time with it: it starts at the bar line of the first note (a note up to
  * a 16th early counts as on it) and its length is the time from the first note
  * to RECORD, rounded to whole bars. Notes past that length that come before the
- * first note's place finish a phrase begun mid-bar and wrap to the start; the
- * others (the next pass, played before a late RECORD) are dropped. Without the beat the loop is as long as played.
+ * first note's place finish a phrase begun mid-bar and wrap to the start, and a note
+ * held over the end rings on into the start; the others (the next pass, played before
+ * a late RECORD) are dropped. Without the beat the loop is as long as played.
  *
  * RECORD while the loop plays adds a layer on top, until RECORD again; up to
  * LOOPER_LAYERS. It is heard once closed. Its passes count from the loop's start
@@ -25,15 +26,16 @@
  * rounded to whole passes), the loop grows to that many passes and the older
  * layers repeat in it: a part played once, then a pass of silence, is a layer that
  * plays every other pass (the user, 2026-11-06). Notes before that start (a
- * pickup) go to the new loop's end; notes past its end (a late RECORD) are dropped. Each layer's keys play on
+ * pickup) go to the new loop's end; notes past its end wrap or are dropped as for the first
+ * layer, by the layer's own first note (2026-12-16: a layer's last notes were dropped). Each layer's keys play on
  * their own channel (LOOP_CH + layer) with the instrument they were recorded
  * with, drums stay on DRUM_CH; Echo's repeats (FX_ECHO_CH, from take.c) on LOOP_ECHO_CH(layer). looper_undo (the knob's press) drops the layer
  * being added, or else the last one; the last one left: the whole loop.
  *
  * REPLAY stops the loop or starts it again from the top (at the next bar line
  * while the beat runs); while recording it closes the loop like RECORD, while
- * adding a layer it keeps the layer and stops. A note still held at the end of
- * the loop stops there.
+ * adding a layer it keeps the layer and stops. A note held at the end of the
+ * loop with no off of its own stops there.
  *
  * looper_mute (the knob's press on the Layers screen, 2026-11-08) silences a layer or brings it
  * back, at the next bar line while the beat or the metronome runs, else at once: the layer stays in
