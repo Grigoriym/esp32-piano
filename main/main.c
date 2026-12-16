@@ -27,7 +27,7 @@
  *   MIDI  <what>   what was sent (or "(not connected)")
  *   KNOB  CW / CCW / PRESS
  *   POT   beat|click|keys|filter|reverb|metro|pluck|glide|release|tremolo <level>   a pot turned (0-127)
- *   BBOX  front|back <percent> / switch low|high   the boom box's own sliders and switch (no job yet)
+ *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (no job yet)
  * Changes are reported after DEBOUNCE equal scans in a row.
  *
  * The line-pair finder that mapped the grid is in git history (233c8c3).
@@ -359,14 +359,16 @@ static void pots_init(void)
 static bool fx_due[MIXER_POTS];
 
 /* The boom box's own controls (docs/wiring.html), only logged until they get jobs:
- * the front and back sliders' levers on GPIO 8 and 9 (ADC1 channels 7 and 8), the
- * TAPE/RADIO switch's lug 1 on GPIO 14 (pull-up; low with the knob toward the 1/7 end). */
+ * VOLUME (the front slider) on GPIO 8 and TONE (the back one) on 9 (ADC1 channels 7 and 8),
+ * the TAPE/RADIO switch's lug 1 on GPIO 14 (pull-up; low = TAPE). VOLUME reads 100 at max,
+ * TONE 100 at bass. */
 #define BBOX_SWITCH GPIO_NUM_14
 #define BBOX_STEP   82 /* 2% of the 12-bit range before a slider is logged again */
 static const struct {
     const char *name;
     adc_channel_t ch;
-} BBOX_SLIDER[2] = {{"front", ADC_CHANNEL_7}, {"back", ADC_CHANNEL_8}};
+    bool flip; /* wired backwards: VOLUME's max end is on GND */
+} BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true}, {"tone", ADC_CHANNEL_8, false}};
 
 static void bbox_init(void)
 {
@@ -392,6 +394,7 @@ static void bbox_read(void)
         }
         if (!n) continue;
         int raw = sum / n;
+        if (BBOX_SLIDER[i].flip) raw = 4095 - raw;
         int d = raw - last[i];
         if (d >= BBOX_STEP || d <= -BBOX_STEP || ((raw == 0 || raw >= 4095) && raw != last[i])) {
             last[i] = raw;
@@ -407,7 +410,7 @@ static void bbox_read(void)
     seen = level;
     if (same >= 2 && level != shown) {
         shown = level;
-        printf("BBOX  switch %s\n", level ? "high" : "low");
+        printf("BBOX  switch %s\n", level ? "radio" : "tape");
     }
 }
 
