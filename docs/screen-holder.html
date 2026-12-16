@@ -20,7 +20,20 @@ img{max-width:100%;height:auto;display:block;border-radius:6px}
 <main>
 <h1>Screen holder (Waveshare 2", landscape)</h1>
 
-<section class="now"><h2>Now</h2>
+<section class="now"><h2>Now: print 2, the stand and the tilting frame (drawn 2026-12-16, not printed)</h2>
+<p><code>enclosure/screen/holder.scad</code>, STLs in <code>enclosure/stl/screen/holder_*.stl</code>. Three parts:</p>
+<ul style="margin-top:8px">
+<li><b>bar</b>: test print 1 again, 6 thick instead of 4, with 2 insert holes in its top (bar down on the bed, posts up).</li>
+<li><b>cradle</b>: a base on the bar with two short towers; 2 M3 x 8 countersunk screws into the bar's inserts.</li>
+<li><b>frame</b>: a plate behind the screen, 4 M2 x 6 into the brass standoffs (2.2 of the 2.52 thread), a knuckle under each end
+with an M3 insert. An M3 x 8 through each tower into it is the pivot: loosen, tilt, tighten.</li>
+</ul>
+<p style="margin-top:8px">The pivots sit under the screen's ends, so the cable can bend back past the plate's right end. The screen turns all
+the way round without touching the base. 4 M3 inserts in all.</p>
+<div class="row" style="margin-top:12px"><img src="teardown/screen/2026-12-16-holder-render.png" alt="Holder from the front, leaning back 15 degrees">
+<img src="teardown/screen/2026-12-16-holder-render-back.png" alt="Holder from the back"></div></section>
+
+<section><h2>Before: test print 1</h2>
 <p><b>Test print 1, the bar on two posts</b> (<code>enclosure/stl/screen/plate_test.stl</code>, bar down on the bed,
 posts up): in the red plate's place, screwed from below with its two screws. Posts 5.90 thick, 69 apart, 20.75 long
 (P2, P3, P8); bar 89 x 16 x 4. <b>Fitted 2026-12-15:</b> both screws bite and hold in the 2.4 holes, the bar sits level ("seems fine", the user). The screen stand goes on top of this bar after.</p>

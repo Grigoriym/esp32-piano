@@ -628,7 +628,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 bar sits level (the user). The screen's brass standoffs are M2 (S10 53 x S11 30 apart, 3.06 across flats); the
 frame is a plate behind the board, M2 machine screws through it into the standoffs' tips, the screen untouched (an M2
 socket-head set, 4-16 mm + nuts, arrived 2026-12-16; the user had only M2 self-tappers, which would
-ruin the brass thread). S14 (2026-12-16): an M2 turns 2.52 into a standoff's tip (a 4 mm screw stops 1.48 short). Next: the stand and tilting frame on top (`docs/screen-holder.html`,
+ruin the brass thread). S14 (2026-12-16): an M2 turns 2.52 into a standoff's tip (a 4 mm screw stops 1.48 short). Print 2 drawn 2026-12-16, not printed: `enclosure/screen/holder.scad` (bar 6 thick with 2 inserts, a cradle with two towers, a frame on the standoffs with a knuckle and M3 insert under each end, pivots below the screen so the cable bends back freely) (`docs/screen-holder.html`,
 everything measured is there: S1-S9 the screen, P1-P8 the red plate and its screws).** The MCP23017 is inside the piano
 now (stuck flat in the back shell, the 16 lines soldered to it, the toy's `VSS` wire on its `GND`), 4 wires out
 (3V3, GND, SDA, SCL); keys play through it. Temporary wiring in the boom box, without screen, 32x8 matrix and LED
