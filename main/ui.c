@@ -191,16 +191,14 @@ static void text_at(canvas_t *c, const font_t *font, int x, int y, const char *t
     canvas_text(c, font, x - font_text_width(font, text) / 2, y, text, color);
 }
 
-/* The Check screen. */
-static void check_screen(canvas_t *c, const ui_state_t *s)
+/* The Check screen's knobs as they sit on the boom box plate (2026-12-17, the user's ask): rows of
+ * 3, 4, 3, the rows of 3 centred between the 4's; each knob's name with its level under it. */
+static void check_knobs(canvas_t *c, const ui_check_t *k)
 {
     /* The knobs' names as on the cheat sheet (2026-12-17: "click" and "metro" told the user nothing). */
     static const char *const NAME[UI_CHECK_POTS] = {"Beat",  "Keys",    "Filter",  "Reverb", "Pluck",
                                                     "Glide", "Release", "Tremolo", "Drive",  "Metro tempo"};
-    const ui_check_t *k = &s->check;
-    char v[24];
-    /* As the knobs sit on the boom box plate (2026-12-17, the user's ask): rows of 3, 4, 3, the
-     * rows of 3 centred between the 4's; each knob's name with its level under it. */
+    char v[12];
     static const int ROW_START[3] = {0, 3, 7};
     static const int ROW_N[3] = {3, 4, 3};
     const int pitch = (RIGHT - LEFT) / 4;
@@ -223,6 +221,14 @@ static void check_screen(canvas_t *c, const ui_state_t *s)
             text_at(c, &FONT_TEXT, cx, y + 17, v, hot ? ACCENT : INK);
         }
     }
+}
+
+/* The Check screen. */
+static void check_screen(canvas_t *c, const ui_state_t *s)
+{
+    const ui_check_t *k = &s->check;
+    char v[24];
+    check_knobs(c, k);
     int y = 150;
     snprintf(v, sizeof(v), k->box_volume < 0 ? "VOLUME ?" : "VOLUME %d", k->box_volume);
     canvas_text(c, &FONT_TEXT, LEFT, y, v, k->box_hot & 1 ? ACCENT : INK);
