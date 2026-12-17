@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-import numpy as np
+from array import array
 
 RATE = 48000
 POINTS = 292          # main/midi_link.h MIDI_LINK_SCOPE_N
@@ -23,14 +23,18 @@ FLOOR = 1500          # autoscale never zooms in past this peak: silence stays f
 
 
 def frame(samples, peak):
-    """One slice: from the first rising zero crossing, WINDOW samples, as POINTS chars."""
-    look = samples[: len(samples) - WINDOW]
-    up = np.nonzero((look[:-1] < 0) & (look[1:] >= 0))[0]
-    start = int(up[0]) + 1 if len(up) else 0
-    w = samples[start:start + WINDOW].astype(np.float32)
-    idx = np.linspace(0, WINDOW - 1, POINTS).astype(int)
-    v = np.clip(np.round(32 + w[idx] / peak * 31), 0, 63).astype(np.uint8)
-    return "SCOPE " + (v + ord("0")).tobytes().decode("ascii")
+    """One slice: from the first rising zero crossing, WINDOW samples, as POINTS chars.
+    Plain Python: the service's python3 (/usr/bin) has no numpy."""
+    start = 0
+    for i in range(len(samples) - WINDOW - 1):
+        if samples[i] < 0 <= samples[i + 1]:
+            start = i + 1
+            break
+    out = []
+    for k in range(POINTS):
+        x = samples[start + k * (WINDOW - 1) // (POINTS - 1)]
+        out.append(chr(ord("0") + min(63, max(0, round(32 + x / peak * 31)))))
+    return "SCOPE " + "".join(out)
 
 
 def main():
@@ -39,20 +43,22 @@ def main():
         rec = subprocess.Popen(["pw-record", "--target", "chicco_tone", "-P", "{ stream.capture.sink=true }",
                                 "--rate", str(RATE), "--channels", "1", "--format", "s16", "-"],
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        buf = np.zeros(0, dtype=np.int16)
+        buf = array("h")
         peak = float(FLOOR)
         next_t = time.monotonic()
         while True:
             chunk = rec.stdout.read(RATE * 2 // FPS)  # ~50 ms
             if not chunk:
                 break
-            buf = np.concatenate([buf, np.frombuffer(chunk[: len(chunk) // 2 * 2], dtype=np.int16)])[-RATE // 10:]
+            more = array("h")
+            more.frombytes(chunk[: len(chunk) // 2 * 2])
+            buf = (buf + more)[-RATE // 10:]
             now = time.monotonic()
             if now < next_t or len(buf) < 2 * WINDOW:
                 continue
             next_t = now + 1 / FPS
             # Autoscale: up at once to a louder peak, down slowly; never below FLOOR.
-            p = float(np.abs(buf).max())
+            p = float(max(max(buf), -min(buf)))
             peak = max(FLOOR, p if p > peak else peak * 0.9 + p * 0.1)
             sock.sendto(frame(buf, peak).encode(), ("127.0.0.1", SCOPE_PORT))
         rec.wait()
