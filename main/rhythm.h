@@ -40,6 +40,9 @@ typedef struct {
 
 const rhythm_style_t *rhythm_style(size_t style);
 
+/* The beat in plain words for the screen: "Techno", "Breakbeat". */
+const char *rhythm_title(size_t style);
+
 /* "kick", "clap": a short name for a lane's drum note; "drum" if unknown. */
 const char *rhythm_drum_name(uint8_t note);
 

@@ -32,22 +32,22 @@ static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
         {CLAP,      "........X......."}, /* with the snare: the one heavy hit */
         {HAT,       "x.x.x.x.x.x.x.x."}},
         110, 127},
-    {"NEW AGE", 80, 4, 16, {
-        {KICK,      "x.........x....."},
-        {SIDESTICK, "....x.......x..."},
-        {RIDE,      "x...x...x...x.x."}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
+    {"BREAKS", 124, 4, 16, { /* breakbeat, EDM mode too (NEW AGE button since 2026-12-17, was MARCH) */
+        {KICK,      "X.....X...X....."},
+        {CLAP,      "....X.......X..."},
+        {HAT,       "x.xxx.x.x.xxx.x."},
+        {OPEN_HAT,  "..............x."}},
+        110, 127},
     {"EDM", 124, 4, 16, { /* four on the floor (DISCO button) */
         {KICK,      "X...X...X...X..."},
         {CLAP,      "....X.......X..."},
         {HAT,       ".x.x.x.x.x.x.x.x"},
         {OPEN_HAT,  "..x...x...x...x."}},
         110, 127}, /* loud: in EDM the beat leads */
-    {"BREAKS", 124, 4, 16, { /* breakbeat, EDM mode too (MARCH button) */
-        {KICK,      "X.....X...X....."},
-        {CLAP,      "....X.......X..."},
-        {HAT,       "x.xxx.x.x.xxx.x."},
-        {OPEN_HAT,  "..............x."}},
-        110, 127},
+    {"NEW AGE", 80, 4, 16, { /* MARCH button since 2026-12-17 (was NEW AGE), until a new beat goes there */
+        {KICK,      "x.........x....."},
+        {SIDESTICK, "....x.......x..."},
+        {RIDE,      "x...x...x...x.x."}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
     {"BALKAN", 126, 4, 8, { /* 2/4, cocek: the kick in 3+3+2 (WALTZ button) */
         {KICK,      "X..x..x."},
         {SNARE,     "....X..."},
@@ -67,6 +67,15 @@ static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
 const rhythm_style_t *rhythm_style(size_t style)
 {
     return &STYLES[style];
+}
+
+const char *rhythm_title(size_t style)
+{
+    /* The screen's words for the beats, STYLES order (2026-12-17: "BREAKS" told the user nothing). */
+    static const char *const TITLES[RHYTHM_STYLES] = {
+        "Techno", "Dubstep", "Breakbeat", "Disco", "Soft ride", "Balkan", "Samba", "Blues shuffle",
+    };
+    return style < RHYTHM_STYLES ? TITLES[style] : "?";
 }
 
 const char *rhythm_drum_name(uint8_t note)

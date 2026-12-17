@@ -625,10 +625,11 @@ static void show(const matrix_t *m)
     memset(&s, 0, sizeof(s));
     s.pc = midi_link_connected();
     s.demo = demo.on;
+    s.button = keymap_button_name(keymap.style);
     s.sound = keymap_program_name(keymap.program);
     s.volume = keymap.volume;
     s.octave = keymap.octave;
-    s.beat = beat ? beat->name : NULL;
+    s.beat = beat ? rhythm_title(rhythm.style) : NULL;
     s.beat_bpm = beat ? beat->bpm : 0;
     s.metro_on = metro.on;
     s.metro_bpm = beat ? beat->bpm : metro.bpm > 0 ? metro.bpm : 120;

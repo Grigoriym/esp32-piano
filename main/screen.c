@@ -23,12 +23,13 @@ static void draw(canvas_t *c, void *ctx)
  * changes (2026-11-06: the metronome's header waited for a key press). */
 static bool same(const ui_state_t *a, const ui_state_t *b)
 {
-    return a->pc == b->pc && a->demo == b->demo && a->sound == b->sound && a->volume == b->volume
-           && a->octave == b->octave && a->beat == b->beat && a->beat_bpm == b->beat_bpm && a->loop == b->loop
-           && a->loop_layers == b->loop_layers && a->screen == b->screen && a->keys == b->keys
-           && a->held == b->held && memcmp(a->notes, b->notes, sizeof(a->notes)) == 0
-           && a->metro_on == b->metro_on && a->metro_bpm == b->metro_bpm && a->metro_flash == b->metro_flash
-           && a->fx == b->fx && a->layer_cursor == b->layer_cursor && a->layer_muted == b->layer_muted
+    return a->pc == b->pc && a->demo == b->demo && a->button == b->button && a->sound == b->sound
+           && a->volume == b->volume && a->octave == b->octave && a->beat == b->beat
+           && a->beat_bpm == b->beat_bpm && a->loop == b->loop && a->loop_layers == b->loop_layers
+           && a->screen == b->screen && a->keys == b->keys && a->held == b->held
+           && memcmp(a->notes, b->notes, sizeof(a->notes)) == 0 && a->metro_on == b->metro_on
+           && a->metro_bpm == b->metro_bpm && a->metro_flash == b->metro_flash && a->fx == b->fx
+           && a->layer_cursor == b->layer_cursor && a->layer_muted == b->layer_muted
            && a->layer_pending == b->layer_pending && a->layer_sound[0] == b->layer_sound[0]
            && a->layer_sound[1] == b->layer_sound[1] && a->layer_sound[2] == b->layer_sound[2]
            && a->layer_sound[3] == b->layer_sound[3] && memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0

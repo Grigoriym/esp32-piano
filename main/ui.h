@@ -11,11 +11,11 @@
  *
  *   Chicco Piano          ● PC      header: DEMO when it plays; the PC link
  *   ───────────────────────────
- *   Sound                           the keys' instrument
- *   Trumpet
+ *   Button  SLOW ROCK               the last style button pressed (2026-12-17)
+ *   Sound                  Synth    the keys' instrument
  *   Volume   ██████░░░░    100
  *   Octave       □ □ ■ □ □
- *   Beat           BLUES 88 bpm      or "off"
+ *   Beat     Blues shuffle 88 bpm   or "off"
  *   Loop               recording
  *
  * The knob turns to the Play screen: the header, then
@@ -34,9 +34,9 @@
  * colours, with its sound and whether it plays. The knob walks through the rows before it goes
  * on to the next screen; its press mutes the row's layer or brings it back (looper_mute).
  *
- *   ▌ 1  Growl bass, Am        on
- *   ▌ 2  Saw lead, Am       muted       the row the knob is on: lit behind
- *   ▌ 3  Saw lead, Am  mute at bar      waits for the next bar line
+ *   ▌ 1  Dubstep bass          on
+ *   ▌ 2  Synth              muted       the row the knob is on: lit behind
+ *   ▌ 3  Synth         mute at bar      waits for the next bar line
  *
  * The fifth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 pots in the
  * plate's order (rows 3-4-3, read left to right) with their levels, the boom box's VOLUME, TONE and
@@ -101,12 +101,13 @@ typedef struct {
 
 /* Every field here is compared in screen.c's same(): add a new one there too. */
 typedef struct {
-    bool pc;           /* the PC bridge answers */
-    bool demo;         /* DEMO plays */
-    const char *sound; /* the keys' instrument */
-    int volume;        /* 0..127 (MIDI), shown as % */
-    int octave;        /* -2..2 */
-    const char *beat;  /* the drum beat playing, NULL: off */
+    bool pc;            /* the PC bridge answers */
+    bool demo;          /* DEMO plays */
+    const char *button; /* the last style button pressed, "SLOW ROCK" */
+    const char *sound;  /* the keys' instrument */
+    int volume;         /* 0..127 (MIDI), shown as % */
+    int octave;         /* -2..2 */
+    const char *beat;   /* the drum beat playing in plain words, "Breakbeat"; NULL: off */
     int beat_bpm;
     bool metro_on;   /* clicking */
     int metro_bpm;   /* its tempo, on or off (the beat's while it plays, else pot 6's); 0: none */
@@ -138,7 +139,8 @@ typedef struct {
 /* Where the volume bar sits, for the tests. */
 #define UI_VOL_X 100
 #define UI_VOL_W (CANVAS_W - UI_LEFT - 52 - UI_VOL_X) /* ends before a right-aligned "100%" */
-#define UI_VOL_Y 87
+#define UI_VOL_Y 108
+#define UI_OCT_Y 129 /* the octave boxes' top */
 #define UI_VOL_H 10
 
 /* The key strip, for the tests. */

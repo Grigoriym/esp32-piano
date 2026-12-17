@@ -65,14 +65,14 @@ static void octave(canvas_t *c, int o)
     const int box = 16;
     const int gap = 6;
     const int x0 = RIGHT - 5 * box - 4 * gap;
-    canvas_text(c, &FONT_TEXT, LEFT, 114, "Octave", MUTED);
+    canvas_text(c, &FONT_TEXT, LEFT, UI_OCT_Y - 3, "Octave", MUTED);
     for (int i = 0; i < 5; i++) {
         int x = x0 + i * (box + gap);
         if (i - 2 == o) {
-            canvas_fill(c, x, 117, box, box, ACCENT);
+            canvas_fill(c, x, UI_OCT_Y, box, box, ACCENT);
         } else {
-            canvas_fill(c, x, 117, box, box, LINE);
-            canvas_fill(c, x + 2, 119, box - 4, box - 4, UI_BG);
+            canvas_fill(c, x, UI_OCT_Y, box, box, LINE);
+            canvas_fill(c, x + 2, UI_OCT_Y + 2, box - 4, box - 4, UI_BG);
         }
     }
 }
@@ -377,12 +377,14 @@ void ui_render(canvas_t *c, const ui_state_t *s)
         return;
     }
 
-    canvas_text(c, &FONT_TEXT, LEFT, 50, "Sound", MUTED);
-    canvas_text(c, &FONT_TITLE, UI_VOL_X, 47, s->sound ? s->sound : "?", INK);
+    canvas_text(c, &FONT_TEXT, LEFT, 47, "Button", MUTED);
+    canvas_text(c, &FONT_TITLE, UI_VOL_X, 44, s->button ? s->button : "?", INK);
+    canvas_text(c, &FONT_TEXT, LEFT, 76, "Sound", MUTED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 76, s->sound ? s->sound : "?", INK);
 
     volume(c, s->volume);
     octave(c, s->octave);
 
-    beat_line(c, s, 146);
+    beat_line(c, s, 152);
     loop(c, s->loop, s->loop_layers, 178);
 }

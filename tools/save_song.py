@@ -182,7 +182,7 @@ def main():
     bars = max(1, round(pass_ms / (16 * six)))
     steps = bars * 16
     start = marks[0]
-    edm = st["button"] in ("SLOW ROCK", "ROCK", "DISCO", "MARCH")
+    edm = st["button"] in ("SLOW ROCK", "ROCK", "DISCO", "NEW AGE")  # NEW AGE: MARCH's breakbeat since 2026-12-17
     out_layers = []
     for i, lay in enumerate(layers):
         mine = [(t, n, v, ln) for t, ch, n, v, ln in notes if ch == LOOP_CH + i]

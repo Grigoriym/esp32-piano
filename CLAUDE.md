@@ -646,6 +646,14 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**2026-12-17 (late):** MARCH's breakbeat + saw lead moved to **NEW AGE** (`EDM_STYLE_2` 2; the cat + soft ride beat sit
+on MARCH until a new beat goes there; riffs #2 on NEW AGE). DISCO gets a new techno-family beat too (the user: SLOW ROCK
+and DISCO were nearly the same; keep SLOW ROCK). Audition waiting for the user's pick:
+`build-host/audition/techno/` (A hard groove 140, B minimal 125, C Detroit cowbell 128, D dub techno 118, E broken toms
+132, F industrial 150; patterns in the scratch script, only EDM-kit sounds: 36 39 42 46 38 45 48 49 51 54 56 75). Song #1
+is on DISCO: move it to SLOW ROCK when DISCO changes. The Status screen shows `Button` (last style button) and plain
+words (`Synth`, `Dubstep bass`, `Cat`; beats `rhythm_title`: Techno, Breakbeat, ...), the user's ask: "Saw lead, Am"
+and "BREAKS" told them nothing.
 **State 2026-12-17 (next session starts here):** the Hercules DJ desk works (layout below, the user tried beat, RECORD,
 layer 1's fader, a mute pad, the jog), the boom box's VOLUME is the master (metronome included) and TONE a DJ filter on
 the PC, both sliders straightened, a Spectrum knob screen, a take holds 2048 events (the real "eaten up" layer cause),

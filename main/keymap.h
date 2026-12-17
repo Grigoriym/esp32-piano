@@ -20,7 +20,7 @@
  * changes only the keys' sound while a beat plays (the user, 2026-11-06: switching the
  * beat too moved it off a playing loop); SELECT off and on starts the new one.
  *
- * EDM mode (DISCO, MARCH, SLOW ROCK or ROCK, until another style button or RESET): the keys play only
+ * EDM mode (DISCO, NEW AGE, SLOW ROCK or ROCK, until another style button or RESET): the keys play only
  * the notes of A natural minor, 7 keys an octave, so no key sounds wrong, and
  * the drum channel plays EDM_KIT (every other style: kit 0). */
 #define KEY_CH        0
@@ -38,7 +38,7 @@
 #define MAX_OCTAVE          2
 #define DEFAULT_STYLE       7  /* BLUES: SELECT's beat before a style button is pressed (not an EDM one) */
 #define EDM_STYLE           3  /* DISCO: EDM mode, the keys play A natural minor */
-#define EDM_STYLE_2         4  /* MARCH: EDM mode too, with a breakbeat */
+#define EDM_STYLE_2         2  /* NEW AGE (MARCH until 2026-12-17): EDM mode too, with a breakbeat */
 #define EDM_STYLE_3         0  /* SLOW ROCK: EDM mode too, with a techno beat */
 #define EDM_STYLE_4         1  /* ROCK: EDM mode too, dubstep: the growl bass, a half-time beat */
 #define EDM_KIT             30 /* drum program in EDM mode: tools/gen_edm_kit_sf2.py on the PC */
@@ -74,10 +74,13 @@ void keymap_init(keymap_t *k);
 /* "key 14", "DEMO", "chick 8"; "?" for an unused crossing. */
 void keymap_name(size_t r, size_t c, char *buf, size_t len);
 
-/* "Piano", "Trumpet": the instrument a program number stands for; "?" if none. */
+/* A style button's name, "SLOW ROCK": the screen shows the last one pressed (k->style). */
+const char *keymap_button_name(size_t style);
+
+/* "Piano", "Synth": the instrument a program number stands for; "?" if none. */
 const char *keymap_program_name(uint8_t program);
 
-/* DISCO and MARCH: the keys in A minor, softer, the EDM drum kit. */
+/* DISCO, NEW AGE, SLOW ROCK, ROCK: the keys in A minor, softer, the EDM drum kit. */
 bool keymap_is_edm(size_t style);
 
 /* The drum kit a style's beat plays: EDM_KIT in EDM mode, else 0. */

@@ -140,7 +140,7 @@ label.slow { display: flex; gap: 6px; align-items: center; font-size: .9rem; col
     <h3>On the toy</h3>
     <ol>
       <li>Start <b>Chicco Piano</b> from the app menu.</li>
-      <li>Press the song's button, <b>DISCO</b>, <b>MARCH</b>, <b>SLOW ROCK</b> or <b>ROCK</b> (EDM mode: every key is in A minor, so nothing sounds wrong), then <b>SELECT</b> for its beat: four on the floor, a breakbeat, techno or dubstep (ROCK's keys are the growl bass).</li>
+      <li>Press the song's button, <b>DISCO</b>, <b>NEW AGE</b>, <b>SLOW ROCK</b> or <b>ROCK</b> (EDM mode: every key is in A minor, so nothing sounds wrong), then <b>SELECT</b> for its beat: four on the floor, a breakbeat, techno or dubstep (ROCK's keys are the growl bass).</li>
       <li>Play the numbers below. Keys 1, 8, 15, 22, 29 are all A: each run of 7 keys is one octave.</li>
       <li>Chords are always <b>a key, skip one, a key, skip one, a key</b>.</li>
     </ol>
@@ -202,7 +202,7 @@ const PIECES = [
   },
   {
     name: '#2 Night Drive',
-    button: 'MARCH', beat: 'BREAKS',
+    button: 'NEW AGE', beat: 'BREAKS',
     about: 'Climbing chords that land on A minor over a breakbeat, a bass that follows the kick and long held chords: one hand shape each, the hook repeats its rhythm every bar.',
     bpm: 124,
     bars: 4,
@@ -225,7 +225,7 @@ const PIECES = [
       },
     ],
     plan: [
-      ['Intro', 'MARCH, then SELECT: the breakbeat. Record the Bass, with the kick, and let it go twice round.'],
+      ['Intro', 'NEW AGE, then SELECT: the breakbeat. Record the Bass, with the kick, and let it go twice round.'],
       ['Build', 'Add the Chords as a layer: one press a bar, held.'],
       ['Drop', 'Add the Hook as a layer, or play it live over everything.'],
       ['Breakdown', 'REPLAY: only the drums. Play the Chords alone, held, over them.'],
@@ -852,7 +852,7 @@ function keyStrip(used, color) {
 
 /* ---- a layer's settings, exactly as the toy had them (tools/save_song.py reads them off its log) ---- */
 const SOUNDS = { 0: 'Piano (after RESET)', 4: 'Electric piano (BLUES)', 12: 'Marimba (SAMBA)', 21: 'Accordion (WALTZ)',
-  38: 'Growl bass (ROCK)', 81: 'Saw lead (SLOW ROCK, DISCO, MARCH)', 88: 'Cat (NEW AGE)' };
+  38: 'Growl bass (ROCK)', 81: 'Synth (SLOW ROCK, DISCO, NEW AGE)', 88: 'Cat (MARCH)' };
 const CHICK_NUM = { Echo: 1, Hold: 2, Octave: 3, Arp: 4, Rise: 5, Tape: 6, Stutter: 7, Wide: 8 };
 /* The knobs as on the box (docs/cheatsheet.html), in the toy's 0-127; neutral: where the knob does nothing. */
 const KNOBS = [

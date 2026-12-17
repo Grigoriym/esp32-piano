@@ -161,10 +161,10 @@ static void test_slow_rock_is_edm_mode_with_techno(void)
     keymap_event(&k, 4, 5, true, midi_rec, &rec);           /* WALTZ: accordion */
     keymap_event(&k, 4, EDM_STYLE_3, true, midi_rec, &rec); /* SLOW ROCK */
     TEST_ASSERT_EQUAL(81, k.program);
-    TEST_ASSERT_EQUAL_STRING("Saw lead, Am", keymap_program_name(k.program));
+    TEST_ASSERT_EQUAL_STRING("Synth", keymap_program_name(k.program));
     TEST_ASSERT_EQUAL(33, keymap_key_note(&k, 0));          /* key 1 = A1 */
     keymap_event(&k, 4, EDM_STYLE_4, true, midi_rec, &rec); /* ROCK: dubstep */
-    TEST_ASSERT_EQUAL_STRING("Growl bass, Am", keymap_program_name(k.program));
+    TEST_ASSERT_EQUAL_STRING("Dubstep bass", keymap_program_name(k.program));
     TEST_ASSERT_EQUAL(33, keymap_key_note(&k, 0)); /* key 1 = A1 */
 }
 
@@ -172,7 +172,7 @@ static void test_program_names(void)
 {
     TEST_ASSERT_EQUAL_STRING("Piano", keymap_program_name(k.program));
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(19)); /* ROCK's cat is gone (dubstep) */
-    TEST_ASSERT_EQUAL_STRING("Siamese cat", keymap_program_name(88));
+    TEST_ASSERT_EQUAL_STRING("Cat", keymap_program_name(88));
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(56)); /* MARCH's trumpet is gone (EDM) */
     TEST_ASSERT_EQUAL_STRING("Electric piano", keymap_program_name(4));
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(127));
@@ -181,7 +181,7 @@ static void test_program_names(void)
 static void test_edm_keys_play_a_minor(void)
 {
     keymap_event(&k, 4, EDM_STYLE, true, midi_rec, &rec); /* DISCO */
-    TEST_ASSERT_EQUAL_STRING("Saw lead, Am", keymap_program_name(k.program));
+    TEST_ASSERT_EQUAL_STRING("Synth", keymap_program_name(k.program));
     key(1, true);  /* A1 */
     key(3, true);  /* C2 */
     key(8, true);  /* A2: the next octave starts at key 8 */
@@ -235,7 +235,7 @@ static void test_edm_octave_buttons_still_shift(void)
 
 static void test_march_is_edm_mode_too(void)
 {
-    keymap_event(&k, 4, EDM_STYLE_2, true, midi_rec, &rec); /* MARCH */
+    keymap_event(&k, 4, EDM_STYLE_2, true, midi_rec, &rec); /* NEW AGE */
     assert_msg(0, 0xc0, 81, 0);
     assert_msg(1, 0xc9, EDM_KIT, 0);
     TEST_ASSERT_EQUAL(33, keymap_key_note(&k, 0)); /* key 1 = A1 */

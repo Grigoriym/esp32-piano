@@ -19,9 +19,9 @@ static const char *const BUTTONS[4][N_COLS] = {
 static const uint8_t STYLE_PROGRAM[N_COLS] = {
     81, /* SLOW ROCK: saw lead, EDM mode with a techno beat (rhythm.c: TECHNO) */
     38, /* ROCK: growl bass, EDM mode, dubstep (tools/gen_growl_sf2.py takes over this program on the PC) */
-    88, /* NEW AGE: Siamese cat (same way) */
+    81, /* NEW AGE: saw lead, EDM mode with a breakbeat (rhythm.c: BREAKS; MARCH's until 2026-12-17) */
     81, /* DISCO: saw lead, EDM mode (A minor keys, rhythm.c: EDM beat) */
-    81, /* MARCH: saw lead, EDM mode with a breakbeat (rhythm.c: BREAKS) */
+    88, /* MARCH: Siamese cat (tools/gen_cat_sf2.py takes over this program; NEW AGE's until 2026-12-17) */
     21, /* WALTZ: accordion, the Balkan sound (rhythm.c: BALKAN beat) */
     12, /* SAMBA: marimba */
     4,  /* BLUES: electric piano */
@@ -30,8 +30,8 @@ static const uint8_t STYLE_PROGRAM[N_COLS] = {
 const char *keymap_program_name(uint8_t program)
 {
     static const char *const NAMES[N_COLS] = {
-        "Saw lead, Am", "Growl bass, Am", "Siamese cat", "Saw lead, Am",
-        "Saw lead, Am", "Accordion",      "Marimba",     "Electric piano",
+        /* Plain words (2026-12-17: "Saw lead, Am" told the user nothing) */
+        "Synth", "Dubstep bass", "Synth", "Synth", "Cat", "Accordion", "Marimba", "Electric piano",
     };
     if (program == 0) return "Piano";
     for (size_t c = 0; c < N_COLS; c++) {
@@ -53,6 +53,11 @@ void keymap_init(keymap_t *k)
 {
     *k = (keymap_t){.volume = DEFAULT_VOLUME, .style = DEFAULT_STYLE};
     for (size_t i = 0; i < LOOP_CHANNELS; i++) k->layer_level[i] = 127;
+}
+
+const char *keymap_button_name(size_t style)
+{
+    return style < N_COLS ? BUTTONS[0][style] : "?";
 }
 
 void keymap_name(size_t r, size_t c, char *buf, size_t len)
