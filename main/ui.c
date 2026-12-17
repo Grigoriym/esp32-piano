@@ -330,24 +330,24 @@ static void fx_row(canvas_t *c, uint8_t on)
     }
 }
 
-/* The wave as an oscilloscope draws it: one column a point, joined to the last. */
+/* Bars from bass (left) to highs (right): orange bass, green middle, blue highs. */
 static void scope_screen(canvas_t *c, const ui_state_t *s)
 {
-    canvas_text(c, &FONT_TEXT, LEFT, 34, "Scope", MUTED);
-    const int mid = UI_SCOPE_TOP + UI_SCOPE_H / 2;
-    canvas_fill(c, LEFT, mid, UI_SCOPE_N, 1, RGB(50, 58, 96));
+    canvas_text(c, &FONT_TEXT, LEFT, 34, "Spectrum", MUTED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 34, "bass - highs", MUTED);
+    const int bottom = UI_SCOPE_TOP + UI_SCOPE_H;
+    canvas_fill(c, LEFT, bottom, RIGHT - LEFT, 1, RGB(50, 58, 96));
     if (!s->scope_live) {
-        canvas_text_center(c, &FONT_TEXT, mid - 30, "no sound from the PC", MUTED);
+        canvas_text_center(c, &FONT_TEXT, bottom - 90, "no sound from the PC", MUTED);
         return;
     }
-    int prev = -1;
+    const int step = (RIGHT - LEFT) * 16 / UI_SCOPE_N; /* in 1/16 px */
     for (int i = 0; i < UI_SCOPE_N; i++) {
-        int y = UI_SCOPE_TOP + (63 - (s->scope[i] > 63 ? 63 : s->scope[i])) * (UI_SCOPE_H - 2) / 63;
-        int a = prev < 0 ? y : prev;
-        int top = a < y ? a : y;
-        int bottom = a < y ? y : a;
-        canvas_fill(c, LEFT + i, top, 1, bottom - top + 2, UI_GREEN);
-        prev = y;
+        int v = s->scope[i] > 63 ? 63 : s->scope[i];
+        int h = v * UI_SCOPE_H / 63;
+        if (!h) continue;
+        uint16_t color = i < 8 ? RGB(255, 150, 60) : i < 20 ? UI_GREEN : UI_FX;
+        canvas_fill(c, LEFT + i * step / 16, bottom - h, step / 16 - 2, h, color);
     }
 }
 

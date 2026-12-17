@@ -242,23 +242,25 @@ static void test_check_screen_draws_inside_the_screen(void)
     TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, CANVAS_W / 2, CANVAS_H - 2));
 }
 
-static void test_the_scope_draws_the_wave_or_says_why_not(void)
+static void test_the_spectrum_draws_bars_or_says_why_not(void)
 {
     s.screen = UI_SCREEN_SCOPE;
+    const int bottom = UI_SCOPE_TOP + UI_SCOPE_H;
+    const int mid_band_x = UI_LEFT + 12 * (CANVAS_W - 2 * UI_LEFT) / UI_SCOPE_N + 2; /* band 12: green */
     ui_render(&c, &s);
-    int before = count(UI_GREEN); /* no wave from the PC: nothing drawn (the header's dot is green) */
-    TEST_ASSERT_NOT_EQUAL(UI_GREEN, px[UI_SCOPE_TOP * CANVAS_W + UI_LEFT + 100]);
+    TEST_ASSERT_NOT_EQUAL(UI_GREEN, px[(bottom - 5) * CANVAS_W + mid_band_x]); /* no picture from the PC */
     s.scope_live = true;
-    for (int i = 0; i < UI_SCOPE_N; i++) s.scope[i] = 63; /* all at the top */
+    s.scope[12] = 63; /* full */
     ui_render(&c, &s);
-    TEST_ASSERT_EQUAL_HEX16(UI_GREEN, px[UI_SCOPE_TOP * CANVAS_W + UI_LEFT + 100]);
-    TEST_ASSERT_TRUE(count(UI_GREEN) >= before + UI_SCOPE_N);
+    TEST_ASSERT_EQUAL_HEX16(UI_GREEN, px[(bottom - 5) * CANVAS_W + mid_band_x]);
+    TEST_ASSERT_EQUAL_HEX16(UI_GREEN, px[UI_SCOPE_TOP * CANVAS_W + mid_band_x]);
+    TEST_ASSERT_NOT_EQUAL(UI_GREEN, px[(bottom - 5) * CANVAS_W + mid_band_x + 30]); /* band 15: silent */
 }
 
 int main(void)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_the_scope_draws_the_wave_or_says_why_not);
+    RUN_TEST(test_the_spectrum_draws_bars_or_says_why_not);
     RUN_TEST(test_check_screen_draws_inside_the_screen);
     RUN_TEST(test_debug_screen_draws_inside_the_screen);
     RUN_TEST(test_layers_screen_draws_inside_the_screen);

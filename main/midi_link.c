@@ -62,10 +62,10 @@ static void desk_line(const char *line, size_t n)
     xQueueSend(desk_queue, msg, 0); /* full: dropped, the scan is far behind anyway */
 }
 
-static uint8_t scope[MIDI_LINK_SCOPE_N]; /* the latest wave, 0..63 */
+static uint8_t scope[MIDI_LINK_SCOPE_N]; /* the latest spectrum, 0..63 a band */
 static uint32_t scope_frame;             /* counts the waves that came */
 
-/* "SCOPE " + one char a point ('0' + 0..63). */
+/* "SCOPE " + one char a band ('0' + 0..63). */
 static void scope_line(const char *line, size_t n)
 {
     if (n != 6 + MIDI_LINK_SCOPE_N || memcmp(line, "SCOPE ", 6) != 0) return;

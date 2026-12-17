@@ -177,7 +177,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   knob walks its rows before the next screen (`ui_knob_turn`, host-tested); its press mutes the row's layer. A muted
   layer is dim on the strip. `tools/loop_check.py` doesn't know mutes yet: a muted pass reads as missing notes.
   Next planned: the ADS1115 pots as one fader per layer.
-  **Scope screen** (2026-12-17, the user's ask, "oscillograph-like"): two knob turns left of Status (order Status, Play,
+  **Spectrum screen** (2026-12-17; first an oscilloscope wave, the user: "they look the same", then "let's try the spectrum"; enum `UI_SCREEN_SCOPE`, lines still `SCOPE`): 32 bars, bass orange, middle green, highs blue; `tools/scope.py` sends 32 band levels (40 Hz-16 kHz log, -60..0 dB as 0..63, falling 4 a picture), run with linuxbrew's python3 (numpy). Before it, the wave version: (order Status, Play,
   Layers, Debug, Scope, Check). `tools/scope.py` (started by `pc_synth.sh`, plain Python: the service's `/usr/bin/python3`
   has no numpy, a numpy version crash-looped) records the `chicco_tone` sink with `pw-record`, 20 times a second
   sends 25 ms from a rising zero crossing, autoscaled, as `SCOPE` + 292 chars ('0'+0..63) to the bridge on

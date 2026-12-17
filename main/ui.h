@@ -62,7 +62,7 @@ typedef enum {
     UI_SCREEN_PLAY,
     UI_SCREEN_LAYERS,
     UI_SCREEN_DEBUG,
-    UI_SCREEN_SCOPE, /* the wave the PC plays (2026-12-17), two turns left of the first */
+    UI_SCREEN_SCOPE, /* Spectrum: what the PC plays, bass to highs (2026-12-17), two turns left of the first */
     UI_SCREEN_CHECK,
     UI_SCREEN_COUNT,
 } ui_screen_t;
@@ -94,8 +94,8 @@ typedef struct {
     char knob[8];   /* the knob's last move: "right", "left", "press" */
 } ui_check_t;
 
-/* The Scope screen: points across (main/midi_link.h MIDI_LINK_SCOPE_N) and where it is drawn. */
-#define UI_SCOPE_N   292
+/* The Spectrum screen: bars, bass to highs (main/midi_link.h MIDI_LINK_SCOPE_N), and where they stand. */
+#define UI_SCOPE_N   32
 #define UI_SCOPE_TOP 52
 #define UI_SCOPE_H   150
 
@@ -126,10 +126,10 @@ typedef struct {
     uint8_t notes[32]; /* the note each playing key sends (chord name); 0: key 1 = F, chromatic */
     ui_debug_t dbg;
     ui_check_t check;
-    /* Scope screen: the wave, filled in only while it shows */
-    uint8_t scope[UI_SCOPE_N]; /* 0..63, 32 the middle */
-    uint32_t scope_frame;      /* changes with each new wave */
-    bool scope_live;           /* a wave came in the last second */
+    /* Spectrum screen, filled in only while it shows */
+    uint8_t scope[UI_SCOPE_N]; /* each band's level 0..63, bass first */
+    uint32_t scope_frame;      /* changes with each new picture */
+    bool scope_live;           /* one came in the last second */
 } ui_state_t;
 
 /* The margin left and right. */

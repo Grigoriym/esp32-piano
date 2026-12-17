@@ -39,8 +39,11 @@ TONE_PW=$!
 # Restarted if it ever dies: the filter would stay where it was (2026-12-17, stuck muffled).
 (while true; do python3 tools/tone.py; sleep 1; done) &
 TONE=$!
-# The toy's Scope screen: the wave, down the cable through the bridge (tools/scope.py).
-(while true; do python3 tools/scope.py; sleep 1; done) &
+# The toy's Spectrum screen, down the cable through the bridge (tools/scope.py). It needs numpy, which
+# the service's /usr/bin/python3 hasn't: linuxbrew's python3 has it.
+SCOPE_PY=/home/linuxbrew/.linuxbrew/bin/python3
+[ -x "$SCOPE_PY" ] || SCOPE_PY=python3
+(while true; do "$SCOPE_PY" tools/scope.py; sleep 1; done) &
 SCOPE=$!
 
 # Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
