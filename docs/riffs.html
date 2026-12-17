@@ -1005,8 +1005,10 @@ const CHICK_NUM = { Echo: 1, Chord: 2, Octave: 3, Arp: 4, Pump: 5, Gate: 6, Sub:
 const KNOBS = [
   ['Volume', [['keys', 'Keys', 127]]],
   ['Effects', [['filter', 'Filter', 127], ['reverb', 'Reverb', null], ['pluck', 'Pluck', 0], ['glide', 'Glide', 0],
-    ['release', 'Release', 64], ['tremolo', 'Tremolo', 0]]],
+    ['release', 'Release', 64], ['tremolo', 'Tremolo', 0], ['drive', 'Drive', 0]]],
 ];
+/* A knob's level for a layer: Drive is on the whole mix, so it is the song's (piece.drive), the same in every layer. */
+const knobLevel = (key, layer, piece) => key === 'drive' ? (piece.drive || 0) : (layer.fx[key] ?? 0);
 function knobWord(v) {
   if (v <= 2) return 'all the way left';
   if (v >= 125) return 'all the way right';
@@ -1059,8 +1061,8 @@ function settingsPanel(layer, piece) {
     : [tile('None', '', 'all off', true)]));
   for (const [title, knobs] of KNOBS) {
     box.append(group(title, knobs.map(([key, name, neutral]) => {
-      const v = layer.fx[key] ?? 0;
-      const t = tile(name, String(v), knobWord(v), neutral != null && v === neutral);
+      const v = knobLevel(key, layer, piece);
+      const t = tile(name, String(v), knobWord(v) + (key === 'drive' ? ', whole song' : ''), neutral != null && v === neutral);
       t.insertBefore(dial(v), t.children[1]);
       return t;
     })));
@@ -1134,9 +1136,9 @@ function compactView(piece, slow, mode) {
         g.append(el('em', null, group));
         const row = el('div', 'c-krow');
         for (const [key, name, neutral] of list) {
-          const v = layer.fx[key] ?? 0;
+          const v = knobLevel(key, layer, piece);
           const k = el('div', 'c-knob' + (neutral != null && v === neutral ? ' off' : ''));
-          k.title = `${name}: ${knobWord(v)}`;
+          k.title = `${name}: ${knobWord(v)}${key === 'drive' ? ' (the whole song, not only this layer)' : ''}`;
           k.append(el('small', null, name), dial(v), el('span', null, String(v)));
           row.append(k);
         }
