@@ -64,6 +64,9 @@ label.slow { display: flex; gap: 6px; align-items: center; font-size: .9rem; col
 .set-tile .word { font-size: .72rem; color: var(--muted); text-align: center; max-width: 90px; }
 .set-tile.off { opacity: .45; }
 .set-tile svg { width: 34px; height: 34px; }
+.plate { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.plate-row { display: flex; gap: 6px; }
+.plate .set-tile { width: 96px; }
 .song-setup { font-size: .95rem; }
 .plan { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
 .plan b { font-family: var(--font-display); font-weight: 600; }
@@ -100,12 +103,12 @@ label.slow { display: flex; gap: 6px; align-items: center; font-size: .9rem; col
 .c-name { font: 600 1rem var(--font-display); min-width: 54px; }
 .c-meta { font-size: .8rem; color: var(--muted); }
 .c-meta b { color: var(--ink); }
-.c-knobs { display: flex; gap: 2px; margin-left: auto; }
+.c-knobs { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-left: auto; } /* the plate: rows of 3, 4, 3 */
 .c-kgroup { display: flex; flex-direction: column; align-items: center; padding: 0 6px; }
 .c-kgroup + .c-kgroup { border-left: 2px solid var(--line); }
 .c-kgroup em { font: 600 .55rem var(--font-body); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .c-krow { display: flex; gap: 2px; }
-.c-knob { display: flex; flex-direction: column; align-items: center; width: 38px; line-height: 1.1; }
+.c-knob { display: flex; flex-direction: column; align-items: center; width: 52px; line-height: 1.1; }
 .c-knob svg { width: 22px; height: 22px; }
 .c-knob small { font-size: .6rem; color: var(--muted); }
 .c-knob span { font: 700 .72rem var(--font-mono); }
@@ -1001,14 +1004,28 @@ const SOUNDS = { 0: 'Piano (after RESET)', 4: 'Electric piano (BLUES)', 12: 'Mar
   38: 'Growl bass (ROCK)', 81: 'Synth (every style button but ROCK)', 88: 'Cat (off the buttons)' };
 const CHICK_NUM = { Echo: 1, Chord: 2, Octave: 3, Arp: 4, Pump: 5, Gate: 6, Sub: 7, Wide: 8,
   Hold: 2, Rise: 5, Tape: 6, Stutter: 7 }; /* the second row: those chicks until 2026-12-17, in older songs */
-/* The knobs as on the box (docs/cheatsheet.html), in the toy's 0-127; neutral: where the knob does nothing. */
-const KNOBS = [
-  ['Volume', [['keys', 'Keys', 127]]],
-  ['Effects', [['filter', 'Filter', 127], ['reverb', 'Reverb', null], ['pluck', 'Pluck', 0], ['glide', 'Glide', 0],
-    ['release', 'Release', 64], ['tremolo', 'Tremolo', 0], ['drive', 'Drive', 0]]],
+/* The 10 knobs as they sit on the boom box plate, rows of 3, 4, 3 (docs/cheatsheet.html, the toy's Check
+ * screen; the user, 2026-12-17: "we have a structure", "all pots should be visible"), in the toy's 0-127.
+ * Beat, Drive and Metro tempo act on the whole song: the piece's beat_level, drive, metro_tempo; the
+ * others each layer's own (its fx). NEUTRAL: where the knob does nothing (drawn faint). */
+const PLATE = [
+  [['beat', 'Beat'], ['keys', 'Keys'], ['filter', 'Filter']],
+  [['reverb', 'Reverb'], ['pluck', 'Pluck'], ['glide', 'Glide'], ['release', 'Release']],
+  [['tremolo', 'Tremolo'], ['drive', 'Drive'], ['metro', 'Metro tempo']],
 ];
-/* A knob's level for a layer: Drive is on the whole mix, so it is the song's (piece.drive), the same in every layer. */
-const knobLevel = (key, layer, piece) => key === 'drive' ? (piece.drive || 0) : (layer.fx[key] ?? 0);
+const SONG_KNOBS = { beat: 'beat_level', drive: 'drive', metro: 'metro_tempo' };
+const NEUTRAL = { keys: 127, filter: 127, pluck: 0, glide: 0, release: 64, tremolo: 0, drive: 0 };
+/* A knob's level for a layer of a piece; null: not saved (older songs). Drive was added 2026-12-17: 0 before. */
+function knobLevel(key, layer, piece) {
+  if (key === 'drive') return piece.drive || 0;
+  if (SONG_KNOBS[key]) return piece[SONG_KNOBS[key]] ?? null;
+  return layer.fx ? (layer.fx[key] ?? null) : null;
+}
+/* Under a knob: its position in words, or why there is no number. */
+function knobNote(key, v, piece) {
+  if (v == null) return key === 'metro' && piece.beat ? `the beat sets it: ${piece.bpm} bpm` : 'not saved';
+  return knobWord(v) + (SONG_KNOBS[key] ? ', whole song' : '');
+}
 function knobWord(v) {
   if (v <= 2) return 'all the way left';
   if (v >= 125) return 'all the way right';
@@ -1059,14 +1076,18 @@ function settingsPanel(layer, piece) {
   box.append(group('Chicks', chicks.length
     ? chicks.map(c => tile(c, CHICK_NUM[c] ? `chick ${CHICK_NUM[c]}` : '', 'on'))
     : [tile('None', '', 'all off', true)]));
-  for (const [title, knobs] of KNOBS) {
-    box.append(group(title, knobs.map(([key, name, neutral]) => {
+  const plate = el('div', 'plate');
+  for (const row of PLATE) {
+    const r = el('div', 'plate-row');
+    for (const [key, name] of row) {
       const v = knobLevel(key, layer, piece);
-      const t = tile(name, String(v), knobWord(v) + (key === 'drive' ? ', whole song' : ''), neutral != null && v === neutral);
-      t.insertBefore(dial(v), t.children[1]);
-      return t;
-    })));
+      const t = tile(name, v == null ? '–' : String(v), knobNote(key, v, piece), v == null || v === NEUTRAL[key]);
+      t.insertBefore(dial(v ?? 0), t.children[1]);
+      r.append(t);
+    }
+    plate.append(r);
   }
+  box.append(group('Knobs, as on the plate', [plate]));
   return box;
 }
 
@@ -1129,21 +1150,18 @@ function compactView(piece, slow, mode) {
       + (oct ? ` · <b>TEMPO ${oct < 0 ? '−' : '+'}${Math.abs(oct)}</b>` : '')
       + ` · ${(layer.chicks || []).length ? '<b>' + layer.chicks.map(c => `${c} (${CHICK_NUM[c]})`).join(', ') + '</b>' : 'no chicks'}`;
     top.append(keys, meta);
-    if (layer.fx) {
+    {
       const knobs = el('div', 'c-knobs');
-      for (const [group, list] of KNOBS) {
-        const g = el('div', 'c-kgroup');
-        g.append(el('em', null, group));
+      for (const list of PLATE) {
         const row = el('div', 'c-krow');
-        for (const [key, name, neutral] of list) {
+        for (const [key, name] of list) {
           const v = knobLevel(key, layer, piece);
-          const k = el('div', 'c-knob' + (neutral != null && v === neutral ? ' off' : ''));
-          k.title = `${name}: ${knobWord(v)}${key === 'drive' ? ' (the whole song, not only this layer)' : ''}`;
-          k.append(el('small', null, name), dial(v), el('span', null, String(v)));
+          const k = el('div', 'c-knob' + (v == null || v === NEUTRAL[key] ? ' off' : ''));
+          k.title = `${name}: ${knobNote(key, v, piece)}`;
+          k.append(el('small', null, name), dial(v ?? 0), el('span', null, v == null ? '–' : String(v)));
           row.append(k);
         }
-        g.append(row);
-        knobs.append(g);
+        knobs.append(row);
       }
       top.append(knobs);
     }

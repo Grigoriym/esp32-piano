@@ -650,6 +650,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 `drive` (riffs piece field), not a layer's: `save_song.py` takes the log's last `drive N`, the page shows it as a chip and in
 Start/Set up, `render_riffs.py` applies tone.py's own `drive_params` with ffmpeg `aeval` tanh (input scaled to the live gain
 0.4). #15-#17 got theirs from the service journal (26, 30, 34). TONE isn't saved yet.
+**The riffs page shows all 10 knobs in the plate's 3-4-3 layout** (each layer's panel and the compact row; `PLATE` in its
+script), the user: "we have a structure, why do you make stuff up", "all pots should be visible". Beat, Drive, Metro tempo
+are song-wide (`beat_level`, `drive`, `metro_tempo`; `save_song.py` reads the log's last `POT beat|metro tempo`); songs
+saved before show "not saved" for Beat and Metro tempo.
 **Chicks 2, 5, 6, 7 = Chord, Pump, Gate, Sub (2026-12-17, the user's picks; every chick is a switch now)**: Hold,
 Rise, Tape, Stutter are gone (older notes and songs still name them). Chord: the key + A minor's 3rd and 5th (`fx_chord`,
 a major triad off the scale); Sub: the root an octave down; Gate: held keys sound only the first half of each 16th

@@ -33,7 +33,7 @@ ECHO_MAX_REPEATS = 8
 
 def parse_log(path):
     st = {"program": 0, "octave": 0, "chicks": set(), "button": None, "beat": None, "bpm": None, "metro": False,
-          "drive": 0}
+          "drive": 0, "beat_level": None, "metro_tempo": None}
     layers, take, song = [], None, {}
     waiting = []  # keys pressed whose note on has not come yet
     for line in Path(path).read_text(errors="replace").splitlines():
@@ -51,6 +51,10 @@ def parse_log(path):
                 del waiting[:-8]
             if k and take is not None:
                 take.setdefault("octave", st["octave"])
+            continue
+        pot = re.match(r"POT   (beat|metro tempo) (\d+)$", line)  # song-wide knobs, as they end up
+        if pot:
+            st["beat_level" if pot[1] == "beat" else "metro_tempo"] = int(pot[2])
             continue
         m = re.match(r"MIDI  (.*)", line)
         if not m:
@@ -106,7 +110,7 @@ def parse_log(path):
         elif n := re.match(r"layer (\d+) keeps (.*)", msg):
             if int(n[1]) <= len(layers):
                 layers[int(n[1]) - 1]["fx"] = {k: int(v) for k, v in re.findall(r"(\w+) (\d+)", n[2])}
-    return {**st, **song, "drive": st["drive"]}, layers  # Drive as it is at the log's end: while the capture ran
+    return {**st, **song, "drive": st["drive"], "beat_level": st["beat_level"], "metro_tempo": st["metro_tempo"]}, layers  # Drive as it is at the log's end: while the capture ran
 
 
 def note_key(note, octave, edm):
@@ -216,7 +220,8 @@ def main():
     n_piece, n_song = next_numbers()
     piece = {
         "name": f"#{n_piece} Song #{n_song}", "compact": True, "button": st["button"] or "TODO", "beat": st["beat"] or "TODO",
-        "metronome": st["metro"], **({"drive": st["drive"]} if st["drive"] else {}), "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
+        "metronome": st["metro"], **({"drive": st["drive"]} if st["drive"] else {}),
+        **{k: st[k] for k in ("beat_level", "metro_tempo") if st[k] is not None}, "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
         "chords": ["Am"] * 4, "layers": out_layers, "plan": [["TODO", "TODO"]],
     }
     lines = ["  {"]
