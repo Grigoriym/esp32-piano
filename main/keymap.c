@@ -52,6 +52,7 @@ static const uint8_t DRUM_NOTE[2][N_COLS] = {
 void keymap_init(keymap_t *k)
 {
     *k = (keymap_t){.volume = DEFAULT_VOLUME, .style = DEFAULT_STYLE};
+    for (size_t i = 0; i < LOOP_CHANNELS; i++) k->layer_level[i] = 127;
 }
 
 void keymap_name(size_t r, size_t c, char *buf, size_t len)
@@ -79,8 +80,22 @@ static void send_volume(const keymap_t *k, midi_send_fn send, void *ctx)
     midi3(send, ctx, 0xb0 | DRUM_CH, 7, (uint8_t)k->volume, what);
     midi3(send, ctx, 0xb0 | METRO_CH, 7, (uint8_t)k->volume, what); /* its own pot is CC11 under this */
     for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
-        midi3(send, ctx, 0xb0 | ch, 7, (uint8_t)k->volume, what);
-        midi3(send, ctx, 0xb0 | LOOP_ECHO_CH(ch - LOOP_CH), 7, (uint8_t)k->volume, what);
+        uint8_t v = (uint8_t)(k->volume * k->layer_level[ch - LOOP_CH] / 127);
+        midi3(send, ctx, 0xb0 | ch, 7, v, what);
+        midi3(send, ctx, 0xb0 | LOOP_ECHO_CH(ch - LOOP_CH), 7, v, what);
+    }
+}
+
+void keymap_set_layer_levels(keymap_t *k, const uint8_t level[LOOP_CHANNELS], midi_send_fn send, void *ctx)
+{
+    for (size_t i = 0; i < LOOP_CHANNELS; i++) {
+        if (k->layer_level[i] == level[i]) continue;
+        k->layer_level[i] = level[i];
+        char what[32];
+        snprintf(what, sizeof(what), "layer %u level %u", (unsigned)i + 1, level[i]);
+        uint8_t v = (uint8_t)(k->volume * level[i] / 127);
+        midi3(send, ctx, (uint8_t)(0xb0 | (LOOP_CH + i)), 7, v, what);
+        midi3(send, ctx, (uint8_t)(0xb0 | LOOP_ECHO_CH(i)), 7, v, NULL);
     }
 }
 

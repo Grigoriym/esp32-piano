@@ -35,6 +35,7 @@ typedef struct {
 static QueueHandle_t wifi_queue;     /* the scan never waits on WiFi: a stall there held up the beat */
 static uint32_t wifi_dropped;        /* packets the full queue turned away */
 static int64_t last_serial_hello_us; /* 0: never; the bridge on the USB cable */
+static QueueHandle_t desk_queue;     /* the desk's messages from the cable, 3 bytes each */
 
 #define SERIAL_UART UART_NUM_0 /* the console: frames go between the log lines */
 
@@ -43,7 +44,30 @@ static bool recent(int64_t t)
     return t != 0 && esp_timer_get_time() - t < HELLO_TIMEOUT_US;
 }
 
-/* "HELLO" lines from the bridge on the USB cable. */
+/* "DESK ss dd dd" (hex): one of the desk's messages, passed on by the bridge. */
+static void desk_line(const char *line, size_t n)
+{
+    if (n != 13 || memcmp(line, "DESK ", 5) != 0 || !desk_queue) return;
+    uint8_t msg[3];
+    for (int i = 0; i < 3; i++) {
+        unsigned v = 0;
+        for (int j = 0; j < 2; j++) {
+            char c = line[5 + i * 3 + j];
+            int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+            if (d < 0) return;
+            v = v * 16 + (unsigned)d;
+        }
+        msg[i] = (uint8_t)v;
+    }
+    xQueueSend(desk_queue, msg, 0); /* full: dropped, the scan is far behind anyway */
+}
+
+bool midi_link_desk(uint8_t msg[3])
+{
+    return desk_queue && xQueueReceive(desk_queue, msg, 0) == pdTRUE;
+}
+
+/* "HELLO" and "DESK" lines from the bridge on the USB cable. */
 static void serial_hello_task(void *param)
 {
     char line[16];
@@ -58,6 +82,8 @@ static void serial_hello_task(void *param)
                 last_serial_hello_us = esp_timer_get_time();
                 taskEXIT_CRITICAL(&lock);
                 if (!was) ESP_LOGI(TAG, "PC bridge on the USB cable");
+            } else {
+                desk_line(line, n);
             }
             n = 0;
         } else if (n < sizeof(line)) {
@@ -75,6 +101,7 @@ static void serial_init(void)
         return;
     }
     uart_vfs_dev_use_driver(SERIAL_UART);
+    desk_queue = xQueueCreate(64, 3);
     xTaskCreate(serial_hello_task, "midi_serial", 2560, NULL, 5, NULL);
 }
 

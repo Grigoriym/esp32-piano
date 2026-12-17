@@ -38,3 +38,7 @@ void midi_link_send(const uint8_t *msg, size_t len);
 
 /* The same, to sound at at_us (esp_timer time); a time already past: at once. */
 void midi_link_send_at(const uint8_t *msg, size_t len, int64_t at_us);
+
+/* The next message from the DJ desk (main/desk.h), which the bridge passes down the cable as
+ * "DESK ss dd dd" lines; false when none is waiting. */
+bool midi_link_desk(uint8_t msg[3]);

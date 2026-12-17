@@ -94,6 +94,20 @@ static void test_the_volume_slider_sets_the_master(void)
     TEST_ASSERT_EQUAL(127, k.volume);
 }
 
+static void test_a_layer_level_sits_under_the_master(void)
+{
+    keymap_set_volume(&k, 64, midi_rec, &rec);
+    size_t start = rec.n;
+    uint8_t level[LOOP_CHANNELS] = {127, 0, 127, 127};
+    keymap_set_layer_levels(&k, level, midi_rec, &rec);
+    assert_msg(start, 0xb0 | (LOOP_CH + 1), 7, 0); /* only the one that changed */
+    assert_msg(start + 1, 0xb0 | LOOP_ECHO_CH(1), 7, 0);
+    TEST_ASSERT_EQUAL(start + 2, rec.n);
+    level[1] = 127;
+    keymap_set_layer_levels(&k, level, midi_rec, &rec);
+    assert_msg(start + 2, 0xb0 | (LOOP_CH + 1), 7, 64);
+}
+
 static void test_reset_restores_the_defaults(void)
 {
     keymap_event(&k, 5, 0, true, midi_rec, &rec);
@@ -248,6 +262,7 @@ int main(void)
     RUN_TEST(test_octave_stops_at_two);
     RUN_TEST(test_volume_steps_and_clamps);
     RUN_TEST(test_the_volume_slider_sets_the_master);
+    RUN_TEST(test_a_layer_level_sits_under_the_master);
     RUN_TEST(test_reset_restores_the_defaults);
     RUN_TEST(test_buttons);
     RUN_TEST(test_slow_rock_is_edm_mode_with_techno);

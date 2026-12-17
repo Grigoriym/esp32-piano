@@ -15,7 +15,7 @@ CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5D33081582-if00}
 
 if [ ! -x build-host/piano_bridge ] || [ tools/piano_bridge.c -nt build-host/piano_bridge ]; then
     mkdir -p build-host
-    gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread || exit 1
+    gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0 || exit 1
 fi
 
 CAT=build-host/cat.sf2

@@ -19,7 +19,11 @@
  * message comes first plays. The toy's log lines on the cable go to
  * build-host/toy-serial.log. The port is held exclusively: stop this to flash.
  *
- * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread
+ * The Hercules DJ Control MP3 e2 (2026-12-17): not a MIDI device on Linux, it sends 3-byte MIDI
+ * messages on its bulk endpoint 0x82 (Mixxx's mapping). A thread reads it with libusb and each
+ * message goes down the cable as a line "DESK ss dd dd" (hex); the toy acts on it (main/desk.c).
+ *
+ * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
  */
 #define _GNU_SOURCE /* ppoll */
@@ -38,6 +42,7 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+#include <libusb-1.0/libusb.h>
 
 #define PORT           21928
 #define BEHIND         2000 /* a sequence number further back than this: the toy restarted */
@@ -333,6 +338,72 @@ static bool synth_listening(snd_seq_t *seq, int port)
     return false;
 }
 
+#define DESK_VID 0x06f8
+#define DESK_PID 0xb105
+#define DESK_EP  0x82
+static int desk_pipe[2]; /* the desk thread -> the main loop, which owns the cable */
+
+/* The interface that has the endpoint, or -1. */
+static int desk_interface(libusb_device *dev)
+{
+    struct libusb_config_descriptor *cfg;
+    if (libusb_get_active_config_descriptor(dev, &cfg) != 0) return -1;
+    int found = -1;
+    for (int i = 0; i < cfg->bNumInterfaces && found < 0; i++) {
+        const struct libusb_interface_descriptor *alt = &cfg->interface[i].altsetting[0];
+        for (int e = 0; e < alt->bNumEndpoints; e++) {
+            if (alt->endpoint[e].bEndpointAddress == DESK_EP) found = alt->bInterfaceNumber;
+        }
+    }
+    libusb_free_config_descriptor(cfg);
+    return found;
+}
+
+/* Reads the desk while it's plugged in, tries again every 2 s when it isn't. */
+static void *desk_thread(void *arg)
+{
+    (void)arg;
+    libusb_context *ctx;
+    if (libusb_init(&ctx) != 0) {
+        printf("desk: no libusb\n");
+        return NULL;
+    }
+    bool said_missing = false;
+    while (true) {
+        libusb_device_handle *h = libusb_open_device_with_vid_pid(ctx, DESK_VID, DESK_PID);
+        int itf = h ? desk_interface(libusb_get_device(h)) : -1;
+        if (h && itf >= 0) {
+            libusb_set_auto_detach_kernel_driver(h, 1);
+            if (libusb_claim_interface(h, itf) != 0) itf = -1;
+        }
+        if (!h || itf < 0) {
+            if (h) libusb_close(h);
+            if (!said_missing) printf("desk: not found (Hercules %04x:%04x)\n", DESK_VID, DESK_PID);
+            said_missing = true;
+            sleep(2);
+            continue;
+        }
+        printf("desk: Hercules DJ Control MP3 e2 open\n");
+        said_missing = false;
+        while (true) {
+            uint8_t buf[64];
+            int got = 0;
+            int r = libusb_bulk_transfer(h, DESK_EP, buf, sizeof(buf), &got, 1000);
+            if (r == LIBUSB_ERROR_TIMEOUT) continue;
+            if (r != 0) break;
+            for (int i = 0; i + 2 < got; i += 3) {
+                char line[24];
+                int n = snprintf(line, sizeof(line), "DESK %02x %02x %02x\n", buf[i], buf[i + 1], buf[i + 2]);
+                if (write(desk_pipe[1], line, (size_t)n) != n) break;
+            }
+        }
+        printf("desk: gone\n");
+        libusb_release_interface(h, itf);
+        libusb_close(h);
+    }
+    return NULL;
+}
+
 int main(int argc, char **argv)
 {
     const char *host = argc > 1 ? argv[1] : "chicco-piano.local";
@@ -368,6 +439,8 @@ int main(int argc, char **argv)
 
     pthread_t resolver;
     pthread_create(&resolver, NULL, resolve_thread, (void *)host);
+    pthread_t desk;
+    if (pipe(desk_pipe) == 0) pthread_create(&desk, NULL, desk_thread, NULL);
     printf("bridge up, looking for %s\n", host);
     while (true) {
         double t = now_s();
@@ -407,18 +480,27 @@ int main(int argc, char **argv)
         }
         if (wait < 0) wait = 0;
         struct timespec timeout = {.tv_sec = wait / 1000000, .tv_nsec = (wait % 1000000) * 1000};
-        struct pollfd pfd[2] = {{.fd = sock, .events = POLLIN}, {.fd = ser, .events = POLLIN}};
+        struct pollfd pfd[3] = {{.fd = sock, .events = POLLIN},
+                                {.fd = ser, .events = POLLIN},
+                                {.fd = desk_pipe[0], .events = POLLIN}};
         int64_t busy = now_us() - polled; /* the whole pass since the last wait */
         if (busy > STALL_US) {            /* the bridge itself held everything up */
             printf("bridge busy %lld ms\n", (long long)busy / 1000);
         }
         int64_t wake_by = now_us() + wait;
-        int ready = ppoll(pfd, ser >= 0 ? 2 : 1, &timeout, NULL);
+        if (ser < 0) pfd[1].fd = -1; /* ignored by poll */
+        int ready = ppoll(pfd, 3, &timeout, NULL);
         polled = now_us();
         if (polled - wake_by > STALL_US) { /* the PC didn't run the bridge in time */
             printf("bridge woke %lld ms late\n", (long long)(polled - wake_by) / 1000);
         }
         play_due(seq, port, parser);
+        if (ready > 0 && (pfd[2].revents & POLLIN)) { /* the desk's lines, down the cable */
+            char lines[512];
+            ssize_t got = read(desk_pipe[0], lines, sizeof(lines));
+            if (got > 0 && ser >= 0 && write(ser, lines, (size_t)got) != got)
+                printf("cable: desk line lost\n");
+        }
         if (ready <= 0) {
             continue;
         }

@@ -41,6 +41,7 @@
 #include "dots.h"
 #include "driver/i2c_master.h"
 #include "encoder.h"
+#include "desk.h"
 #include "fx.h"
 #include "take.h"
 #include "driver/gpio.h"
@@ -126,6 +127,7 @@ static groove_t groove;
 static mixer_t mixer;
 static metro_t metro;
 static fx_t fx;
+static desk_t desk; /* the Hercules DJ desk, via the PC (desk.h) */
 static take_t take; /* what the chicks play, as the looper records it */
 static adc_oneshot_unit_handle_t adc;
 
@@ -763,6 +765,67 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
     loop_marks(was);
 }
 
+/* A toy button, as if pressed and let go: the desk's RECORD, REPLAY, undo, beat and metronome do
+ * exactly what the piano's own buttons do. */
+static void press(size_t r, size_t c)
+{
+    on_cell(r, c, true, NULL);
+    on_cell(r, c, false, NULL);
+}
+
+static void send_bend(int bend)
+{
+    int v = bend + 8192;
+    uint8_t m[3] = {0xe0 | KEY_CH, (uint8_t)(v & 0x7f), (uint8_t)(v >> 7)};
+    send_midi(m, 3, NULL, NULL);
+}
+
+/* The desk's messages that came down the cable since the last pass. */
+static void desk_poll(int64_t now)
+{
+    uint8_t m[3];
+    while (midi_link_desk(m)) {
+        desk_action_t a = desk_event(&desk, m, now);
+        int64_t at = now + MIDI_LINK_LEAD_US;
+        switch (a.kind) {
+            case DESK_LEVELS: {
+                uint8_t level[LOOP_CHANNELS];
+                for (size_t i = 0; i < LOOP_CHANNELS; i++) level[i] = desk_level(&desk, i);
+                keymap_set_layer_levels(&keymap, level, send_midi, NULL);
+                break;
+            }
+            case DESK_MUTE:
+                printf("DESK  mute layer %d\n", a.layer + 1);
+                if ((size_t)a.layer < looper.n_layers)
+                    looper_mute(&looper, (size_t)a.layer, at, send_at, &at);
+                break;
+            case DESK_RECORD:
+                printf("DESK  RECORD\n");
+                press(5, 5);
+                break;
+            case DESK_REPLAY:
+                printf("DESK  REPLAY\n");
+                press(5, 6);
+                break;
+            case DESK_UNDO:
+                printf("DESK  undo\n");
+                press(7, 3);
+                break;
+            case DESK_BEAT:
+                printf("DESK  beat\n");
+                press(7, 4);
+                break;
+            case DESK_METRO:
+                printf("DESK  metronome\n");
+                press(7, 1);
+                break;
+            case DESK_BEND: send_bend(desk.bend); break;
+            case DESK_NONE: break;
+        }
+    }
+    if (desk_bend_release(&desk, now)) send_bend(0);
+}
+
 /* What a layer just added was played with, for saving a song (tools/save_song.py reads it with the
  * "layer N keeps ..." line): its sound, the octave and the chicks on. */
 static void log_layer(size_t layer)
@@ -834,6 +897,7 @@ void app_main(void)
     matrix_init(&matrix);
     keymap_init(&keymap);
     fx_init(&fx);
+    desk_init(&desk);
     take_init(&take);
     fx_setup(send_midi, NULL);
     looper_init(&looper);
@@ -851,6 +915,7 @@ void app_main(void)
         }
         last_pass = pass;
         scan(now);
+        desk_poll(pass);
         /* The beat's bar lines, for a loop in time with it. */
         if (rhythm.on) {
             const rhythm_style_t *beat = rhythm_style(rhythm.style);
