@@ -13,15 +13,16 @@
  *   Arp      held keys play one at a time, lowest to highest, on every 16th of the grid
  * Bottom row (chicks 5-8, from the left):
  *   Pump     the keys duck on every beat and swell back (a sidechain): CC11 on KEY_CH, f->keys (the Keys
- *            knob) times fx_pump_level(); live only, not in a loop
+ *            knob) times fx_pump_level(); a layer closed with it on keeps pumping (main.c layers_pump:
+ *            CC11 on its channels from its Keys level, looper.keys; 2026-12-17, the user: "why is pump not recorded?")
  *   Gate     the held keys sound only the first half of every 16th: held notes and chords become stabs
  *   Sub      each key plays an octave lower too (its root only, under a Chord)
  *   Wide     two copies of each note, detuned FX_DETUNE either way (on
  *            FX_WIDE_CH, FX_WIDE2_CH). CC93 chorus and CC10 pan changed nothing on
  *            FluidR3's saw lead (rendered 2026-11-06), so it is a thicker sound, not a stereo one.
  *
- * The looper records the notes they make (take.h: Echo, Chord, Octave, Arp, Gate, Sub; not
- * Wide or Pump). The grid is the
+ * The looper records the notes they make (take.h: Echo, Chord, Octave, Arp, Gate, Sub; Pump as a
+ * layer's setting, main.c; not Wide). The grid is the
  * beat's while it plays, else the metronome's (main.c, every scan). main.c copies
  * every control and program change on KEY_CH to the effect channels, so they
  * follow the sound, the volume, the keys' fader, the filter and the reverb.

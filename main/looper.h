@@ -93,6 +93,8 @@ typedef struct {
     uint8_t rec_held[3][16];             /* bit per note, keys, drums, echoes: held while recording */
     uint8_t sounding[16][16];            /* bit per channel and note: loop notes on */
     uint8_t pluck[LOOPER_LAYERS]; /* each layer's frozen pluck (main.c), for its recorded filter moves */
+    uint8_t keys[LOOPER_LAYERS];  /* each layer's Keys level now: frozen (main.c), then its recorded moves */
+    uint8_t pump; /* bit per layer recorded with the Pump chick: main.c sends its CC11 (fx_pump_level) */
     uint8_t gain[LOOPER_LAYERS];  /* each layer's level, 0-127 (127: no pot sets it since 2026-11-06) */
     uint8_t pot_now[LOOPER_POTS]; /* where each recorded pot is (kept by looper_init) */
     uint8_t pot_known;            /* bit per pot: pot_now holds a reading */

@@ -868,6 +868,29 @@ static void log_layer(size_t layer)
            (unsigned)looper.program[layer], keymap.octave, chicks[0] ? chicks : "none");
 }
 
+/* The layers recorded with Pump: their CC11 ducks on every beat, at the loop's own time (MIDI_LINK_LEAD_US ahead). */
+static void layers_pump(int64_t now)
+{
+    static int64_t sent_us;
+    static int sent[LOOPER_LAYERS] = {-1, -1, -1, -1};
+    if (now - sent_us < FX_PUMP_US) return;
+    sent_us = now;
+    int64_t at = now + MIDI_LINK_LEAD_US;
+    for (size_t l = 0; l < LOOPER_LAYERS; l++) {
+        if (!(looper.pump & (1u << l)) || l >= looper.n_layers) {
+            sent[l] = -1;
+            continue;
+        }
+        int level = looper.keys[l] * fx_pump_level(&fx, at) / 100;
+        if (level == sent[l]) continue;
+        sent[l] = level;
+        uint8_t cc[3] = {(uint8_t)(0xb0 | (LOOP_CH + l)), 11, (uint8_t)level};
+        send_at(cc, 3, NULL, &at);
+        cc[0] = (uint8_t)(0xb0 | LOOP_ECHO_CH(l));
+        send_at(cc, 3, NULL, &at);
+    }
+}
+
 /* The chicks' effects: live, sent as it happens like the keys. */
 static void fx_run(int64_t now)
 {
@@ -995,11 +1018,16 @@ void app_main(void)
         /* A layer just added keeps the filter and reverb it was played with. */
         static size_t frozen;
         if (looper.n_layers < frozen) frozen = looper.n_layers; /* undone or erased */
+        looper.pump &= (uint8_t)((1u << looper.n_layers) - 1);
         for (; frozen < looper.n_layers; frozen++) {
             mixer_freeze_layer(&mixer, frozen, send_midi, NULL);
             looper.pluck[frozen] = mixer.layer_pluck[frozen];
+            looper.keys[frozen] = mixer.layer_keys[frozen];
+            if (fx.on[FX_PUMP])
+                looper.pump |= (uint8_t)(1u << frozen); /* it keeps pumping (the user, 2026-12-17) */
             log_layer(frozen);
         }
+        layers_pump(t);
         dots_run(t);
         if (t >= next_leds) {
             next_leds = t + LEDS_PERIOD_US;

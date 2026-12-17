@@ -556,6 +556,35 @@ static void test_a_layer_keeps_the_reverb_turned_while_recording(void)
     TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 64));
 }
 
+static int cc11s(size_t from, uint8_t ch)
+{
+    int c = 0;
+    for (size_t i = from; i < rec.n; i++) {
+        if (rec.e[i].len == 3 && rec.e[i].msg[0] == (0xb0 | ch) && rec.e[i].msg[1] == 11) c++;
+    }
+    return c;
+}
+
+static void test_a_pumped_layer_leaves_its_keys_level_to_main(void)
+{
+    looper_pot(&l, 0, MIXER_KEYS, 100);
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    looper_pot(&l, 3600000, MIXER_KEYS, 60);
+    note_p(3900000, 64, false, 19);
+    run(3050000, 4990000);
+    looper_record(&l, 5000000, midi_rec, &rec);
+    l.pump = 1u << 1; /* main.c: closed with Pump on */
+    size_t start = rec.n;
+    run(5000000, 6990000);
+    TEST_ASSERT_EQUAL(0, cc11s(start, LOOP_CH + 1)); /* main.c sends it, pumped */
+    TEST_ASSERT_EQUAL(60, l.keys[1]);                /* from where it is now */
+    l.pump = 0;
+    start = rec.n;
+    run(7000000, 8990000);
+    TEST_ASSERT_GREATER_THAN(0, cc11s(start, LOOP_CH + 1)); /* not pumped: played as recorded */
+}
+
 static void test_pots_left_alone_add_nothing(void)
 {
     looper_pot(&l, 0, MIXER_REVERB, 40);
@@ -786,6 +815,7 @@ int main(void)
     RUN_TEST(test_a_layer_of_400_notes_keeps_its_end);
     RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_keeps_the_reverb_turned_while_recording);
+    RUN_TEST(test_a_pumped_layer_leaves_its_keys_level_to_main);
     RUN_TEST(test_pots_left_alone_add_nothing);
     RUN_TEST(test_the_first_layer_keeps_its_pot_moves_without_moving_its_start);
     RUN_TEST(test_clear_forgets_the_loop);

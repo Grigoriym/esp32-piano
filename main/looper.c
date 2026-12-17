@@ -507,6 +507,21 @@ void looper_capture(looper_t *l, int64_t now_us, const uint8_t *msg, size_t len,
     }
 }
 
+/* A recorded pot move, played on the layer's channel and its echoes'; false: not one. */
+static bool play_pot(looper_t *l, const looper_event_t *e, midi_send_fn send, void *ctx)
+{
+    int pot = pot_of(e->msg);
+    if (pot < 0) return false;
+    if (pot == MIXER_KEYS) {
+        l->keys[e->layer] = e->msg[2];
+        if (l->pump & (1u << e->layer)) return true; /* main.c sends it, pumped */
+    }
+    mixer_send_pot_to(e->msg[0] & 0x0f, (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer], send, ctx);
+    mixer_send_pot_to(LOOP_ECHO_CH(e->layer), (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer], send,
+                      ctx); /* its echoes too */
+    return true;
+}
+
 void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
 {
     if (l->state != LOOPER_PLAYING) return;
@@ -528,14 +543,7 @@ void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
             if (l->mute_flip && l->start_us + e->t_us >= l->mute_at_us) apply_mutes(l, send, ctx);
             l->pos++;
             l->due_us = l->start_us + e->t_us;
-            int pot = pot_of(e->msg);
-            if (pot >= 0) {
-                mixer_send_pot_to(e->msg[0] & 0x0f, (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer], send,
-                                  ctx);
-                mixer_send_pot_to(LOOP_ECHO_CH(e->layer), (mixer_pot_t)pot, e->msg[2], l->pluck[e->layer],
-                                  send, ctx); /* its echoes too */
-                continue;
-            }
+            if (play_pot(l, e, send, ctx)) continue;
             if (is_note(e->msg)) {
                 bool on = (e->msg[0] & 0xf0) == 0x90 && e->msg[2];
                 if (on && (l->muted & (1u << e->layer))) continue;

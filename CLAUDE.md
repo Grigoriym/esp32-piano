@@ -650,7 +650,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 Rise, Tape, Stutter are gone (older notes and songs still name them). Chord: the key + A minor's 3rd and 5th (`fx_chord`,
 a major triad off the scale); Sub: the root an octave down; Gate: held keys sound only the first half of each 16th
 (a press in the closed half waits for the next open); Pump: CC11 on KEY_CH = Keys knob x `fx_pump_level` (20% on each
-beat, back by 70% of it), every 25 ms when it changes, live only; off sends the Keys knob's CC11 again. Chord, Gate,
+beat, back by 70% of it), every 25 ms when it changes; off sends the Keys knob's CC11 again. A layer closed with Pump on
+keeps pumping (`looper.pump` bit, `layers_pump` in main.c sends CC11 = `looper.keys[l]` x the pump level at the loop's
+time, 150 ms ahead; the looper skips that layer's recorded Keys moves and only updates `looper.keys`). Chord, Gate,
 Sub are notes on KEY_CH, so a layer records them (`save_song` then shows their notes as keys). Screen letters
 `E C O A  P G S W`. Not rendered first: Pump's CC11 steps every 25 ms could zipper; judge by ear.
 **FluidSynth gain 1.0 -> 0.4 (2026-12-17, night)**: the user heard a rasp on held chords (DISCO, 3 layers, reverb 97,
