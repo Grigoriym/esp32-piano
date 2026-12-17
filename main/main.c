@@ -380,7 +380,16 @@ static const struct {
     const char *name;
     adc_channel_t ch;
     bool flip; /* wired backwards: VOLUME's max end is on GND */
-} BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true}, {"tone", ADC_CHANNEL_8, false}};
+    int mid;   /* the reading (after flip) with the lever in the slot's middle: log-taper tracks */
+} BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true, 1011}, {"tone", ADC_CHANNEL_8, false, 3114}};
+
+/* A log-taper track as two straight halves (the lever in the middle read volume 24%, tone 76%, the
+ * user, 2026-12-17): the reading -> the lever's place, 0..4095, the middle at 2048. */
+static int bbox_straight(int raw, int mid)
+{
+    if (raw <= mid) return raw * 2048 / mid;
+    return 2048 + (raw - mid) * 2047 / (4095 - mid);
+}
 
 static void bbox_init(void)
 {
@@ -419,10 +428,12 @@ static void bbox_read(void)
         if (!n) continue;
         int raw = sum / n;
         if (BBOX_SLIDER[i].flip) raw = 4095 - raw;
+        int adc_raw = raw;
+        raw = bbox_straight(raw, BBOX_SLIDER[i].mid);
         int d = raw - last[i];
         if (d >= BBOX_STEP || d <= -BBOX_STEP || ((raw == 0 || raw >= 4095) && raw != last[i])) {
             last[i] = raw;
-            printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, raw);
+            printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, adc_raw);
             box_value[i] = raw * 100 / 4095;
             box_at[i] = esp_timer_get_time();
             if (i == 0) keymap_set_volume(&keymap, raw * 127 / 4095, send_midi, NULL); /* the master */
