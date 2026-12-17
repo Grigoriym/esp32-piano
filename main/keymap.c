@@ -209,9 +209,8 @@ keymap_action_t keymap_event(keymap_t *k, size_t r, size_t c, bool down, midi_se
         k->octave = clamp(k->octave + (c == 0 ? 1 : -1), -MAX_OCTAVE, MAX_OCTAVE);
         snprintf(what, sizeof(what), "octave %+d (next notes)", k->octave);
         send(NULL, 0, what, ctx);
-    } else if (r == 5 && c <= 3) { /* VOLUME+ / VOLUME- */
-        k->volume = clamp(k->volume + (c == 2 ? VOLUME_STEP : -VOLUME_STEP), 0, 127);
-        send_volume(k, send, ctx);
+    } else if (r == 5 && c <= 3) { /* VOLUME+ / VOLUME-: the metronome's volume (main.c, mixer_click_step) */
+        return c == 2 ? KEYMAP_METRO_LOUDER : KEYMAP_METRO_QUIETER;
     } else if (r == 5 && c == 4) {
         reset(k, send, ctx);
         return KEYMAP_RESET;

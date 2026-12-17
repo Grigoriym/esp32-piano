@@ -72,16 +72,13 @@ static void test_octave_stops_at_two(void)
     TEST_ASSERT_EQUAL(-MAX_OCTAVE, k.octave);
 }
 
-static void test_volume_steps_and_clamps(void)
+static void test_volume_buttons_are_the_metronome(void)
 {
-    keymap_event(&k, 5, 3, true, midi_rec, &rec); /* VOLUME- from the default 127 */
-    assert_msg(0, 0xb0 | KEY_CH, 7, 111);
-    assert_msg(1, 0xb0 | DRUM_CH, 7, 111);
-    keymap_event(&k, 5, 2, true, midi_rec, &rec); /* VOLUME+ */
-    keymap_event(&k, 5, 2, true, midi_rec, &rec);
+    /* VOLUME +/- are the metronome's volume since 2026-12-17: the master is the boom box slider */
+    TEST_ASSERT_EQUAL(KEYMAP_METRO_QUIETER, keymap_event(&k, 5, 3, true, midi_rec, &rec));
+    TEST_ASSERT_EQUAL(KEYMAP_METRO_LOUDER, keymap_event(&k, 5, 2, true, midi_rec, &rec));
+    TEST_ASSERT_EQUAL(0, rec.n);
     TEST_ASSERT_EQUAL(127, k.volume);
-    for (int i = 0; i < 20; i++) keymap_event(&k, 5, 3, true, midi_rec, &rec);
-    TEST_ASSERT_EQUAL(0, k.volume);
 }
 
 static void test_the_volume_slider_sets_the_master(void)
@@ -259,7 +256,7 @@ int main(void)
     RUN_TEST(test_key_1_is_F3_and_key_32_is_C6);
     RUN_TEST(test_note_off_matches_the_note_on_after_an_octave_change);
     RUN_TEST(test_octave_stops_at_two);
-    RUN_TEST(test_volume_steps_and_clamps);
+    RUN_TEST(test_volume_buttons_are_the_metronome);
     RUN_TEST(test_the_volume_slider_sets_the_master);
     RUN_TEST(test_a_layer_level_sits_under_the_master);
     RUN_TEST(test_reset_restores_the_defaults);

@@ -100,14 +100,29 @@ static void test_a_one_level_hop_is_not_a_turn(void)
 static void test_click_pot_is_cc11_on_the_metronome_channel(void)
 {
     midi_rec_t r = {0};
-    turn(MIXER_CLICK, 40, 10);
-    TEST_ASSERT_EQUAL(40, m.click);
-    mixer_send_fx(&m, MIXER_CLICK, midi_rec, &r);
+    mixer_click_step(&m, -1, midi_rec, &r); /* VOLUME- from 127 */
+    TEST_ASSERT_EQUAL(127 - MIXER_CLICK_STEP, m.click);
     TEST_ASSERT_EQUAL(1, r.n);
     TEST_ASSERT_EQUAL_HEX8(0xb0 | METRO_CH, r.e[0].msg[0]);
     TEST_ASSERT_EQUAL(11, r.e[0].msg[1]);
-    TEST_ASSERT_EQUAL(40, r.e[0].msg[2]);
-    TEST_ASSERT_EQUAL_STRING("metro volume 40", r.e[0].what);
+    TEST_ASSERT_EQUAL(127 - MIXER_CLICK_STEP, r.e[0].msg[2]);
+    TEST_ASSERT_EQUAL_STRING("metro volume 111", r.e[0].what);
+    for (int i = 0; i < 20; i++) mixer_click_step(&m, -1, midi_rec, &r);
+    TEST_ASSERT_EQUAL(0, m.click);
+    for (int i = 0; i < 20; i++) mixer_click_step(&m, 1, midi_rec, &r);
+    TEST_ASSERT_EQUAL(127, m.click);
+}
+
+static void test_drive_pot_is_cc116_on_channel_16(void)
+{
+    midi_rec_t r = {0};
+    TEST_ASSERT_EQUAL(0, m.drive); /* dry at boot */
+    turn(MIXER_DRIVE, 90, 10);
+    mixer_send_fx(&m, MIXER_DRIVE, midi_rec, &r);
+    TEST_ASSERT_EQUAL(1, r.n);
+    TEST_ASSERT_EQUAL_HEX8(0xbf, r.e[0].msg[0]);
+    TEST_ASSERT_EQUAL(MIXER_DRIVE_CC, r.e[0].msg[1]);
+    TEST_ASSERT_EQUAL(90, r.e[0].msg[2]);
 }
 
 static void test_scale(void)
@@ -389,6 +404,7 @@ int main(void)
     RUN_TEST(test_noise_does_not_flicker);
     RUN_TEST(test_turning_is_followed);
     RUN_TEST(test_click_pot_is_cc11_on_the_metronome_channel);
+    RUN_TEST(test_drive_pot_is_cc116_on_channel_16);
     RUN_TEST(test_scale);
     RUN_TEST(test_apply);
     RUN_TEST(test_effects_start_open_and_dry);

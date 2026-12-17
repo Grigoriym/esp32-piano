@@ -110,9 +110,11 @@ typedef struct {
     int octave;         /* -2..2 */
     const char *beat;   /* the drum beat playing in plain words, "Breakbeat"; NULL: off */
     int beat_bpm;
-    bool metro_on;   /* clicking */
-    int metro_bpm;   /* its tempo, on or off (the beat's while it plays, else pot 6's); 0: none */
-    int metro_flash; /* its dot: 0 dark, 1 a click, 2 a beat 1 (metronome.h) */
+    bool metro_on;     /* clicking */
+    int metro_bpm;     /* its tempo, on or off (the beat's while it plays, else pot 6's); 0: none */
+    int metro_flash;   /* its dot: 0 dark, 1 a click, 2 a beat 1 (metronome.h) */
+    bool metro_vol_on; /* VOLUME +/- just pressed: the header shows "Metro volume N%" */
+    int metro_vol;     /* the metronome's volume, 0..100 % */
     uint8_t
         fx; /* the chicks' effects on: bit per fx_kind_t (fx.h), Echo Hold Octave Arp, Rise Tape Stutter Wide */
     ui_loop_t loop;

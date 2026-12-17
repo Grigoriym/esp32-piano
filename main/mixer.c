@@ -12,6 +12,7 @@ void mixer_init(mixer_t *m)
 {
     memset(m, 0, sizeof(*m));
     m->beat = m->click = m->keys = m->filter = m->metro = MIXER_LEVEL;
+    m->drive = 0;
     for (size_t i = 0; i < LOOPER_LAYERS; i++) m->layer_filter[i] = m->layer_keys[i] = MIXER_LEVEL;
     for (size_t i = 0; i < MIXER_POTS; i++) m->pot[i] = m->rest[i] = MIXER_LEVEL;
     m->pot[MIXER_REVERB] = m->rest[MIXER_REVERB] = 0;
@@ -40,7 +41,7 @@ static void apply(mixer_t *m, mixer_pot_t pot)
         case MIXER_FILTER: m->filter = v; break;
         case MIXER_REVERB: m->reverb = v; break;
         case MIXER_METRO: m->metro = v; break;
-        case MIXER_CLICK: m->click = v; break;
+        case MIXER_DRIVE: m->drive = v; break;
         case MIXER_PLUCK: m->pluck = v; break;
         case MIXER_GLIDE: m->glide = v; break;
         case MIXER_RELEASE: m->release = v; break;
@@ -254,11 +255,14 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
         uint8_t level = m->pot[pot];
         nrpn_of(pot, level, &gen, &offset);
         snprintf(what, sizeof(what), "%s %u (%+d)", NAME[pot], (unsigned)level, offset);
-    } else if (pot == MIXER_KEYS || pot == MIXER_CLICK) {
-        bool keys = pot == MIXER_KEYS;
-        uint8_t level = keys ? m->keys : m->click;
-        snprintf(what, sizeof(what), "%s %u", keys ? "keys" : "metro volume", (unsigned)level);
-        uint8_t cc[3] = {(uint8_t)(0xb0 | (keys ? KEY_CH : METRO_CH)), 11, level};
+    } else if (pot == MIXER_KEYS) {
+        snprintf(what, sizeof(what), "keys %u", (unsigned)m->keys);
+        uint8_t cc[3] = {(uint8_t)(0xb0 | KEY_CH), 11, m->keys};
+        send(cc, 3, what, ctx);
+        return;
+    } else if (pot == MIXER_DRIVE) {
+        snprintf(what, sizeof(what), "drive %u", (unsigned)m->drive);
+        uint8_t cc[3] = {0xb0 | 15, MIXER_DRIVE_CC, m->drive};
         send(cc, 3, what, ctx);
         return;
     } else {
@@ -266,6 +270,21 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
     }
     for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++)
         send_nrpn(ch, gen, offset, ch == 0 ? what : NULL, send, ctx);
+}
+
+void mixer_send_click(const mixer_t *m, midi_send_fn send, void *ctx)
+{
+    char what[24];
+    snprintf(what, sizeof(what), "metro volume %u", (unsigned)m->click);
+    uint8_t cc[3] = {0xb0 | METRO_CH, 11, m->click};
+    send(cc, 3, what, ctx);
+}
+
+void mixer_click_step(mixer_t *m, int dir, midi_send_fn send, void *ctx)
+{
+    int v = m->click + dir * MIXER_CLICK_STEP;
+    m->click = (uint8_t)(v < 0 ? 0 : v > MIXER_LEVEL ? MIXER_LEVEL : v);
+    mixer_send_click(m, send, ctx);
 }
 
 void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void *ctx)

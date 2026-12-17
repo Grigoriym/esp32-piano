@@ -146,14 +146,14 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
     <div class="ksecs">
       <div class="ksec"><h3>Piano: buttons</h3><div class="tiles across">
         <div class="tile"><b>Style buttons</b><span>SLOW ROCK, ROCK, NEW AGE, DISCO, MARCH, WALTZ, SAMBA, BLUES</span></div>
-        <div class="tile"><b>Control buttons</b><span>TEMPO +/−, VOLUME +/−, RESET, RECORD, REPLAY, SELECT, DEMO</span></div>
+        <div class="tile"><b>Control buttons</b><span>TEMPO +/− (octave), VOLUME +/− (Metro volume), RESET, RECORD, REPLAY, SELECT, DEMO</span></div>
         <div class="tile"><b>Animals</b><span>DOG, FROG, RED BIRD, BLUE BIRD</span></div>
         <div class="tile"><b>Chicks 1-8</b><span>1-4 the top row, 5-8 the bottom row, from the left</span></div>
       </div></div>
       <div class="ksec"><h3>Boom box: the knob plate (10 knobs)</h3><div class="tiles across">
         <div class="tile"><b>Beat, Keys</b><span>Volume group</span></div>
-        <div class="tile"><b>Filter, Reverb, Pluck, Glide, Release, Tremolo</b><span>Effects group</span></div>
-        <div class="tile"><b>Metro tempo, Metro volume</b><span>Metronome group</span></div>
+        <div class="tile"><b>Filter, Reverb, Pluck, Glide, Release, Tremolo, Drive</b><span>Effects group</span></div>
+        <div class="tile"><b>Metro tempo</b><span>Metronome group (Metro volume is the VOLUME +/- buttons)</span></div>
       </div></div>
       <div class="ksec wide"><h3>Boom box: its own controls</h3><div class="tiles across">
         <div class="tile"><b>VOLUME slider</b><span>The front slider: the master volume, metronome included</span></div>
@@ -171,8 +171,8 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
         <h3><span class="dot" style="background:var(--red)"></span>Control</h3>
         <table>
           <tr><td>RESET</td><td>Back to normal: piano sound, full volume, normal octave, every note off, demo and beat stopped, loop erased</td></tr>
-          <tr><td>VOLUME +</td><td>Louder, one step per press (the boom box's VOLUME slider does the same; it wins once moved)</td></tr>
-          <tr><td>VOLUME −</td><td>Quieter, one step per press</td></tr>
+          <tr><td>VOLUME +</td><td>Metro volume: the metronome louder, 8 presses from silent to full; the screen's top line shows it. The master volume is the boom box's VOLUME slider</td></tr>
+          <tr><td>VOLUME −</td><td>Metro volume: the metronome quieter</td></tr>
           <tr><td>TEMPO +</td><td>Keys one octave up (up to two)</td></tr>
           <tr><td>TEMPO −</td><td>Keys one octave down (down to two)</td></tr>
           <tr><td>DEMO</td><td>Plays the Megalovania opening twice; press again to stop</td></tr>
@@ -201,7 +201,7 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
         <h3><span class="dot" style="background:var(--green)"></span>Animals play drums</h3>
         <table>
           <tr><td>DOG</td><td>Bass drum</td></tr>
-          <tr><td>FROG</td><td>Metronome on / off (its knobs: Metro tempo and Metro volume, the last two in the bottom row)</td></tr>
+          <tr><td>FROG</td><td>Metronome on / off (its speed: the Metro tempo knob, the last in the bottom row; its loudness: VOLUME +/-)</td></tr>
           <tr><td>RED BIRD</td><td>High-mid tom</td></tr>
           <tr><td>BLUE BIRD</td><td>Undo the last loop layer (see above)</td></tr>
         </table>
@@ -224,8 +224,8 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
       </div>
       <div class="prow">
         <div class="tile k fx"><small>Effect</small><b>Tremolo</b><span>Left none, right the volume pulses fast, at the top it chops</span></div>
+        <div class="tile k fx"><small>Effect</small><b>Drive</b><span>Left clean, right gritty and loud: everything the PC plays, beat included (on the PC, like the TONE slider)</span></div>
         <div class="tile k met"><small>Metronome</small><b>Metro tempo</b><span>60-180 bpm (with a beat playing it follows the beat)</span></div>
-        <div class="tile k met"><small>Metronome</small><b>Metro volume</b><span>The click's loudness (FROG turns it on and off)</span></div>
       </div>
     </div>
   </section>

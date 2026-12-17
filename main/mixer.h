@@ -65,7 +65,7 @@
 
 typedef enum {
     MIXER_BEAT,
-    MIXER_CLICK,
+    MIXER_DRIVE, /* was the metronome's volume (VOLUME +/- since 2026-12-17) */
     MIXER_KEYS,
     MIXER_FILTER,
     MIXER_REVERB,
@@ -83,7 +83,8 @@ typedef struct {
     int64_t moved_us[MIXER_POTS];   /* when it was last turned; 0: not since boot */
     int64_t changed_us[MIXER_POTS]; /* when its level last changed */
     uint8_t rest[MIXER_POTS];       /* level at the last turn: moved_us needs MIXER_TURN from it */
-    uint8_t beat, click, keys, filter, reverb, metro, pluck, glide, release, tremolo;
+    uint8_t beat, drive, keys, filter, reverb, metro, pluck, glide, release, tremolo;
+    uint8_t click;     /* the metronome's volume: VOLUME +/- (mixer_click_step), not a pot */
     int8_t shape_sent; /* the live channels' pluck envelope: 1 on, 0 off, -1 unknown (resend) */
     uint8_t layer_filter[LOOPER_LAYERS], layer_reverb[LOOPER_LAYERS]; /* frozen when added */
     uint8_t layer_keys[LOOPER_LAYERS];                                /* pot 3's fader, frozen the same way */
@@ -105,6 +106,17 @@ size_t mixer_apply(const uint8_t *msg, size_t len, uint8_t level, uint8_t *out);
 
 /* Sends pot 2's, 3's, 4's, 5's, pluck's, glide's, release's or tremolo's setting to the live channels (what: for the log, once). */
 void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx);
+
+/* The Drive knob (2026-12-17): CC MIXER_DRIVE_CC on channel 16, read by tools/tone.py on the PC
+ * (a tanh drive in the TONE filter-chain, on everything the PC plays). */
+#define MIXER_DRIVE_CC 116
+
+/* VOLUME + / - (2026-12-17): the metronome's volume a step up or down (dir +1 / -1), and sends it. */
+#define MIXER_CLICK_STEP 16
+void mixer_click_step(mixer_t *m, int dir, midi_send_fn send, void *ctx);
+
+/* The metronome's volume: CC11 on METRO_CH. */
+void mixer_send_click(const mixer_t *m, midi_send_fn send, void *ctx);
 
 /* The filter at level (0-127, as pot 4) on one channel, lowered by a pluck (its level): the chicks' Rise and Tape (fx.h). */
 void mixer_send_filter_to(uint8_t ch, uint8_t level, uint8_t pluck, midi_send_fn send, void *ctx);

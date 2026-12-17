@@ -59,15 +59,17 @@ typedef struct {
 
 typedef enum {
     KEYMAP_NONE,
-    KEYMAP_DEMO,   /* DEMO pressed */
-    KEYMAP_RESET,  /* RESET pressed (its MIDI is already sent) */
-    KEYMAP_RECORD, /* RECORD pressed */
-    KEYMAP_REPLAY, /* REPLAY pressed */
-    KEYMAP_SELECT, /* SELECT pressed */
-    KEYMAP_STYLE,  /* a style button pressed (its program change is already sent) */
-    KEYMAP_METRO,  /* FROG pressed: the metronome (metronome.h) */
-    KEYMAP_UNDO,   /* BLUE BIRD pressed: drop the last loop layer (looper_undo) */
-    KEYMAP_FX,     /* a chick pressed or let go: effect k->fx (fx.h's order = chicks 1-8), k->fx_down */
+    KEYMAP_DEMO,         /* DEMO pressed */
+    KEYMAP_RESET,        /* RESET pressed (its MIDI is already sent) */
+    KEYMAP_RECORD,       /* RECORD pressed */
+    KEYMAP_REPLAY,       /* REPLAY pressed */
+    KEYMAP_SELECT,       /* SELECT pressed */
+    KEYMAP_STYLE,        /* a style button pressed (its program change is already sent) */
+    KEYMAP_METRO,        /* FROG pressed: the metronome (metronome.h) */
+    KEYMAP_UNDO,         /* BLUE BIRD pressed: drop the last loop layer (looper_undo) */
+    KEYMAP_FX,           /* a chick pressed or let go: effect k->fx (fx.h's order = chicks 1-8), k->fx_down */
+    KEYMAP_METRO_LOUDER, /* VOLUME + (2026-12-17: the metronome's volume; the master is the boom box slider) */
+    KEYMAP_METRO_QUIETER, /* VOLUME - */
 } keymap_action_t;
 
 void keymap_init(keymap_t *k);

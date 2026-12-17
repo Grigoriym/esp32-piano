@@ -646,6 +646,12 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**2026-12-17 (night): VOLUME +/- = Metro volume** (`KEYMAP_METRO_LOUDER/QUIETER`, `mixer_click_step`, 8 steps,
+the header shows `Metro volume N%` 1.5 s); **the knob on GPIO2 (bottom row, middle) = Drive, GPIO1 (last) = Metro tempo**
+(the user's swap, firmware only). Drive: CC 116 on channel 16 -> `tools/tone.py` -> a tanh built from PipeWire 1.0's
+builtins in `tools/tone.conf` (1 - 2/(exp(2gx)+1); 1.0.5 has no sqrt/tanh, no LADSPA installed), dry/wet mix, on the
+whole PC mix (beat included: FluidSynth has no distortion). Checked with a test tone through a copy of the chain: clean at
+0, strong odd harmonics at the top. Not yet heard by the user.
 **Control names (2026-12-17, the user's ask: "click" and "metro" told them nothing): one set, used everywhere** (cheat
 sheet's new Names section, Check screen, `POT` log lines, replies): knobs Beat, Keys, Filter, Reverb, Pluck, Glide,
 Release, Tremolo, Metro tempo, Metro volume; boom box VOLUME slider, TONE slider, TAPE/RADIO switch, Screen knob (the

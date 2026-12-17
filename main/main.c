@@ -108,8 +108,8 @@ static const struct {
     mixer_pot_t pot;
     adc_channel_t ch;
 } ADC_POT[ADC_POTS] = {
-    {MIXER_CLICK, ADC_CHANNEL_0}, /* GPIO1 */
-    {MIXER_METRO, ADC_CHANNEL_1}, /* GPIO2 */
+    {MIXER_METRO, ADC_CHANNEL_0}, /* GPIO1: the bottom row's last knob */
+    {MIXER_DRIVE, ADC_CHANNEL_1}, /* GPIO2: the bottom row's middle (the user swapped them, 2026-12-17) */
 };
 /* Each ADS1115's A0-A3. */
 static const mixer_pot_t ADS_POT[ADS_N][4] = {
@@ -117,9 +117,8 @@ static const mixer_pot_t ADS_POT[ADS_N][4] = {
     {MIXER_BEAT, MIXER_KEYS, MIXER_FILTER, MIXER_REVERB},
 };
 /* The knobs' names, the same everywhere: cheat sheet, Check screen, this log (2026-12-17, the user's ask). */
-static const char *const POT_NAME[MIXER_POTS] = {"beat",    "metro volume", "keys",  "filter",
-                                                 "reverb",  "metro tempo",  "pluck", "glide",
-                                                 "release", "tremolo"};
+static const char *const POT_NAME[MIXER_POTS] = {"beat",        "drive", "keys",  "filter",  "reverb",
+                                                 "metro tempo", "pluck", "glide", "release", "tremolo"};
 
 static keymap_t keymap;
 static demo_t demo;
@@ -148,6 +147,8 @@ static char last_press[16];
 static int64_t press_at;
 static const char *last_knob = "";
 static int64_t knob_at;
+static int64_t click_shown_at; /* VOLUME +/- pressed: the header shows the metronome's volume for a while */
+#define CLICK_SHOWN_US 1500000
 
 static esp_err_t mcp_write(uint8_t reg, uint8_t v)
 {
@@ -503,6 +504,7 @@ static void pots_read(int64_t now)
         for (size_t i = 0; i < MIXER_POTS; i++) fx_due[i] = i != MIXER_BEAT && i != MIXER_METRO;
         mixer.shape_sent = -1; /* the pluck's envelope too */
         if (metro.on) metro_setup(send_midi, NULL);
+        mixer_send_click(&mixer, send_midi, NULL);
         fx_setup(send_midi, NULL);
         keymap_set_volume(&keymap, keymap.volume, send_midi, NULL); /* the slider's, or the buttons' */
         send_tone();
@@ -593,7 +595,7 @@ static void check_state(ui_check_t *k)
     /* The plate's order: rows 3-4-3, each from the left (the user, 2026-12-14). */
     static const mixer_pot_t ORDER[UI_CHECK_POTS] = {MIXER_BEAT,  MIXER_KEYS,  MIXER_FILTER,  MIXER_REVERB,
                                                      MIXER_PLUCK, MIXER_GLIDE, MIXER_RELEASE, MIXER_TREMOLO,
-                                                     MIXER_METRO, MIXER_CLICK};
+                                                     MIXER_DRIVE, MIXER_METRO};
     int64_t now = esp_timer_get_time();
     for (int i = 0; i < UI_CHECK_POTS; i++) {
         k->pot[i] = mixer.pot[ORDER[i]];
@@ -636,6 +638,8 @@ static void show(const matrix_t *m)
     s.beat_bpm = beat ? beat->bpm : 0;
     s.metro_on = metro.on;
     s.metro_bpm = beat ? beat->bpm : metro.bpm > 0 ? metro.bpm : 120;
+    s.metro_vol_on = click_shown_at && esp_timer_get_time() - click_shown_at < CLICK_SHOWN_US;
+    s.metro_vol = mixer.click * 100 / 127;
     s.metro_flash = metro_flash(&metro, esp_timer_get_time());
     s.screen = screen_shown;
     s.dbg = debug_stats;
@@ -761,11 +765,19 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
             break;
         case KEYMAP_STYLE: break; /* the keys' sound only: a playing beat stays as it is */
         case KEYMAP_UNDO: looper_undo(&looper, send_at, &at); break;
+        case KEYMAP_METRO_LOUDER: /* VOLUME + */
+            mixer_click_step(&mixer, 1, send_midi, NULL);
+            click_shown_at = now;
+            break;
+        case KEYMAP_METRO_QUIETER: /* VOLUME - */
+            mixer_click_step(&mixer, -1, send_midi, NULL);
+            click_shown_at = now;
+            break;
         case KEYMAP_METRO:
             metro_toggle(&metro, at, send_at, &metro.due_us);
             /* On a playing loop: its bars from the loop's start, not from the press. */
             if (metro.on && looper.state == LOOPER_PLAYING) metro_align(&metro, looper.start_us, at);
-            if (metro.on) mixer_send_fx(&mixer, MIXER_CLICK, send_midi, NULL);
+            if (metro.on) mixer_send_click(&mixer, send_midi, NULL);
             break;
         case KEYMAP_FX: fx_button(&fx, (fx_kind_t)keymap.fx, keymap.fx_down, now, send_fx, NULL); break;
         case KEYMAP_RESET:

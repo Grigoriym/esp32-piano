@@ -27,12 +27,13 @@ static bool same(const ui_state_t *a, const ui_state_t *b)
            && a->volume == b->volume && a->octave == b->octave && a->beat == b->beat
            && a->beat_bpm == b->beat_bpm && a->loop == b->loop && a->loop_layers == b->loop_layers
            && a->screen == b->screen && a->keys == b->keys && a->held == b->held
-           && memcmp(a->notes, b->notes, sizeof(a->notes)) == 0 && a->metro_on == b->metro_on
-           && a->metro_bpm == b->metro_bpm && a->metro_flash == b->metro_flash && a->fx == b->fx
-           && a->layer_cursor == b->layer_cursor && a->layer_muted == b->layer_muted
-           && a->layer_pending == b->layer_pending && a->layer_sound[0] == b->layer_sound[0]
-           && a->layer_sound[1] == b->layer_sound[1] && a->layer_sound[2] == b->layer_sound[2]
-           && a->layer_sound[3] == b->layer_sound[3] && memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0
+           && memcmp(a->notes, b->notes, sizeof(a->notes)) == 0 && a->metro_vol_on == b->metro_vol_on
+           && a->metro_vol == b->metro_vol && a->metro_on == b->metro_on && a->metro_bpm == b->metro_bpm
+           && a->metro_flash == b->metro_flash && a->fx == b->fx && a->layer_cursor == b->layer_cursor
+           && a->layer_muted == b->layer_muted && a->layer_pending == b->layer_pending
+           && a->layer_sound[0] == b->layer_sound[0] && a->layer_sound[1] == b->layer_sound[1]
+           && a->layer_sound[2] == b->layer_sound[2] && a->layer_sound[3] == b->layer_sound[3]
+           && memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0
            && memcmp(&a->check, &b->check, sizeof(a->check)) == 0 && a->scope_frame == b->scope_frame
            && a->scope_live == b->scope_live;
 }

@@ -20,7 +20,11 @@ static void dot(canvas_t *c, int cx, int cy, uint16_t color)
 
 static void header(canvas_t *c, const ui_state_t *s)
 {
-    if (s->metro_on && s->metro_bpm) {
+    if (s->metro_vol_on) { /* VOLUME +/- just pressed (2026-12-17) */
+        char vol[24];
+        snprintf(vol, sizeof(vol), "Metro volume %d%%", s->metro_vol);
+        canvas_text(c, &FONT_TEXT, LEFT, 10, vol, ACCENT);
+    } else if (s->metro_on && s->metro_bpm) {
         /* The metronome, on every screen: its tempo and a dot flashing with the
          * click, red on beat 1 (the user, 2026-11-06). Takes DEMO's place. */
         char click[24];
@@ -185,9 +189,8 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
 static void check_screen(canvas_t *c, const ui_state_t *s)
 {
     /* The knobs' names as on the cheat sheet (2026-12-17: "click" and "metro" told the user nothing). */
-    static const char *const NAME[UI_CHECK_POTS] = {"Beat",        "Keys",        "Filter",  "Reverb",
-                                                    "Pluck",       "Glide",       "Release", "Tremolo",
-                                                    "Metro tempo", "Metro volume"};
+    static const char *const NAME[UI_CHECK_POTS] = {"Beat",  "Keys",    "Filter",  "Reverb", "Pluck",
+                                                    "Glide", "Release", "Tremolo", "Drive",  "Metro tempo"};
     const ui_check_t *k = &s->check;
     const int col_w = 120; /* the left column; the right one takes the rest, for "Metro volume" */
     char v[24];
