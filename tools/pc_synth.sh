@@ -39,6 +39,9 @@ TONE_PW=$!
 # Restarted if it ever dies: the filter would stay where it was (2026-12-17, stuck muffled).
 (while true; do python3 tools/tone.py; sleep 1; done) &
 TONE=$!
+# The toy's Scope screen: the wave, down the cable through the bridge (tools/scope.py).
+(while true; do python3 tools/scope.py; sleep 1; done) &
+SCOPE=$!
 
 # Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
 fluidsynth -a pipewire -m alsa_seq -g 1.0 -is \
@@ -52,7 +55,7 @@ BRIDGE=$!
 # docs/live.html, what plays, at http://127.0.0.1:21929/ (not watched: the sound doesn't need it).
 python3 tools/live_server.py >/dev/null 2>&1 &
 LIVE=$!
-trap 'pkill -P $TONE 2>/dev/null; kill $SYNTH $BRIDGE $LIVE $TONE $TONE_PW 2>/dev/null' EXIT
+trap 'pkill -P $TONE 2>/dev/null; pkill -P $SCOPE 2>/dev/null; kill $SYNTH $BRIDGE $LIVE $TONE $SCOPE $TONE_PW 2>/dev/null' EXIT
 
 client() { aconnect -l | sed -nE "s/^client ([0-9]+): '$1.*/\1/p" | head -1; }
 

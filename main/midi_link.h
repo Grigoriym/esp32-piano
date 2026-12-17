@@ -42,3 +42,8 @@ void midi_link_send_at(const uint8_t *msg, size_t len, int64_t at_us);
 /* The next message from the DJ desk (main/desk.h), which the bridge passes down the cable as
  * "DESK ss dd dd" lines; false when none is waiting. */
 bool midi_link_desk(uint8_t msg[3]);
+
+/* The Scope screen's wave (tools/scope.py on the PC, "SCOPE" lines down the cable): the latest one,
+ * MIDI_LINK_SCOPE_N points 0..63 (32 the middle), into out. Returns how many have come so far. */
+#define MIDI_LINK_SCOPE_N 292
+uint32_t midi_link_scope(uint8_t out[MIDI_LINK_SCOPE_N]);

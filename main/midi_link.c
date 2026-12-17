@@ -62,32 +62,65 @@ static void desk_line(const char *line, size_t n)
     xQueueSend(desk_queue, msg, 0); /* full: dropped, the scan is far behind anyway */
 }
 
+static uint8_t scope[MIDI_LINK_SCOPE_N]; /* the latest wave, 0..63 */
+static uint32_t scope_frame;             /* counts the waves that came */
+
+/* "SCOPE " + one char a point ('0' + 0..63). */
+static void scope_line(const char *line, size_t n)
+{
+    if (n != 6 + MIDI_LINK_SCOPE_N || memcmp(line, "SCOPE ", 6) != 0) return;
+    uint8_t v[MIDI_LINK_SCOPE_N];
+    for (size_t i = 0; i < MIDI_LINK_SCOPE_N; i++) {
+        int c = line[6 + i] - '0';
+        if (c < 0 || c > 63) return;
+        v[i] = (uint8_t)c;
+    }
+    taskENTER_CRITICAL(&lock);
+    memcpy(scope, v, sizeof(scope));
+    scope_frame++;
+    taskEXIT_CRITICAL(&lock);
+}
+
+uint32_t midi_link_scope(uint8_t out[MIDI_LINK_SCOPE_N])
+{
+    taskENTER_CRITICAL(&lock);
+    memcpy(out, scope, sizeof(scope));
+    uint32_t f = scope_frame;
+    taskEXIT_CRITICAL(&lock);
+    return f;
+}
+
 bool midi_link_desk(uint8_t msg[3])
 {
     return desk_queue && xQueueReceive(desk_queue, msg, 0) == pdTRUE;
 }
 
-/* "HELLO" and "DESK" lines from the bridge on the USB cable. */
+/* "HELLO", "DESK" and "SCOPE" lines from the bridge on the USB cable. */
 static void serial_hello_task(void *param)
 {
-    char line[16];
+    static char line[8 + MIDI_LINK_SCOPE_N];
     size_t n = 0;
     while (true) {
-        uint8_t c;
-        if (uart_read_bytes(SERIAL_UART, &c, 1, portMAX_DELAY) != 1) continue;
-        if (c == '\n' || c == '\r') {
-            if (n == 5 && memcmp(line, "HELLO", 5) == 0) {
-                bool was = recent(last_serial_hello_us);
-                taskENTER_CRITICAL(&lock);
-                last_serial_hello_us = esp_timer_get_time();
-                taskEXIT_CRITICAL(&lock);
-                if (!was) ESP_LOGI(TAG, "PC bridge on the USB cable");
-            } else {
-                desk_line(line, n);
+        uint8_t chunk[64];
+        int got = uart_read_bytes(SERIAL_UART, chunk, sizeof(chunk), pdMS_TO_TICKS(20));
+        for (int k = 0; k < got; k++) {
+            uint8_t c = chunk[k];
+            if (c == '\n' || c == '\r') {
+                if (n == 5 && memcmp(line, "HELLO", 5) == 0) {
+                    bool was = recent(last_serial_hello_us);
+                    taskENTER_CRITICAL(&lock);
+                    last_serial_hello_us = esp_timer_get_time();
+                    taskEXIT_CRITICAL(&lock);
+                    if (!was) ESP_LOGI(TAG, "PC bridge on the USB cable");
+                } else if (n > 0 && line[0] == 'S') {
+                    scope_line(line, n);
+                } else {
+                    desk_line(line, n);
+                }
+                n = 0;
+            } else if (n < sizeof(line)) {
+                line[n++] = (char)c;
             }
-            n = 0;
-        } else if (n < sizeof(line)) {
-            line[n++] = (char)c;
         }
     }
 }
@@ -96,7 +129,7 @@ static void serial_hello_task(void *param)
  * the HELLO reader. Log lines keep going out as before. */
 static void serial_init(void)
 {
-    if (uart_driver_install(SERIAL_UART, 256, 4096, 0, NULL, 0) != ESP_OK) {
+    if (uart_driver_install(SERIAL_UART, 2048, 4096, 0, NULL, 0) != ESP_OK) {
         ESP_LOGE(TAG, "no UART driver: no MIDI on the cable");
         return;
     }

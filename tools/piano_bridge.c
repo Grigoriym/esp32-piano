@@ -23,6 +23,9 @@
  * messages on its bulk endpoint 0x82 (Mixxx's mapping). A thread reads it with libusb and each
  * message goes down the cable as a line "DESK ss dd dd" (hex); the toy acts on it (main/desk.c).
  *
+ * The Scope screen's wave (tools/scope.py, 2026-12-17) comes as "SCOPE ..." datagrams on
+ * 127.0.0.1:SCOPE_PORT and goes down the cable as a line too.
+ *
  * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
  */
@@ -338,9 +341,10 @@ static bool synth_listening(snd_seq_t *seq, int port)
     return false;
 }
 
-#define DESK_VID 0x06f8
-#define DESK_PID 0xb105
-#define DESK_EP  0x82
+#define SCOPE_PORT 21930 /* tools/scope.py */
+#define DESK_VID   0x06f8
+#define DESK_PID   0xb105
+#define DESK_EP    0x82
 static int desk_pipe[2]; /* the desk thread -> the main loop, which owns the cable */
 
 /* The interface that has the endpoint, or -1. */
@@ -441,6 +445,14 @@ int main(int argc, char **argv)
     pthread_create(&resolver, NULL, resolve_thread, (void *)host);
     pthread_t desk;
     if (pipe(desk_pipe) == 0) pthread_create(&desk, NULL, desk_thread, NULL);
+    int scope = socket(AF_INET, SOCK_DGRAM, 0);
+    struct sockaddr_in local = {
+        .sin_family = AF_INET, .sin_port = htons(SCOPE_PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    if (bind(scope, (struct sockaddr *)&local, sizeof(local)) != 0) {
+        printf("scope: port %d busy, no wave on the toy\n", SCOPE_PORT);
+        close(scope);
+        scope = -1;
+    }
     printf("bridge up, looking for %s\n", host);
     while (true) {
         double t = now_s();
@@ -480,16 +492,17 @@ int main(int argc, char **argv)
         }
         if (wait < 0) wait = 0;
         struct timespec timeout = {.tv_sec = wait / 1000000, .tv_nsec = (wait % 1000000) * 1000};
-        struct pollfd pfd[3] = {{.fd = sock, .events = POLLIN},
+        struct pollfd pfd[4] = {{.fd = sock, .events = POLLIN},
                                 {.fd = ser, .events = POLLIN},
-                                {.fd = desk_pipe[0], .events = POLLIN}};
+                                {.fd = desk_pipe[0], .events = POLLIN},
+                                {.fd = scope, .events = POLLIN}};
         int64_t busy = now_us() - polled; /* the whole pass since the last wait */
         if (busy > STALL_US) {            /* the bridge itself held everything up */
             printf("bridge busy %lld ms\n", (long long)busy / 1000);
         }
         int64_t wake_by = now_us() + wait;
         if (ser < 0) pfd[1].fd = -1; /* ignored by poll */
-        int ready = ppoll(pfd, 3, &timeout, NULL);
+        int ready = ppoll(pfd, 4, &timeout, NULL);
         polled = now_us();
         if (polled - wake_by > STALL_US) { /* the PC didn't run the bridge in time */
             printf("bridge woke %lld ms late\n", (long long)(polled - wake_by) / 1000);
@@ -500,6 +513,14 @@ int main(int argc, char **argv)
             ssize_t got = read(desk_pipe[0], lines, sizeof(lines));
             if (got > 0 && ser >= 0 && write(ser, lines, (size_t)got) != got)
                 printf("cable: desk line lost\n");
+        }
+        if (ready > 0 && scope >= 0 && (pfd[3].revents & POLLIN)) { /* a wave for the Scope screen */
+            char line[400];
+            ssize_t got = recv(scope, line, sizeof(line) - 1, 0);
+            if (got > 0 && ser >= 0 && listening) {
+                line[got++] = '\n';
+                if (write(ser, line, (size_t)got) != got) printf("cable: scope line lost\n");
+            }
         }
         if (ready <= 0) {
             continue;

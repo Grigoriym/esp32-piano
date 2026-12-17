@@ -661,6 +661,18 @@ static void show(const matrix_t *m)
             i < (int)looper.n_layers || looper.dub_events ? looper.program[i] : keymap.program);
     }
     check_state(&s.check);
+    if (screen_shown == UI_SCREEN_SCOPE) { /* the wave from the PC (tools/scope.py) */
+        static uint32_t last_frame;
+        static int64_t last_at;
+        _Static_assert(UI_SCOPE_N == MIDI_LINK_SCOPE_N, "the Scope screen draws one column a point");
+        s.scope_frame = midi_link_scope(s.scope);
+        int64_t t = esp_timer_get_time();
+        if (s.scope_frame != last_frame) {
+            last_frame = s.scope_frame;
+            last_at = t;
+        }
+        s.scope_live = last_at && t - last_at < 1000000;
+    }
     screen_set(&s);
 }
 

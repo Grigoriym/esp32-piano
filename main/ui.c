@@ -330,6 +330,27 @@ static void fx_row(canvas_t *c, uint8_t on)
     }
 }
 
+/* The wave as an oscilloscope draws it: one column a point, joined to the last. */
+static void scope_screen(canvas_t *c, const ui_state_t *s)
+{
+    canvas_text(c, &FONT_TEXT, LEFT, 34, "Scope", MUTED);
+    const int mid = UI_SCOPE_TOP + UI_SCOPE_H / 2;
+    canvas_fill(c, LEFT, mid, UI_SCOPE_N, 1, RGB(50, 58, 96));
+    if (!s->scope_live) {
+        canvas_text_center(c, &FONT_TEXT, mid - 30, "no sound from the PC", MUTED);
+        return;
+    }
+    int prev = -1;
+    for (int i = 0; i < UI_SCOPE_N; i++) {
+        int y = UI_SCOPE_TOP + (63 - (s->scope[i] > 63 ? 63 : s->scope[i])) * (UI_SCOPE_H - 2) / 63;
+        int a = prev < 0 ? y : prev;
+        int top = a < y ? a : y;
+        int bottom = a < y ? y : a;
+        canvas_fill(c, LEFT + i, top, 1, bottom - top + 2, UI_GREEN);
+        prev = y;
+    }
+}
+
 void ui_render(canvas_t *c, const ui_state_t *s)
 {
     canvas_fill(c, 0, 0, CANVAS_W, CANVAS_H, UI_BG);
@@ -349,6 +370,10 @@ void ui_render(canvas_t *c, const ui_state_t *s)
     }
     if (s->screen == UI_SCREEN_CHECK) {
         check_screen(c, s);
+        return;
+    }
+    if (s->screen == UI_SCREEN_SCOPE) {
+        scope_screen(c, s);
         return;
     }
 
