@@ -674,6 +674,33 @@ const PIECES = [
       ['Arp', 'RECORD, hold the keys through the four bars from a red click, RECORD near the end of the loop.'],
     ],
   },
+  {
+    name: '#15 Song #9',
+    compact: true,
+    button: 'DISCO',
+    beat: 'MONDAY',
+    metronome: true,
+    about: 'Your own loop (2026-12-17) on DISCO, the eighties drum machine at 130 bpm with the metronome on: one layer, one key held at a time with Arp on, so each plays as running 16ths. Keys 1, 2, 4, then 5 and 3 in the last bar. Saved from what the toy played (songs/2026-12-17-song-9.mid, three passes). Pluck high (short, punchy notes), filter open, some tremolo and glide. "As the toy plays it" has those knob levels from the toy\'s log; the page synth plays only the notes.',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'Am', 'Am', 'Am'],
+    layers: [
+      {
+        name: 'Arp bass',
+        color: 'bass',
+        hand: 'one hand, normal octave',
+        program: 81,
+        chicks: ['Arp'],
+        fx: { keys: 125, filter: 127, reverb: 45, pluck: 108, release: 58, tremolo: 66, glide: 69 },
+        tip: 'Chick 4 (Arp) on: hold a key and it repeats on the 16ths. Volume: Keys all the way up. Effects: Filter all the way right, Reverb about a third, Pluck nearly all the way right, Glide about half, Release a bit under half, Tremolo about half. Bar 1: key 1 held from the red click. Bar 2: key 2. Bar 3: key 4. Bar 4: key 5 the first half, key 3 the second half.',
+        notes: '0:1/1 1:1/1 2:1/1 3:1/1 4:1/1 5:1/1 6:1/1 7:1/1 8:1/1 9:1/1 10:1/1 11:1/1 12:1/1 13:1/1 14:1/1 15:1/1 16:2/1 17:2/1 18:2/1 19:2/1 20:2/1 21:2/1 22:2/1 23:2/1 24:2/1 25:2/1 26:2/1 27:2/1 28:2/1 29:2/1 30:2/1 31:2/1 32:2/1 33:4/1 34:4/1 35:4/1 36:4/1 37:4/1 38:4/1 39:4/1 40:4/1 41:4/1 42:4/1 43:4/1 44:4/1 45:4/1 46:4/1 47:4/1 48:5/1 49:5/1 50:5/1 51:5/1 52:5/1 53:5/1 54:5/1 55:5/1 56:3/1 57:3/1 58:3/1 59:3/1 60:3/1 61:3/1 62:3/1 63:3/1',
+      },
+    ],
+    plan: [
+      ['Start', 'FROG for the metronome, DISCO, then SELECT: the eighties beat. Chick 4 (Arp) on, the knobs as in the Arp bass layer.'],
+      ['Arp bass', 'RECORD, hold the keys through the four bars from a red click, RECORD near the end of the loop.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until
@@ -773,9 +800,11 @@ const BEATS = {
   DUBSTEP: { kick: 'X.........X.....', clap: '........X.......', hat: 'x.x.x.x.x.x.x.x.', open: '................' }, /* snare + clap on 3 */
   TECHNO: { kick: 'X...X...X...X...', clap: '....X.......X...', hat: 'xx.xxx.xxx.xxx.x', open: '..x...x...x...x.' },
   BREAKS: { kick: 'X.....X...X.....', clap: '....X.......X...', hat: 'x.xxx.x.x.xxx.x.', open: '..............x.' },
+  MONDAY: { kick: 'X...X...X...X...X...X...X...XXXX', clap: '....X.......X.......X.......X...', /* its snare, as a clap here */
+            hat: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.....', open: '..x...x...x...x...x...x...x.....' }, /* two bars */
 };
 function drums(step, t, name) {
-  const beat = BEATS[name], i = step % 16;
+  const beat = BEATS[name], i = step % beat.kick.length; /* 16 steps, or 32 for a two-bar beat */
   if (beat.kick[i] !== '.') kick(t);
   if (beat.clap[i] !== '.') noise(t, 0.15, 'bandpass', 1500, 0.5);
   if (beat.hat[i] !== '.') noise(t, 0.04, 'highpass', 8000, 0.15);
