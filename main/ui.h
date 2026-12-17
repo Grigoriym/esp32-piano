@@ -38,8 +38,8 @@
  *   ▌ 2  Synth              muted       the row the knob is on: lit behind
  *   ▌ 3  Synth         mute at bar      waits for the next bar line
  *
- * The fifth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 pots in the
- * plate's order (rows 3-4-3, read left to right) with their levels, the boom box's VOLUME, TONE and
+ * The fifth screen, Check (2026-12-16, the user's ask: does every control work?): the 10 knobs laid out
+ * as on the plate (rows 3-4-3, 2026-12-17), each name over its level, the boom box's VOLUME, TONE and
  * switch, the last key or button pressed and the knob's last move, and whether each I2C chip answers.
  * Whatever just changed is yellow, so a pot that moves by itself shows.
  *

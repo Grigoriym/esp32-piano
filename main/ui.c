@@ -185,6 +185,12 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
     dbg_line(c, 189, "Up", v, INK);
 }
 
+/* text centred on x. */
+static void text_at(canvas_t *c, const font_t *font, int x, int y, const char *text, uint16_t color)
+{
+    canvas_text(c, font, x - font_text_width(font, text) / 2, y, text, color);
+}
+
 /* The Check screen. */
 static void check_screen(canvas_t *c, const ui_state_t *s)
 {
@@ -192,20 +198,32 @@ static void check_screen(canvas_t *c, const ui_state_t *s)
     static const char *const NAME[UI_CHECK_POTS] = {"Beat",  "Keys",    "Filter",  "Reverb", "Pluck",
                                                     "Glide", "Release", "Tremolo", "Drive",  "Metro tempo"};
     const ui_check_t *k = &s->check;
-    const int col_w = 120; /* the left column; the right one takes the rest, for "Metro volume" */
     char v[24];
-    for (int i = 0; i < UI_CHECK_POTS; i++) {
-        int x = LEFT + (i / 5) * (col_w + 14);
-        int w = i / 5 ? RIGHT - x : col_w;
-        int y = 42 + (i % 5) * 20;
-        bool hot = k->pot_hot & (1 << i);
-        int level = k->pot[i] < 0 ? 0 : k->pot[i] > 127 ? 127 : k->pot[i];
-        canvas_text(c, &FONT_TEXT, x, y, NAME[i],
-                    hot ? ACCENT : MUTED); /* no bar: the long names need the room */
-        snprintf(v, sizeof(v), "%d", level);
-        canvas_text_right(c, &FONT_TEXT, x + w, y, v, hot ? ACCENT : INK);
+    /* As the knobs sit on the boom box plate (2026-12-17, the user's ask): rows of 3, 4, 3, the
+     * rows of 3 centred between the 4's; each knob's name with its level under it. */
+    static const int ROW_START[3] = {0, 3, 7};
+    static const int ROW_N[3] = {3, 4, 3};
+    const int pitch = (RIGHT - LEFT) / 4;
+    for (int r = 0; r < 3; r++) {
+        int y = 40 + r * 36;
+        int first = LEFT + pitch / 2 + (4 - ROW_N[r]) * pitch / 2; /* the first knob's centre */
+        int prev_right = LEFT - 10;
+        for (int j = 0; j < ROW_N[r]; j++) {
+            int i = ROW_START[r] + j;
+            int w = font_text_width(&FONT_TEXT, NAME[i]);
+            int x = first + j * pitch - w / 2;
+            if (x < prev_right + 10) x = prev_right + 10; /* a long name ("Metro tempo") moves over */
+            if (x + w > RIGHT) x = RIGHT - w;
+            prev_right = x + w;
+            int cx = x + w / 2;
+            bool hot = k->pot_hot & (1 << i);
+            int level = k->pot[i] < 0 ? 0 : k->pot[i] > 127 ? 127 : k->pot[i];
+            text_at(c, &FONT_TEXT, cx, y, NAME[i], hot ? ACCENT : MUTED);
+            snprintf(v, sizeof(v), "%d", level);
+            text_at(c, &FONT_TEXT, cx, y + 17, v, hot ? ACCENT : INK);
+        }
     }
-    int y = 146;
+    int y = 150;
     snprintf(v, sizeof(v), k->box_volume < 0 ? "VOLUME ?" : "VOLUME %d", k->box_volume);
     canvas_text(c, &FONT_TEXT, LEFT, y, v, k->box_hot & 1 ? ACCENT : INK);
     snprintf(v, sizeof(v), k->box_tone < 0 ? "TONE ?" : "TONE %d", k->box_tone);
@@ -215,7 +233,7 @@ static void check_screen(canvas_t *c, const ui_state_t *s)
                       : k->box_radio   ? "RADIO"
                                        : "TAPE",
                       k->box_hot & 4 ? ACCENT : INK);
-    y = 167;
+    y = 170;
     canvas_text(c, &FONT_TEXT, LEFT, y, "Last", MUTED);
     if (k->knob_last) { /* one row: whichever was touched last */
         snprintf(v, sizeof(v), "Screen knob %s", k->knob);
@@ -223,7 +241,7 @@ static void check_screen(canvas_t *c, const ui_state_t *s)
     } else {
         canvas_text(c, &FONT_TEXT, LEFT + 50, y, k->press[0] ? k->press : "-", k->press_hot ? ACCENT : INK);
     }
-    y = 188; /* the I2C chips */
+    y = 190; /* the I2C chips */
     canvas_text(c, &FONT_TEXT, LEFT, y, k->mcp_ok ? "MCP ok" : "MCP FAIL", k->mcp_ok ? UI_GREEN : UI_RED);
     const char *ads1 = k->ads_ok[0] ? "ADS1 ok" : "ADS1 FAIL";
     canvas_text(c, &FONT_TEXT, (CANVAS_W - font_text_width(&FONT_TEXT, ads1)) / 2, y, ads1,
