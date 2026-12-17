@@ -137,10 +137,11 @@ static void test_reset_restores_the_defaults(void)
 static void test_buttons(void)
 {
     TEST_ASSERT_EQUAL(DEFAULT_STYLE, k.style);
-    TEST_ASSERT_EQUAL(KEYMAP_STYLE, keymap_event(&k, 4, 5, true, midi_rec, &rec)); /* WALTZ: accordion */
-    assert_msg(0, 0xc0, 21, 0);
-    assert_msg(1, 0xc9, 0, 0); /* the standard drum kit */
-    TEST_ASSERT_EQUAL(21, k.program);
+    TEST_ASSERT_EQUAL(KEYMAP_STYLE,
+                      keymap_event(&k, 4, 5, true, midi_rec, &rec)); /* WALTZ: synth, broken toms */
+    assert_msg(0, 0xc0, 81, 0);
+    assert_msg(1, 0xc9, EDM_KIT, 0);
+    TEST_ASSERT_EQUAL(81, k.program);
     TEST_ASSERT_EQUAL(5, k.style);
     keymap_event(&k, 7, 0, true, midi_rec, &rec); /* DOG: bass drum */
     keymap_event(&k, 7, 0, false, midi_rec, &rec);
@@ -158,7 +159,6 @@ static void test_buttons(void)
 
 static void test_slow_rock_is_edm_mode_with_techno(void)
 {
-    keymap_event(&k, 4, 5, true, midi_rec, &rec);           /* WALTZ: accordion */
     keymap_event(&k, 4, EDM_STYLE_3, true, midi_rec, &rec); /* SLOW ROCK */
     TEST_ASSERT_EQUAL(81, k.program);
     TEST_ASSERT_EQUAL_STRING("Synth", keymap_program_name(k.program));
@@ -172,9 +172,9 @@ static void test_program_names(void)
 {
     TEST_ASSERT_EQUAL_STRING("Piano", keymap_program_name(k.program));
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(19)); /* ROCK's cat is gone (dubstep) */
-    TEST_ASSERT_EQUAL_STRING("Cat", keymap_program_name(88));
+    TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(88)); /* the cat left the buttons 2026-12-17 */
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(56)); /* MARCH's trumpet is gone (EDM) */
-    TEST_ASSERT_EQUAL_STRING("Electric piano", keymap_program_name(4));
+    TEST_ASSERT_EQUAL_STRING("Synth", keymap_program_name(81));
     TEST_ASSERT_EQUAL_STRING("?", keymap_program_name(127));
 }
 
@@ -196,9 +196,8 @@ static void test_edm_mode_switches_the_drum_kit(void)
 {
     keymap_event(&k, 4, EDM_STYLE, true, midi_rec, &rec);
     assert_msg(1, 0xc9, EDM_KIT, 0);
-    keymap_event(&k, 4, 7, true, midi_rec, &rec); /* BLUES */
-    assert_msg(3, 0xc9, 0, 0);
-    keymap_event(&k, 4, EDM_STYLE, true, midi_rec, &rec);
+    keymap_event(&k, 4, 7, true, midi_rec, &rec); /* BLUES: minimal, EDM too since 2026-12-17 */
+    assert_msg(3, 0xc9, EDM_KIT, 0);
     rec.n = 0;
     keymap_event(&k, 5, 4, true, midi_rec, &rec); /* RESET */
     TEST_ASSERT_EQUAL_HEX8(0xc9, rec.e[rec.n - 1].msg[0]);
@@ -208,19 +207,19 @@ static void test_edm_mode_switches_the_drum_kit(void)
 static void test_a_style_button_leaves_a_playing_beats_kit_alone(void)
 {
     k.beat_on = true;
-    keymap_event(&k, 4, 7, true, midi_rec, &rec); /* BLUES */
+    keymap_event(&k, 4, 1, true, midi_rec, &rec); /* ROCK */
     TEST_ASSERT_EQUAL(1, rec.n);                  /* the keys' program only */
-    assert_msg(0, 0xc0, 4, 0);
-    TEST_ASSERT_EQUAL(53, keymap_key_note(&k, 0)); /* the keys still follow the style */
-    TEST_ASSERT_EQUAL(0, keymap_kit(7));
+    assert_msg(0, 0xc0, 38, 0);
+    TEST_ASSERT_EQUAL(33, keymap_key_note(&k, 0)); /* the keys still follow the style */
+    TEST_ASSERT_EQUAL(EDM_KIT, keymap_kit(7));
     TEST_ASSERT_EQUAL(EDM_KIT, keymap_kit(EDM_STYLE));
 }
 
-static void test_edm_mode_ends_with_another_style_or_reset(void)
+static void test_edm_mode_ends_with_reset(void)
 {
-    keymap_event(&k, 4, EDM_STYLE, true, midi_rec, &rec);
-    keymap_event(&k, 4, 7, true, midi_rec, &rec); /* BLUES */
-    TEST_ASSERT_EQUAL(53, keymap_key_note(&k, 0));
+    TEST_ASSERT_EQUAL(53, keymap_key_note(&k, 0)); /* before any style button: the piano, chromatic */
+    keymap_event(&k, 4, 7, true, midi_rec, &rec);  /* BLUES */
+    TEST_ASSERT_EQUAL(33, keymap_key_note(&k, 0));
     keymap_event(&k, 4, EDM_STYLE, true, midi_rec, &rec);
     keymap_event(&k, 5, 4, true, midi_rec, &rec); /* RESET */
     TEST_ASSERT_EQUAL(53, keymap_key_note(&k, 0));
@@ -270,7 +269,7 @@ int main(void)
     RUN_TEST(test_edm_keys_play_a_minor);
     RUN_TEST(test_edm_mode_switches_the_drum_kit);
     RUN_TEST(test_a_style_button_leaves_a_playing_beats_kit_alone);
-    RUN_TEST(test_edm_mode_ends_with_another_style_or_reset);
+    RUN_TEST(test_edm_mode_ends_with_reset);
     RUN_TEST(test_edm_octave_buttons_still_shift);
     RUN_TEST(test_march_is_edm_mode_too);
     return UNITY_END();

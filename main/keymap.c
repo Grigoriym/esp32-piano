@@ -17,14 +17,14 @@ static const char *const BUTTONS[4][N_COLS] = {
 
 /* General MIDI programs for the style buttons, AB4 EF0-EF7 order. */
 static const uint8_t STYLE_PROGRAM[N_COLS] = {
-    81, /* SLOW ROCK: saw lead, EDM mode with a techno beat (rhythm.c: TECHNO) */
-    38, /* ROCK: growl bass, EDM mode, dubstep (tools/gen_growl_sf2.py takes over this program on the PC) */
-    81, /* NEW AGE: saw lead, EDM mode with a breakbeat (rhythm.c: BREAKS; MARCH's until 2026-12-17) */
-    81, /* DISCO: saw lead, EDM mode (A minor keys, rhythm.c: EDM beat) */
-    88, /* MARCH: Siamese cat (tools/gen_cat_sf2.py takes over this program; NEW AGE's until 2026-12-17) */
-    21, /* WALTZ: accordion, the Balkan sound (rhythm.c: BALKAN beat) */
-    12, /* SAMBA: marimba */
-    4,  /* BLUES: electric piano */
+    81, /* SLOW ROCK: saw lead, techno beat (rhythm.c: TECHNO) */
+    38, /* ROCK: growl bass, dubstep (tools/gen_growl_sf2.py takes over this program on the PC) */
+    81, /* NEW AGE: saw lead, breakbeat (rhythm.c: BREAKS; MARCH's until 2026-12-17) */
+    81, /* DISCO: saw lead, hard groove (rhythm.c: HARD) */
+    81, /* MARCH: saw lead, industrial (rhythm.c: INDUSTRIAL) */
+    81, /* WALTZ: saw lead, broken toms (rhythm.c: BROKEN; accordion and Balkan beat until 2026-12-17) */
+    81, /* SAMBA: saw lead, Detroit (rhythm.c: DETROIT; marimba and samba until 2026-12-17) */
+    81, /* BLUES: saw lead, minimal (rhythm.c: MINIMAL; electric piano and shuffle until 2026-12-17) */
 };
 /* The keys' instrument for the screen: program 0 (after RESET) or a style button's. */
 const char *keymap_program_name(uint8_t program)
@@ -122,6 +122,7 @@ static void reset(keymap_t *k, midi_send_fn send, void *ctx)
     k->volume = DEFAULT_VOLUME;
     k->program = 0;
     k->style = DEFAULT_STYLE;
+    k->edm = false;
     send_volume(k, send, ctx);
     uint8_t program[2] = {0xc0 | KEY_CH, 0};
     send(program, 2, "program 0", ctx);
@@ -136,12 +137,12 @@ static int clamp(int v, int lo, int hi)
 
 bool keymap_is_edm(size_t style)
 {
-    return style == EDM_STYLE || style == EDM_STYLE_2 || style == EDM_STYLE_3 || style == EDM_STYLE_4;
+    return style < N_COLS; /* every style button since 2026-12-17 */
 }
 
 uint8_t keymap_key_note(const keymap_t *k, size_t key)
 {
-    if (keymap_is_edm(k->style)) {
+    if (k->edm) {
         static const uint8_t MINOR[7] = {0, 2, 3, 5, 7, 8, 10};
         return (uint8_t)(SCALE_ROOT + 12 * (k->octave + (int)key / 7) + MINOR[key % 7]);
     }
@@ -160,6 +161,7 @@ static void style_button(keymap_t *k, size_t c, midi_send_fn send, void *ctx)
     snprintf(what, sizeof(what), "program %u", STYLE_PROGRAM[c]);
     k->program = STYLE_PROGRAM[c];
     k->style = c;
+    k->edm = keymap_is_edm(c);
     uint8_t msg[2] = {0xc0 | KEY_CH, k->program};
     send(msg, 2, what, ctx);
     if (k->beat_on) return; /* the playing beat keeps its sound */
@@ -183,7 +185,7 @@ keymap_action_t keymap_event(keymap_t *k, size_t r, size_t c, bool down, midi_se
         size_t key = r * N_COLS + c;
         if (down) k->key_note[key] = keymap_key_note(k, key);
         snprintf(what, sizeof(what), "note %s %u", down ? "on" : "off", k->key_note[key]);
-        uint8_t velocity = keymap_is_edm(k->style) ? EDM_VELOCITY : VELOCITY;
+        uint8_t velocity = k->edm ? EDM_VELOCITY : VELOCITY;
         midi3(send, ctx, (down ? 0x90 : 0x80) | KEY_CH, k->key_note[key], down ? velocity : 0, what);
         return KEYMAP_NONE;
     }

@@ -16,6 +16,11 @@
 #define AGOGO_HI  67
 #define AGOGO_LO  68
 #define MARACAS   70
+/* In the EDM kit (tools/gen_edm_kit_sf2.py) only: */
+#define HI_TOM  48
+#define TAMB    54
+#define COWBELL 56
+#define CLAVES  75
 
 /* Style buttons' order. Hand-aligned so a beat's lanes line up step by step. */
 // clang-format off
@@ -38,29 +43,36 @@ static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
         {HAT,       "x.xxx.x.x.xxx.x."},
         {OPEN_HAT,  "..............x."}},
         110, 127},
-    {"EDM", 124, 4, 16, { /* four on the floor (DISCO button) */
+    {"HARD", 140, 4, 16, { /* hard groove (DISCO button since 2026-12-17; was EDM four on the floor) */
         {KICK,      "X...X...X...X..."},
         {CLAP,      "....X.......X..."},
-        {HAT,       ".x.x.x.x.x.x.x.x"},
+        {HAT,       "xxxxxxxxxxxxxxxx"},
+        {RIDE,      "..x...x...x...x."}},
+        110, 127},
+    {"INDUSTRIAL", 150, 4, 16, { /* a rolling snare, accented hats (MARCH button, 2026-12-17) */
+        {KICK,      "X...X...X...X..."},
+        {SNARE,     "....X..x....X.xx"},
+        {HAT,       "XxxxXxxxXxxxXxxx"},
         {OPEN_HAT,  "..x...x...x...x."}},
-        110, 127}, /* loud: in EDM the beat leads */
-    {"NEW AGE", 80, 4, 16, { /* MARCH button since 2026-12-17 (was NEW AGE), until a new beat goes there */
-        {KICK,      "x.........x....."},
-        {SIDESTICK, "....x.......x..."},
-        {RIDE,      "x...x...x...x.x."}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
-    {"BALKAN", 126, 4, 8, { /* 2/4, cocek: the kick in 3+3+2 (WALTZ button) */
-        {KICK,      "X..x..x."},
-        {SNARE,     "....X..."},
-        {HAT,       "..x...x."}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
-    {"SAMBA", 100, 4, 16, {
-        {LOW_TOM,   "X..xX..xX..xX..x"},
-        {MARACAS,   "xxXxxxXxxxXxxxXx"},
-        {AGOGO_HI,  "x.x...x...x.x..."},
-        {AGOGO_LO,  "....x...x.....x."}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
-    {"BLUES", 88, 3, 12, { /* shuffle */
-        {KICK,      "x.....x....."},
-        {SNARE,     "...X.....X.."},
-        {HAT,       "x.xx.xx.xx.x"}}, RHYTHM_VELOCITY, RHYTHM_ACCENT},
+        105, 127},
+    {"BROKEN", 132, 4, 16, { /* the kick skips, toms between (WALTZ button, 2026-12-17; was BALKAN) */
+        {KICK,      "X...X...X..XX..."},
+        {CLAP,      "....X.......X..."},
+        {HAT,       "xxxxxxxxxxxxxxxx"},
+        {HI_TOM,    "..x....x..x...x."}},
+        110, 127},
+    {"DETROIT", 128, 4, 16, { /* a cowbell figure (SAMBA button, 2026-12-17; was the samba) */
+        {KICK,      "X...X...X...X..."},
+        {CLAP,      "....X.......X..."},
+        {OPEN_HAT,  "..x...x...x...x."},
+        {COWBELL,   "x..x..x...x..x.."}},
+        105, 127},
+    {"MINIMAL", 125, 4, 16, { /* sparse: claves, tambourine (BLUES button, 2026-12-17; was the blues shuffle) */
+        {KICK,      "X...X...X...X..."},
+        {CLAVES,    "...x..x.....x..."},
+        {TAMB,      "..x...x...x...x."},
+        {HAT,       "x.xx.xx.x.xx.xx."}},
+        95, 120},
 };
 // clang-format on
 
@@ -73,7 +85,7 @@ const char *rhythm_title(size_t style)
 {
     /* The screen's words for the beats, STYLES order (2026-12-17: "BREAKS" told the user nothing). */
     static const char *const TITLES[RHYTHM_STYLES] = {
-        "Techno", "Dubstep", "Breakbeat", "Disco", "Soft ride", "Balkan", "Samba", "Blues shuffle",
+        "Techno", "Dubstep", "Breakbeat", "Hard groove", "Industrial", "Broken toms", "Detroit", "Minimal",
     };
     return style < RHYTHM_STYLES ? TITLES[style] : "?";
 }
@@ -92,6 +104,10 @@ const char *rhythm_drum_name(uint8_t note)
         case AGOGO_HI:
         case AGOGO_LO: return "bell";
         case MARACAS: return "shake";
+        case HI_TOM: return "tom";
+        case TAMB: return "tamb";
+        case COWBELL: return "bell";
+        case CLAVES: return "click";
         default: return "drum";
     }
 }

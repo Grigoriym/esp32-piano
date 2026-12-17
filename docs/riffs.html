@@ -140,7 +140,7 @@ label.slow { display: flex; gap: 6px; align-items: center; font-size: .9rem; col
     <h3>On the toy</h3>
     <ol>
       <li>Start <b>Chicco Piano</b> from the app menu.</li>
-      <li>Press the song's button, <b>DISCO</b>, <b>NEW AGE</b>, <b>SLOW ROCK</b> or <b>ROCK</b> (EDM mode: every key is in A minor, so nothing sounds wrong), then <b>SELECT</b> for its beat: four on the floor, a breakbeat, techno or dubstep (ROCK's keys are the growl bass).</li>
+      <li>Press the song's style button (EDM mode: every key is in A minor, so nothing sounds wrong), then <b>SELECT</b> for its beat (ROCK's keys are the growl bass, every other button's the synth).</li>
       <li>Play the numbers below. Keys 1, 8, 15, 22, 29 are all A: each run of 7 keys is one octave.</li>
       <li>Chords are always <b>a key, skip one, a key, skip one, a key</b>.</li>
     </ol>
@@ -164,9 +164,9 @@ label.slow { display: flex; gap: 6px; align-items: center; font-size: .9rem; col
 const PIECES = [
   {
     name: '#1 First Drop',
-    button: 'DISCO', beat: 'EDM', /* the style button, its beat in main/rhythm.c */
+    button: 'SLOW ROCK', beat: 'TECHNO', /* the style button, its beat in main/rhythm.c (DISCO/EDM 124 bpm until 2026-12-17) */
     about: 'The four-chord loop of a hundred dance tracks: an offbeat bass, stabbed chords, a running arpeggio and a hook on top.',
-    bpm: 124,
+    bpm: 130,
     bars: 4,
     chords: ['Am', 'F', 'C', 'G'],
     layers: [
@@ -192,7 +192,7 @@ const PIECES = [
       },
     ],
     plan: [
-      ['Intro', 'DISCO, then SELECT. Record the Bass (RECORD, play, RECORD) and let it go round twice.'],
+      ['Intro', 'SLOW ROCK, then SELECT. Record the Bass (RECORD, play, RECORD) and let it go round twice.'],
       ['Build', 'Add the Chords as a layer (RECORD, play, RECORD). Then the Arpeggio the same way.'],
       ['Drop', 'Play the Hook live over everything, twice round.'],
       ['Breakdown', 'REPLAY: the loop stops, the drums go on. Play the Hook alone over them.'],
@@ -879,7 +879,7 @@ function keyStrip(used, color) {
 
 /* ---- a layer's settings, exactly as the toy had them (tools/save_song.py reads them off its log) ---- */
 const SOUNDS = { 0: 'Piano (after RESET)', 4: 'Electric piano (BLUES)', 12: 'Marimba (SAMBA)', 21: 'Accordion (WALTZ)',
-  38: 'Growl bass (ROCK)', 81: 'Synth (SLOW ROCK, DISCO, NEW AGE)', 88: 'Cat (MARCH)' };
+  38: 'Growl bass (ROCK)', 81: 'Synth (every style button but ROCK)', 88: 'Cat (off the buttons)' };
 const CHICK_NUM = { Echo: 1, Hold: 2, Octave: 3, Arp: 4, Rise: 5, Tape: 6, Stutter: 7, Wide: 8 };
 /* The knobs as on the box (docs/cheatsheet.html), in the toy's 0-127; neutral: where the knob does nothing. */
 const KNOBS = [
@@ -1164,7 +1164,7 @@ for (const p of PIECES) {
   card.href = '#' + slug(p.name);
   card.append(el('h2', null, p.name), el('p', 'muted', p.about || ''));
   const chips = el('div', 'chips');
-  [`${p.button}: ${{ EDM: 'four on the floor', BREAKS: 'breakbeat', TECHNO: 'techno', DUBSTEP: 'dubstep, half-time' }[p.beat]}`, `${p.bpm} bpm`, p.chords.join(' – '), p.layers.map(l => l.name).join(', ')].forEach(t => chips.append(el('span', 'chip', t)));
+  [`${p.button}: ${{ EDM: 'four on the floor', BREAKS: 'breakbeat', TECHNO: 'techno', DUBSTEP: 'dubstep, half-time', HARD: 'hard groove', INDUSTRIAL: 'industrial', BROKEN: 'broken toms', DETROIT: 'Detroit', MINIMAL: 'minimal' }[p.beat]}`, `${p.bpm} bpm`, p.chords.join(' – '), p.layers.map(l => l.name).join(', ')].forEach(t => chips.append(el('span', 'chip', t)));
   card.append(chips);
   list.append(card);
 }

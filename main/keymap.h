@@ -20,9 +20,9 @@
  * changes only the keys' sound while a beat plays (the user, 2026-11-06: switching the
  * beat too moved it off a playing loop); SELECT off and on starts the new one.
  *
- * EDM mode (DISCO, NEW AGE, SLOW ROCK or ROCK, until another style button or RESET): the keys play only
+ * EDM mode (any style button since 2026-12-17, until RESET): the keys play only
  * the notes of A natural minor, 7 keys an octave, so no key sounds wrong, and
- * the drum channel plays EDM_KIT (every other style: kit 0). */
+ * the drum channel plays EDM_KIT (after RESET: kit 0, the piano chromatic). */
 #define KEY_CH        0
 #define DRUM_CH       9
 #define LOOP_CH       2 /* the looper's keys (DEMO_CH is 1), its first layer */
@@ -36,8 +36,8 @@
 #define VOLUME_STEP         16
 #define DEFAULT_VOLUME      127 /* max: what RESET and boot give */
 #define MAX_OCTAVE          2
-#define DEFAULT_STYLE       7  /* BLUES: SELECT's beat before a style button is pressed (not an EDM one) */
-#define EDM_STYLE           3  /* DISCO: EDM mode, the keys play A natural minor */
+#define DEFAULT_STYLE       7 /* BLUES: SELECT's beat before a style button is pressed (the keys stay piano) */
+#define EDM_STYLE           3 /* DISCO: EDM mode (every style button since 2026-12-17), the keys play A natural minor */
 #define EDM_STYLE_2         2  /* NEW AGE (MARCH until 2026-12-17): EDM mode too, with a breakbeat */
 #define EDM_STYLE_3         0  /* SLOW ROCK: EDM mode too, with a techno beat */
 #define EDM_STYLE_4         1  /* ROCK: EDM mode too, dubstep: the growl bass, a half-time beat */
@@ -49,6 +49,7 @@ typedef struct {
     int volume;                   /* 0..127 */
     uint8_t program;              /* the keys' instrument */
     size_t style;                 /* last style button, EF0-EF7 */
+    bool edm;                     /* a style button pressed since boot or RESET: keys in A minor, softer */
     uint8_t key_note[4 * N_COLS]; /* note sent for each held key, so its note off matches */
     size_t fx;                    /* KEYMAP_FX: the effect, fx.h's order = chick 1-8 */
     bool fx_down;
@@ -80,7 +81,7 @@ const char *keymap_button_name(size_t style);
 /* "Piano", "Synth": the instrument a program number stands for; "?" if none. */
 const char *keymap_program_name(uint8_t program);
 
-/* DISCO, NEW AGE, SLOW ROCK, ROCK: the keys in A minor, softer, the EDM drum kit. */
+/* Every style button (2026-12-17): the keys in A minor, softer, the EDM drum kit. */
 bool keymap_is_edm(size_t style);
 
 /* The drum kit a style's beat plays: EDM_KIT in EDM mode, else 0. */

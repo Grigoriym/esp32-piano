@@ -646,6 +646,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**2026-12-17 (later): every style button is EDM mode now** (keys in A minor, synth, EDM kit; `k->edm` set by a
+style button, cleared by RESET, so after RESET the keys are the chromatic piano again; the cat, accordion, marimba,
+electric piano and the soft ride, Balkan, samba, blues beats left the buttons). New beats (from the audition, all 5
+assigned for the user to try): DISCO = HARD (hard groove 140), MARCH = INDUSTRIAL 150, WALTZ = BROKEN (toms) 132,
+SAMBA = DETROIT (cowbell) 128, BLUES = MINIMAL 125 (SELECT's beat before any button). D dub techno 118 left out. Riffs
+#1 moved to SLOW ROCK/TECHNO 130 (the EDM beat is gone from the firmware; the page synth's `BEATS.EDM` stays).
+Not yet tried by the user.
 **2026-12-17 (late):** MARCH's breakbeat + saw lead moved to **NEW AGE** (`EDM_STYLE_2` 2; the cat + soft ride beat sit
 on MARCH until a new beat goes there; riffs #2 on NEW AGE). DISCO gets a new techno-family beat too (the user: SLOW ROCK
 and DISCO were nearly the same; keep SLOW ROCK). Audition waiting for the user's pick:
