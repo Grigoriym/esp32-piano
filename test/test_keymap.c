@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include "keymap.h"
+#include "metronome.h"
 #include "midi_rec.h"
 #include "unity.h"
 
@@ -88,6 +89,7 @@ static void test_the_volume_slider_sets_the_master(void)
     keymap_set_volume(&k, 64, midi_rec, &rec);
     assert_msg(0, 0xb0 | KEY_CH, 7, 64);
     assert_msg(1, 0xb0 | DRUM_CH, 7, 64);
+    assert_msg(2, 0xb0 | METRO_CH, 7, 64); /* the metronome too (the user, 2026-12-17) */
     keymap_set_volume(&k, 200, midi_rec, &rec);
     TEST_ASSERT_EQUAL(127, k.volume);
 }
@@ -108,11 +110,12 @@ static void test_reset_restores_the_defaults(void)
         assert_msg(3 + 2 * i, 0xb0 | LOOP_ECHO_CH(i), 123, 0);
     }
     assert_msg(10, 0xb0 | KEY_CH, 7, DEFAULT_VOLUME);
+    assert_msg(12, 0xb0 | METRO_CH, 7, DEFAULT_VOLUME);
     for (size_t i = 0; i < LOOP_CHANNELS; i++) {
-        assert_msg(12 + 2 * i, 0xb0 | (LOOP_CH + i), 7, DEFAULT_VOLUME);
-        assert_msg(13 + 2 * i, 0xb0 | LOOP_ECHO_CH(i), 7, DEFAULT_VOLUME);
+        assert_msg(13 + 2 * i, 0xb0 | (LOOP_CH + i), 7, DEFAULT_VOLUME);
+        assert_msg(14 + 2 * i, 0xb0 | LOOP_ECHO_CH(i), 7, DEFAULT_VOLUME);
     }
-    assert_msg(20, 0xc0 | KEY_CH, 0, 0);
+    assert_msg(21, 0xc0 | KEY_CH, 0, 0);
     TEST_ASSERT_EQUAL(0, k.program);
     TEST_ASSERT_EQUAL(DEFAULT_STYLE, k.style);
 }

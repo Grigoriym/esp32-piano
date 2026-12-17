@@ -1,5 +1,7 @@
 #include "keymap.h"
 
+#include "metronome.h"
+
 #include <stdio.h>
 
 static const char *const BUTTONS[4][N_COLS] = {
@@ -75,6 +77,7 @@ static void send_volume(const keymap_t *k, midi_send_fn send, void *ctx)
     snprintf(what, sizeof(what), "volume %d", k->volume);
     midi3(send, ctx, 0xb0 | KEY_CH, 7, (uint8_t)k->volume, what);
     midi3(send, ctx, 0xb0 | DRUM_CH, 7, (uint8_t)k->volume, what);
+    midi3(send, ctx, 0xb0 | METRO_CH, 7, (uint8_t)k->volume, what); /* its own pot is CC11 under this */
     for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
         midi3(send, ctx, 0xb0 | ch, 7, (uint8_t)k->volume, what);
         midi3(send, ctx, 0xb0 | LOOP_ECHO_CH(ch - LOOP_CH), 7, (uint8_t)k->volume, what);
