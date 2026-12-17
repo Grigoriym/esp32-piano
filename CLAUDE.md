@@ -269,7 +269,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   figure with Echo and tremolo) and #11 Song #5 (2026-11-11, the first saved with the `save-song` skill: three layers read off
   `songs/2026-11-11-song-5.mid` and the log: a 1/5/3 bass an octave down, a 12/10/8 offbeat pulse with some pluck, a
   32/31/27 high figure with Echo and tremolo) and #12 Song #6 (2026-12-14, one layer read off `songs/2026-12-14-song-6.mid`:
-  a held note a bar, 1, 3, 13, 10 -> 12, with glide, pluck and tremolo; updated 2026-12-17 from `songs/2026-12-17-song-6.mid`: the pad with Echo, plus an Arp layer; then a third, Bell, from `songs/2026-12-17-song-6-3-layers.mid`) and #13 Song #7 (2026-12-17, one layer read off `songs/2026-12-17-song-7.mid`: the growl bass on ROCK/DUBSTEP, a held note a bar, 1, 3, 5, 4) and #14 Song #8 (2026-12-17, one Arp layer read off `songs/2026-12-17-song-8.mid`: held keys 1 3 5 4 3 2 3 4 with Arp, glide full, on the breakbeat, button NEW AGE) and #15 Song #9 (2026-12-17, one Arp layer read off `songs/2026-12-17-song-9.mid`: held keys 1 2 4 5 3, pluck high, on DISCO/MONDAY; the page synth's `BEATS` takes 32-step beats since); a piece with `compact: true` (`save_song.py`'s default since 2026-11-11, the user's ask)
+  a held note a bar, 1, 3, 13, 10 -> 12, with glide, pluck and tremolo; updated 2026-12-17 from `songs/2026-12-17-song-6.mid`: the pad with Echo, plus an Arp layer; then a third, Bell, from `songs/2026-12-17-song-6-3-layers.mid`) and #13 Song #7 (2026-12-17, one layer read off `songs/2026-12-17-song-7.mid`: the growl bass on ROCK/DUBSTEP, a held note a bar, 1, 3, 5, 4) and #14 Song #8 (2026-12-17, one Arp layer read off `songs/2026-12-17-song-8.mid`: held keys 1 3 5 4 3 2 3 4 with Arp, glide full, on the breakbeat, button NEW AGE) and #16 Song #10 (2026-12-17, Claude's DISCO suggestion played by the user: Arp octave bass, chords, an Echo hook) and #15 Song #9 (2026-12-17, one Arp layer read off `songs/2026-12-17-song-9.mid`: held keys 1 2 4 5 3, pluck high, on DISCO/MONDAY; the page synth's `BEATS` takes 32-step beats since); a piece with `compact: true` (`save_song.py`'s default since 2026-11-11, the user's ask)
   opens with a one-screen summary: a row per layer, its keys, sound, chicks, Volume and Effects knobs, one loop pass and #2 Night Drive (F G Am Am: a bass on the breakbeat's kicks plus an octave pickup, held chords, hook; its first bass was four-on-the-floor and fought the breakbeat). Each song names
   its `button` and `beat` (#1 DISCO/EDM, #2 MARCH/BREAKS); the page synth's `BEATS`
   copies main/rhythm.c's patterns (change both), the clips read rhythm.c. After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`
@@ -646,6 +646,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**FluidSynth gain 1.0 -> 0.4 (2026-12-17, night)**: the user heard a rasp on held chords (DISCO, 3 layers, reverb 97,
+release 93): a 26 s `pw-record` of `chicco_tone_out` had 13,434 samples at full scale, RMS -7 dB; in f32 the peak was
++6.3 dB over full scale. -8 dB of gain puts it at ~-1.7 dB. Not yet confirmed by ear (the VOLUME slider was at 0).
+Measure clipping with `pw-record --format f32 --target chicco_tone_out` + `ffmpeg -af astats` (s16 hides the overshoot).
+An offline re-render of a mid-session capture is no use for levels: it lacks the programs and CC7 sent before it.
+`save_song.py` fix: a press is paired only with a note that key plays (loop playback notes are logged during a take
+too; chords came out 17+19+19).
 **DISCO = MONDAY (2026-12-17, night)**, "Eighties" on screen: the user wanted something like Blue Monday's drum machine
 instead of hard groove; pick A of three (`build-host/audition/monday/`). A 32-step (2-bar) pattern: `steps` is the
 pattern, `rhythm_bar_steps()` the bar (4 beats) for the looper, groove, metronome and dots.

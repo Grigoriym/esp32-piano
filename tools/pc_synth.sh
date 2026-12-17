@@ -47,7 +47,7 @@ SCOPE_PY=/home/linuxbrew/.linuxbrew/bin/python3
 SCOPE=$!
 
 # Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
-fluidsynth -a pipewire -m alsa_seq -g 1.0 -is \
+fluidsynth -a pipewire -m alsa_seq -g 0.4 -is \
     -o audio.period-size=256 -o audio.periods=2 -o midi.autoconnect=0 \
     -o synth.reverb.room-size=1.0 -o synth.reverb.damp=0.0 -o synth.reverb.level=1.0 -o synth.reverb.width=1 \
     -f tools/fluidsynth.cmd \

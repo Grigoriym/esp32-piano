@@ -33,7 +33,8 @@ ECHO_MAX_REPEATS = 8
 
 def parse_log(path):
     st = {"program": 0, "octave": 0, "chicks": set(), "button": None, "beat": None, "bpm": None, "metro": False}
-    layers, take, last_key, song = [], None, None, {}
+    layers, take, song = [], None, {}
+    waiting = []  # keys pressed whose note on has not come yet
     for line in Path(path).read_text(errors="replace").splitlines():
         m = re.match(r"DOWN  (.+?)\s+\(", line)
         if m:
@@ -44,7 +45,9 @@ def parse_log(path):
                 layers, take = [], None
                 st.update(program=0, octave=0, chicks=set())
             k = re.match(r"key (\d+)", name)
-            last_key = int(k[1]) if k else None
+            if k:
+                waiting.append(int(k[1]))  # a chord's presses can all come before their notes
+                del waiting[:-8]
             if k and take is not None:
                 take.setdefault("octave", st["octave"])
             continue
@@ -57,10 +60,12 @@ def parse_log(path):
                 lay["chicks"] = sorted(set(lay["chicks"]) | (set(m[4].split()) - {"none"}))
             continue
         msg = m[1]
-        if (n := re.match(r"note on (\d+)", msg)) and last_key is not None:
+        if (n := re.match(r"note on (\d+)", msg)) and (mine := [k for k in waiting if note_key(int(n[1]), st["octave"], st["button"] in STYLES) == k]):
+            # Only a press's own note: while a layer is taken the loop's notes are logged too, and one
+            # right after a press named the wrong key (2026-12-17: chords 15+17+19 came out 17+19+19).
             if take is not None:
-                take["keys"][int(n[1])] = last_key
-            last_key = None
+                take["keys"][int(n[1])] = mine[0]
+            waiting.remove(mine[0])
         elif n := re.match(r"program (\d+)$", msg):
             st["program"] = int(n[1])
         elif n := re.match(r"octave ([+-]?\d+)", msg):
