@@ -29,9 +29,15 @@ def run(*args):
 
 
 def nodes():
-    """node.name -> id, and FluidSynth's output node id."""
+    """node.name -> id, and FluidSynth's output node id. pw-dump's output can come cut off while
+    the graph changes (2026-12-17: a JSON error killed this script mid-slide, the filter stayed
+    muffled): then nothing, and the caller tries again."""
     names, fluid = {}, None
-    for o in json.loads(run("pw-dump") or "[]"):
+    try:
+        dump = json.loads(run("pw-dump") or "[]")
+    except ValueError:
+        return names, fluid
+    for o in dump:
         p = o.get("info", {}).get("props", {}) if isinstance(o.get("info"), dict) else {}
         name = p.get("node.name")
         if name:
@@ -58,13 +64,17 @@ last = None  # the slider's last level, set again when the filter restarts
 
 def keep_linked():
     """FluidSynth -> chicco_tone, not straight to a sink."""
+    global tone_node
     seen = None
     while True:
         try:
             node = nodes()[0].get("chicco_tone")
-            if node != seen and node is not None and last is not None:
-                set_tone(last)
-            seen = node
+            if node is not None and node != seen:
+                tone_node = node
+                if last is not None:
+                    set_tone(last)
+            if node is not None:
+                seen = node
             links = run("pw-link", "-l")
             if "FluidSynth:output_FL" in run("pw-link", "-o"):
                 tone_up = "chicco_tone:playback_FL" in run("pw-link", "-i")
@@ -83,21 +93,34 @@ def keep_linked():
                     for t in targets if tone_up else []:
                         if not t.startswith("chicco_tone:"):
                             run("pw-link", "-d", out, t)
-        except (subprocess.SubprocessError, OSError) as e:
+        except (subprocess.SubprocessError, OSError, ValueError) as e:
             print("link check failed:", e, flush=True)
         time.sleep(1)
 
 
+tone_node = None  # chicco_tone's id, looked up again only when a set fails
+
+
 def set_tone(v):
-    global last
+    """Sets the filter for slider level v; never raises (the slider must keep working)."""
+    global last, tone_node
     last = v
-    names, _ = nodes()
-    node = names.get("chicco_tone")
-    if node is None:
-        return
     lp, hp = freqs(v)
-    run("pw-cli", "s", str(node), "Props", f'{{ params = [ "lp:Freq" {lp:.0f} "hp:Freq" {hp:.0f} ] }}')
-    print(f"{time.strftime('%T')} tone {v}: low-pass {lp:.0f} Hz, high-pass {hp:.0f} Hz", flush=True)
+    params = f'{{ params = [ "lp:Freq" {lp:.0f} "hp:Freq" {hp:.0f} ] }}'
+    for _ in range(2):
+        try:
+            if tone_node is None:
+                tone_node = nodes()[0].get("chicco_tone")
+            if tone_node is None:
+                return
+            r = subprocess.run(["pw-cli", "s", str(tone_node), "Props", params],
+                               capture_output=True, text=True, timeout=5)
+            if r.returncode == 0 and "rror" not in r.stdout + r.stderr:
+                print(f"{time.strftime('%T')} tone {v}: low-pass {lp:.0f} Hz, high-pass {hp:.0f} Hz", flush=True)
+                return
+        except (subprocess.SubprocessError, OSError) as e:
+            print("tone: set failed:", e, flush=True)
+        tone_node = None  # the filter restarted: look it up again
 
 
 def main():
@@ -109,7 +132,10 @@ def main():
         for line in p.stdout:
             m = cc.search(line)
             if m:
-                set_tone(int(m.group(1)))
+                try:
+                    set_tone(int(m.group(1)))
+                except Exception as e:  # noqa: BLE001 - never die: the filter would stay where it is
+                    print("tone: error:", e, flush=True)
         p.wait()
         time.sleep(1)  # the port isn't there yet: the bridge is starting
 

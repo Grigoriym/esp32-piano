@@ -36,7 +36,8 @@ fi
 # The TONE slider's DJ filter (tools/tone.conf, tools/tone.py): a sink FluidSynth is linked into.
 pipewire -c "$PWD/tools/tone.conf" >/dev/null 2>&1 &
 TONE_PW=$!
-python3 tools/tone.py &
+# Restarted if it ever dies: the filter would stay where it was (2026-12-17, stuck muffled).
+(while true; do python3 tools/tone.py; sleep 1; done) &
 TONE=$!
 
 # Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
@@ -51,7 +52,7 @@ BRIDGE=$!
 # docs/live.html, what plays, at http://127.0.0.1:21929/ (not watched: the sound doesn't need it).
 python3 tools/live_server.py >/dev/null 2>&1 &
 LIVE=$!
-trap 'kill $SYNTH $BRIDGE $LIVE $TONE $TONE_PW 2>/dev/null' EXIT
+trap 'pkill -P $TONE 2>/dev/null; kill $SYNTH $BRIDGE $LIVE $TONE $TONE_PW 2>/dev/null' EXIT
 
 client() { aconnect -l | sed -nE "s/^client ([0-9]+): '$1.*/\1/p" | head -1; }
 
