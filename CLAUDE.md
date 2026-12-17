@@ -646,6 +646,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**A song's Drive (2026-12-17, the user: "drive isn't saved")**: the Drive knob is on the whole mix, so it is the song's
+`drive` (riffs piece field), not a layer's: `save_song.py` takes the log's last `drive N`, the page shows it as a chip and in
+Start/Set up, `render_riffs.py` applies tone.py's own `drive_params` with ffmpeg `aeval` tanh (input scaled to the live gain
+0.4). #15-#17 got theirs from the service journal (26, 30, 34). TONE isn't saved yet.
 **Chicks 2, 5, 6, 7 = Chord, Pump, Gate, Sub (2026-12-17, the user's picks; every chick is a switch now)**: Hold,
 Rise, Tape, Stutter are gone (older notes and songs still name them). Chord: the key + A minor's 3rd and 5th (`fx_chord`,
 a major triad off the scale); Sub: the root an octave down; Gate: held keys sound only the first half of each 16th

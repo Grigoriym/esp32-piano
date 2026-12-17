@@ -32,7 +32,8 @@ ECHO_MAX_REPEATS = 8
 
 
 def parse_log(path):
-    st = {"program": 0, "octave": 0, "chicks": set(), "button": None, "beat": None, "bpm": None, "metro": False}
+    st = {"program": 0, "octave": 0, "chicks": set(), "button": None, "beat": None, "bpm": None, "metro": False,
+          "drive": 0}
     layers, take, song = [], None, {}
     waiting = []  # keys pressed whose note on has not come yet
     for line in Path(path).read_text(errors="replace").splitlines():
@@ -78,6 +79,8 @@ def parse_log(path):
             st["chicks"] = set()
         elif n := re.match(r"beat start (\w+) \((\d+) bpm\)", msg):
             st["beat"], st["bpm"] = n[1], int(n[2])
+        elif n := re.match(r"drive (\d+)$", msg):  # the Drive knob: on the whole mix, so the song's, not a layer's
+            st["drive"] = int(n[1])
         elif msg == "metronome on":
             st["metro"] = True
         elif msg == "metronome off":
@@ -103,7 +106,7 @@ def parse_log(path):
         elif n := re.match(r"layer (\d+) keeps (.*)", msg):
             if int(n[1]) <= len(layers):
                 layers[int(n[1]) - 1]["fx"] = {k: int(v) for k, v in re.findall(r"(\w+) (\d+)", n[2])}
-    return {**st, **song}, layers
+    return {**st, **song, "drive": st["drive"]}, layers  # Drive as it is at the log's end: while the capture ran
 
 
 def note_key(note, octave, edm):
@@ -213,7 +216,7 @@ def main():
     n_piece, n_song = next_numbers()
     piece = {
         "name": f"#{n_piece} Song #{n_song}", "compact": True, "button": st["button"] or "TODO", "beat": st["beat"] or "TODO",
-        "metronome": st["metro"], "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
+        "metronome": st["metro"], **({"drive": st["drive"]} if st["drive"] else {}), "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
         "chords": ["Am"] * 4, "layers": out_layers, "plan": [["TODO", "TODO"]],
     }
     lines = ["  {"]

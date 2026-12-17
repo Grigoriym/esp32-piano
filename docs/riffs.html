@@ -680,6 +680,7 @@ const PIECES = [
     button: 'DISCO',
     beat: 'MONDAY',
     metronome: true,
+    drive: 26, /* the Drive knob while it was captured (the service journal) */
     about: 'Your own loop (2026-12-17) on DISCO, the eighties drum machine at 130 bpm with the metronome on: one layer, one key held at a time with Arp on, so each plays as running 16ths. Keys 1, 2, 4, then 5 and 3 in the last bar. Saved from what the toy played (songs/2026-12-17-song-9.mid, three passes). Pluck high (short, punchy notes), filter open, some tremolo and glide. "As the toy plays it" has those knob levels from the toy\'s log; the page synth plays only the notes.',
     bpm: 130,
     bars: 4,
@@ -707,6 +708,7 @@ const PIECES = [
     button: 'DISCO',
     beat: 'MONDAY',
     metronome: true,
+    drive: 30, /* the Drive knob while it was captured (the service journal) */
     about: 'Claude\'s suggestion for DISCO, played by you (2026-12-17): the eighties drum machine at 130 bpm with the metronome, an octave bass with Arp, held chords Am F G with reverb and a long release, and a sparse hook with Echo. Saved from what the toy played (songs/2026-12-17-song-10.mid, two passes). On the toy the chords made the PC\'s output clip (a rasp in the speakers); see songs/README.md. "As the toy plays it" has the knob levels from the toy\'s log.',
     bpm: 130,
     bars: 4,
@@ -756,6 +758,7 @@ const PIECES = [
     button: 'DISCO',
     beat: 'MONDAY',
     metronome: true,
+    drive: 34, /* the Drive knob while it was captured (the service journal) */
     about: 'Your own loop (2026-12-17) on DISCO, the eighties drum machine at 130 bpm with the metronome: the Arp octave bass (as in #16) and a melody of single held keys with Arp, Echo and Pump, so it runs in 16ths and ducks on every beat. Saved from what the toy played (songs/2026-12-17-song-11.mid, two passes). "As the toy plays it" has the knob levels, Arp and Echo; not the Pump (the clips can\'t pump yet).',
     bpm: 130,
     bars: 4,
@@ -1085,7 +1088,7 @@ function compactView(piece, slow, mode) {
   const head = el('div', 'compact-head');
   head.append(el('h3', null, 'Compact'));
   const start = el('p', 'compact-start');
-  start.innerHTML = `<b>Start:</b> ${piece.button}, ${piece.metronome ? 'FROG, ' : ''}SELECT (${piece.beat}, ${piece.bpm} bpm). `
+  start.innerHTML = `<b>Start:</b> ${piece.button}, ${piece.metronome ? 'FROG, ' : ''}SELECT (${piece.beat}, ${piece.bpm} bpm)${piece.drive ? `, Drive ${piece.drive}` : ''}. `
     + `<b>Each layer:</b> set it as shown, RECORD on a red click, play ${period / 16} bar${period > 16 ? 's' : ''}, RECORD.`;
   const all = el('button', 'c-btn', '▶ all');
   head.append(start, all);
@@ -1172,11 +1175,11 @@ function renderPiece(piece) {
   const head = el('div', 'piece-head');
   head.append(el('h2', null, piece.name));
   const chips = el('div', 'chips');
-  [`${piece.button} beat`, `${piece.bpm} bpm`, `${piece.bars} bars`, piece.chords.join(' – ')].forEach(t => chips.append(el('span', 'chip', t)));
+  [`${piece.button} beat`, `${piece.bpm} bpm`, `${piece.bars} bars`, piece.chords.join(' – '), ...(piece.drive ? [`Drive ${piece.drive}`] : [])].forEach(t => chips.append(el('span', 'chip', t)));
   head.append(chips);
   box.append(head);
   if (piece.metronome != null && piece.layers.some(l => l.fx)) {
-    box.append(el('p', 'song-setup muted', `Set up: ${piece.button}, then ${piece.metronome ? 'FROG (metronome on), ' : ''}SELECT for the ${piece.beat} beat (${piece.bpm} bpm). Each layer below shows the toy's settings while it was recorded, read off the toy's log: set the knobs and chicks to these before its RECORD.`));
+    box.append(el('p', 'song-setup muted', `Set up: ${piece.button}, then ${piece.metronome ? 'FROG (metronome on), ' : ''}SELECT for the ${piece.beat} beat (${piece.bpm} bpm)${piece.drive ? `, the Drive knob at ${piece.drive} (on the whole mix, so the song's, not a layer's)` : ''}. Each layer below shows the toy's settings while it was recorded, read off the toy's log: set the knobs and chicks to these before its RECORD.`));
   }
 
   const controls = el('div', 'controls');

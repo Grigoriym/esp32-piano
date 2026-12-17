@@ -13,7 +13,8 @@ pluck, glide, release, tremolo; the layer's `chicks`: Echo and Octave are played
 in its notes already; its `program` if it differs from the button's) plays on its own channel
 with what main/mixer.c's mixer_send_layer_fx sends for those levels, and Echo's repeats as
 main/fx.c makes them; FluidSynth gets pc_synth.sh's reverb room and tools/fluidsynth.cmd
-(glide on every note), as live. A layer without `fx` plays as before: no effects.
+(glide on every note), as live. A layer without `fx` plays as before: no effects. A piece's `drive` (the Drive knob, on the whole mix) is
+applied to the whole clip as tools/tone.py does live.
 """
 import json
 import os
@@ -33,6 +34,7 @@ GROWL = ROOT / "build-host/growl.sf2"  # ROCK's growl bass (tools/gen_growl_sf2.
 PAD_VELOCITY = 100  # main/keymap.h VELOCITY: the pads aren't softened in EDM mode
 RATE = 44100
 PASSES = 2
+LIVE_GAIN = 0.4  # tools/pc_synth.sh's -g (since 2026-12-17)
 
 
 def slug(s):
@@ -158,6 +160,20 @@ def midi_file(bpm, steps, events):
     return b"MThd" + struct.pack(">IHHH", 6, 0, 1, 4) + b"MTrk" + struct.pack(">I", len(track)) + track
 
 
+def drive_filter(level):
+    """The Drive knob as tools/tone.py sets it on the PC (a song's `drive`, 0-127): ffmpeg's aeval with the
+    same tanh and dry/wet mix. The live synth runs at gain LIVE_GAIN, these clips at 0.3: the tanh gets the
+    live level, its output is scaled back."""
+    if not level:
+        return []
+    sys.path.insert(0, str(ROOT / "tools"))
+    import tone  # noqa: E402 - tools/tone.py's drive_params, so the clips follow any change there
+    g, dry, wet = tone.drive_params(level)
+    up = LIVE_GAIN / 0.3
+    expr = "|".join(f"{dry:.4f}*val({c})+{wet / up:.4f}*tanh({g * up:.4f}*val({c}))" for c in range(2))
+    return ["-af", f"aeval='{expr}':c=same"]
+
+
 def render(piece, layers, beat, keys, pads, path):
     bpm, lanes, dvel, dacc = beat
     kvel, root, program, kit = keys
@@ -217,7 +233,8 @@ def render(piece, layers, beat, keys, pads, path):
         with wave.open(str(cut), "wb") as w:
             w.setparams(params)
             w.writeframes(data)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(cut), "-b:a", "160k", str(path)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(cut), *drive_filter(piece.get("drive", 0)),
+                        "-b:a", "160k", str(path)], check=True)
 
 
 def main():
