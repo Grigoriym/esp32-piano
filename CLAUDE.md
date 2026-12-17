@@ -570,6 +570,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
+loaded every session; it was 127 KB before the 2026-12-17 split).
+
 **State 2026-12-17, night (next session starts here).** All flashed (`dac22e7`); the PC side (service, riffs page,
 save/clip tools) is newer, nothing more to flash. **Not yet heard or judged by the user:** the five new beats, the new
 chicks (Chord, Gate, Sub; Pump only on Song #11), Drive by ear, FluidSynth gain 0.4 against the clipping rasp (the
