@@ -152,34 +152,14 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
     on 127.0.0.1:21930, which writes them down the cable (`midi_link_scope`). UART RX buffer 2048 for the long lines.
   - `stats.c`: the Debug screen (core loads, RAM, scan gap and pass time, uptime) and a `STATS ...` line every 10 s.
   - `chord.c` names held keys for the Play screen (`FONT_BIG`, ASCII only).
-- `main/wifi.c` (from mukklet, power save off: it holds packets up to a
-  beacon interval) and `main/midi_link.c`: MIDI over UDP, protocol in
-  `main/midi_link.h`. The toy is `chicco-piano.local` (mDNS, port 21928); the
-  PC sends `HELLO` once a second, the toy sends each MIDI message twice with a
-  sequence number back to where the HELLO came from. Since 2026-11-03 each packet also
-  carries the toy's send time and a delay: the beat, DEMO and loop run
-  `MIDI_LINK_LEAD_US` (60 ms) ahead and the bridge plays them at their time (toy
-  clock mapped from the fastest packets of the last 5 s); live keys play at once.
-  Measured over WiFi with 4-35 ms ping: beat steps within 0.8 ms of the grid, was up
-  to 24 ms off (audible hiccups). The bridge logs each timed message that came after
-  its time (`late: X ms ...`) and each live note slower than 30 ms over the fastest
-  recent packets (`slow key: X ms ...`). **Since 2026-11-03 the same packets also go over
-  the USB cable** (console UART at 921600, frames `0xF5 len packet sum` between the
-  log lines, sent while the bridge says `HELLO` on the cable): the bridge plays
-  whichever copy comes first (shared sequence number) and logs `playing what comes
-  over the cable|WiFi` when that changes. Either works alone. The toy's log lines
-  then go to `build-host/toy-serial.log` (truncated at each service start). Lead raised to 150 ms on 2026-11-03: at
-  60 ms, 4-26 of ~2000 timed messages a minute came late.
-  2026-11-04: the WiFi send has its own task and queue (`midi_link.c`): a blocking
-  `sendto` used to hold up the scan loop, the beat and the cable copy. Stall logs: the toy
-  prints `SCAN  stalled X ms` / `WiFi send blocked X ms`, the bridge `bridge busy`,
-  `bridge woke ... late`, `late: ... over the cable|WiFi` and `its other copy came X ms
-  after`. **Root cause of the last hiccups (2026-11-04):** the bridge looked up
-  `chicco-piano.local` once a second inside its main loop; every ~2 min the mDNS cache
-  entry runs out and the lookup blocks 220-290 ms, so nothing was read or played (both
-  paths late together, a burst every ~122 s). The lookup now runs in its own thread;
-  after that the lookups were still slow at the 2-min marks and nothing came late, and
-  the user heard no hiccups. Never block in the bridge's main loop.
+- `main/midi_link.c` (+ `main/wifi.c`, off since 2026-12-14): protocol in `main/midi_link.h`. The PC says `HELLO`
+  once a second; the toy sends each MIDI message twice with a sequence number. Packets carry the toy's send time: the
+  beat, DEMO and loop run `MIDI_LINK_LEAD_US` (150 ms) ahead and the bridge plays them at their time; live keys play at
+  once. **Over the USB cable**: console UART at 921600, frames `0xF5 len packet sum` between the log lines; the toy's
+  log goes to `build-host/toy-serial.log` (truncated at each service start). With WiFi on, the bridge plays whichever
+  copy comes first and logs `playing what comes over the cable|WiFi`. Stall logs: toy `SCAN  stalled X ms`, bridge
+  `bridge busy`, `late: X ms ...`, `slow key: X ms ...`. **Never block in the bridge's main loop** (2026-11-04: a
+  once-a-second mDNS lookup there blocked ~250 ms every ~2 min: the hiccups). History: `docs/firmware-notes.md`.
 - `tools/piano_bridge.c` (PC, links `-lasound`): owns the ALSA port
   "Chicco Piano" (stays while it runs, toy on or off), says HELLO, drops the
   copies. `tools/pc_synth.sh` builds it into `build-host/`, starts it with
@@ -199,22 +179,12 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   the Megalovania opening, the metronome and the Sinan Sakić chords are in git at `81a7e2d`). Local only: the user
   doesn't use artifacts (2026-11-05: "all docs we have offline"); an old published
   copy exists, don't republish it.
-- EDM mode (2026-11-03, the user wants to make simple electronic music, not learn
-  piano): DISCO or MARCH (`keymap_is_edm`; MARCH's trumpet and march beat gone, its
-  beat is `BREAKS`, a 124 bpm breakbeat, the user's ask; SLOW ROCK since 2026-11-05, beat `TECHNO`, 130 bpm, 16th hats, its 12/8 slow rock and piano gone, RESET still gives piano;
-  ROCK since 2026-11-05 too, dubstep: beat `DUBSTEP` 140 bpm half-time (kick 1, snare+clap on 3), keys play the growl bass, program 38
-  from `tools/gen_growl_sf2.py` (voice `reese_square`, the user's pick "E" of an audition of 7 rendered drops: three detuned
-  squares + one an octave up, crushed and driven, one looped one-bar sample per key 1-21 at 22 kHz, a clean sine sub; velocity
-  modulators zeroed so the soft EDM keys are full loudness. Disliked before it: a filter-sweep wobble ("toy-like", then "a brown
-  sound"), a vowel wobble ("I don't like it"); in the audition reese and riddim liked, dive not, metal mixed; the voices stay in the file), loaded last by `pc_synth.sh`; its cat is off the
-  button (the user: keep the cat files). `DEFAULT_STYLE` (SELECT before any style button, and after RESET) is BLUES now) makes the keys play only A natural minor (`keymap_key_note`: key 1 =
-  A1, 7 keys an octave, key 8 = A2), keys at velocity 55, beat `EDM` 124 bpm four on the floor at
-  110/127 (the saw lead drowned the beat twice). Its drums are kit 30 (`EDM_KIT`), built by
-  `tools/gen_edm_kit_sf2.py` (synthesized: the page synth's kick/clap/hats, which the
-  user liked better than FluidR3's, plus the pads' other notes), loaded after FluidR3 by
-  `pc_synth.sh` (FluidR3 has no drum program 30). Every other style sends kit 0.
-  Its sounds go through tanh drive 2.5 (`DRIVE`, the user asked for a louder beat):
-  rendered, the kit averages ~4 dB over FluidR3's standard kit, ~6 dB over undriven (2026-11-03). Another style button or RESET ends it.
+- EDM mode (the user makes simple electronic music, doesn't learn piano): every style button (current list in Next
+  step); RESET gives the chromatic piano. Keys play only A natural minor (`keymap_key_note`: key 1 = A1, 7 keys an
+  octave), velocity 55. Drums: kit 30 (`EDM_KIT`, `tools/gen_edm_kit_sf2.py`, tanh drive 2.5, loaded after FluidR3 by
+  `pc_synth.sh`). ROCK's growl bass is program 38 from `tools/gen_growl_sf2.py` (voice `reese_square`, the user's
+  pick "E" of 7; disliked: filter-sweep and vowel wobbles). `tools/gen_cat_sf2.py` (cat meows, off the buttons, kept at
+  the user's ask). FluidSynth refuses an SF2 whose INFO strings have an odd length. History: `docs/firmware-notes.md`.
 - `docs/riffs.html`: the songs page. Each piece is `PIECES` data at the top of its script (layers of keys as `notes`,
   `octave: -1`, a layer's `program`, `octave`, `chicks`, `fx` knob levels and the song's `drive`, `beat_level`,
   `metro_tempo` from `tools/save_song.py`); `compact: true` opens on a one-screen summary; each song is its own view
@@ -223,14 +193,6 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   after changing a piece) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
   After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#17 and what each is (layers, keys,
   capture file): `docs/riffs-notes.md`.
-- `tools/gen_cat_sf2.py` + `tools/sounds/` (free recordings, see its README; the
-  table `CATS` lists them): ROCK's program 19 was a cat (off the button since 2026-11-05, ROCK is dubstep; the file and entry stay), NEW AGE's 88 a deeper
-  Siamese (2026-10-31; ~0.9 s at F3, a ~0.15 s blip at C6). `pc_synth.sh` builds `build-host/cat.sf2` and
-  loads it after FluidR3; the last SoundFont loaded with a program wins, so only 19
-  changes. Tuning: rendered through FluidSynth, within 1 cent at F3 to C6 of the
-  meow's centre pitch (it glides, as a meow does). A low note plays slower and longer
-  (F3 ~3 s, C6 ~0.5 s). The beat on SELECT is unchanged. FluidSynth refuses an SF2
-  whose INFO strings have an odd length.
 - `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
   http://127.0.0.1:21929/ (started by `pc_synth.sh`, so it's up while the service runs). The server runs `aseqdump`
   on the "Chicco Piano" port and streams each message to the page (Server-Sent Events); the page draws a scrolling
@@ -253,6 +215,23 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   74HC595s on D25/D26/D27, 1 kHz timer), `viz.c` (the "Mix" picture: falling notes + beat count) and its test are in
   git at `007f8a5`; D25/D26/D27 are free again. `docs/matrix-ideas.html` (9 picture ideas) stays. Likely successor:
   the 32x8 MAX7219 board (Homebox, both passed `esp32-hw-checks` check 4 on 25/26/27, 2026-11-09), not decided.
+- `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
+- `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
+- **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
+  bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
+  it). **The matrix's 5 V needs the board's `IN-OUT` solder bridge closed** (closed 2026-11-21; open, 5Vin read 0.6 V
+  and the matrix stayed dark with no error). Open it again before any battery or supply feeds 5Vin. Spare S3s ship
+  with it open. Old notes naming D-pins, `/dev/ttyUSB0` or CP2102 are the earlier DevKit's.
+- `docs/wiring.html`: **the wiring doc**, every ESP32-S3 pin and what goes on it (local page). The only source for
+  pins: read it, don't trust pin names in notes. Update it with every wiring change, in the same step as the wiring
+  (2026-11-07 the matrix went on without it until the user asked).
+- The BLE-MIDI version (NimBLE, `ble_midi.c`) is in git at `923500c`; the 8x8 LED matrix (`ledmx.c`, `viz.c`) at
+  `007f8a5`.
+- **32x8 MAX7219 matrix, fireworks** (2026-11-09, the user's pick D of 8 scenes in `docs/matrix-random.html`),
+  mounted standing up (8 across, 32 tall): `fireworks.c` (pure: a note on channels 1-6 launches a rocket in its
+  pitch's column, the next beat bursts it; the bottom row counts the beat; dark 2 s after the beat stops) shown by
+  `dots.c` (core 1, SPI3, a frame only when it changed). `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses: the user hasn't
+  said which end is up.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Moving to the ESP32-S3 DevKitC-1** (2026-11-21, Homebox unit `cc:68:c7:97:ee:4c`, all self-tests pass; its XMC
@@ -382,69 +361,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   truncates `toy-serial.log`**: 2026-11-08 Song #2's style button and layer programs were gone that way and had to
   be assumed; copy the log before restarting if a loop may be saved. **Flashing erases the loop on the toy**
   (RAM only): capture it first if the user may want it.
-- **Key tests: serial for what the grid reads, the PC side for what plays.**
-  The user checks by ear: start the service before asking for presses
-  (2026-10-25: a serial capture ran while the user waited for sound, and caught
-  only stray buttons).
-  Every serial capture resets the board (CP2102 auto-reset) and may start with
-  stale `rst:` lines. `~/.espressif/python_env/idf*_env/bin/python
-  tools/serial_log.py <s> "DOWN|UP |GHOST"` (from mukklet, port `/dev/ttyUSB0`,
-  run in the background, the user presses after ~5 s) prints every debounced
-  change with its crossing (`key 5 (EF4+AB0)`), **before** the ghost hold-back:
-  a key missing there was never read (contact), a key there but silent was held
-  back (ghost). It prints only at the end; SIGTERM ends it early and keeps the
-  output (2026-10-22). What was sent: `aseqdump` subscribed to "Chicco Piano",
-  through `stdbuf -oL` when written to a file (block-buffered otherwise, lost
-  on kill).
-- **Which pad is which key: bridge its two combs with a metal tip** during a
-  serial capture (USB on, toy batteries out, 3.3 V only): the log names the
-  key. Found key 5 that way (2026-10-22); key 1 is at the end away from
-  `9105B` (`docs/MATRIX.md`).
-  aseqdump shows order, not timing. Timing as the PC gets it: `timeout -s INT 40
-  arecordmidi -p 128:0 -b 60 -t 1000 out.mid` (1 tick = 1 ms), then the drum
-  note-ons' distance from the step grid (2026-11-03; a style switch mid-capture
-  changes the tempo, cut it off before fitting).
-- **A whole row or column of keys dead = check that line's jumper first.**
-  2026-10-13: keys 25–32 silent, D25 (`AB3`) had come off the breadboard.
-  Check it by continuity from the DevKit pin to the slot pad while wiggling
-  the wire.
-- **Chord tests: `aseqdump` alone, no serial capture.** It doesn't reset the
-  board, and on 2026-10-25 the serial capture returned stale presses nobody
-  made while aseqdump was right. Notes → key numbers at the default octave
-  (key = note − 52): `timeout 60 stdbuf -oL aseqdump -p "Chicco Piano" |
-  awk '/Note/{for(i=1;i<=NF;i++)if($i=="note")n=$(i+1);gsub(",","",n);printf
-  "%s%d ",($3=="on"?"+":"-"),n-52}'` (background, the user presses at once).
-  A fake key shows as a `+k -k` pair inside a chord.
-- **Open back shell = flaky chords**: 2026-10-25, 7+8+16 dropped keys in and
-  out with the key board hanging free; with the back panel closed it played
-  clean 14 times out of 14. Test chords with the back closed.
-- **After handling the key board, recheck every key**: 2026-10-25 the 4-wire
-  ribbon's wire 4 (`AB3`, keys 25–32) came off its key-board solder point,
-  then key 5 went silent: its diode had come loose (the user resoldered both).
-- **Keys that need a hard press (14, 21, 23, 30 on 2026-10-13) are the key
-  board's seating, not the contacts or the firmware.** Pressed, they read
-  510–570 Ω across their DevKit pins (key 13, which works, the same), open at
-  rest; a hard press always registers. The user moved the board and it
-  changed. After the user reseated it, all 32 played with a normal press
-  (2026-10-13); key 20 still felt a bit off but registered. 2026-10-22: key
-  14 plays alone, with 5 or with 8, but with 5+8 held only on a very hard
-  press (serial log: no DOWN at all). Nothing electrical joins them, so it's
-  the seating again; reseat when the toy is open next.
-- **Three keys on corners of a grid rectangle never play together** (no
-  diodes: 5+8+13 lights 16 too, `matrix.c` holds both back). Key 5 has a
-  diode since 2026-10-23: 5+8+13 no longer lights 16 (serial log). Other rectangles still ghost. By design;
-  the cheat sheet's chord voicings avoid it.
-- **Diode mode reads the black bars too**: at the meter's test current a
-  ~300 Ω bar adds ~0.3 V, so a path reading "two diodes" may be one diode plus
-  bars. The chip's real current is tiny, so the decisive check is a chord by
-  ear (a fake key that should be blocked). 2026-10-26: key 24 → key 8's 1.209 V
-  was one diode (0.614 V across its legs) plus 590 Ω of bars, not two diodes as
-  noted the day before. **Bars or diode: read Ω both ways** (same value both ways
-  = only bars; a diode reads OL one way). Same few hundred mV both ways in diode
-  mode means the same.
-- **The small holes in the key board are cut factory links**, not vias: a short
-  line between two lines with a hole drilled through it (likely the plating bus,
-  inference). Dead spots: don't probe or solder there.
+- **Working on the key board or testing keys/chords** (toy open, a dead key, a ghost, a diode, meter readings on
+  the board): read `docs/key-board-notes.md` first. Its traps: open back shell = flaky chords, recheck every key after
+  handling the board, hard-press keys are the board's seating, black bars read ~300 Ohm in diode mode, chord tests with
+  `aseqdump` alone (key = note - 52 at the default octave).
 - **A new `ui_state_t` field also goes in `screen.c`'s `same()`**, or the screen redraws it only
   when something else changes (2026-11-06: the metronome header waited for key presses; the user caught it,
   no host test can: `screen.c` isn't host-built).
@@ -509,65 +429,19 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
    checked.
 
 ## Decisions
-- 2026-10-11: the sound chip goes out of the loop. Its upright daughterboard
-  on the main board gets desoldered and kept (bagged, can go back in); the
-  ESP32 drives the key and button lines itself at 3.3 V. Reason: the chip
-  runs straight from the batteries (VDD = battery voltage) and stops working
-  at 3 V, so listening in on it would need dividers on every line.
-  Direction A / B (MIDI or own synth) is still open.
-- 2026-10-12: direction A first (BLE-MIDI to a synth on the PC), B (own
-  synth) after A works. FluidSynth + `FluidR3_GM.sf2` installed.
-- 2026-10-13: WiFi instead of Bluetooth (the user's call). BLE dropped the
-  link now and then and every reset popped up connect/disconnect
-  notifications (blueman's ConnectionNotifier); the siblings use WiFi and
-  never had that. Custom UDP + a PC bridge rather than RTP-MIDI: no extra
-  package, and the bridge gives a fixed ALSA port.
-- 2026-10-17: milestone 4 started. Direction B too: the toy's own speaker
-  (8 Ω 1 W) on the free I2S amp module. Every comfortable GPIO is taken by
-  the scan, so `EF` columns move to input-only pins (external 10 kΩ
-  pull-ups to 3V3), freeing outputs for I2S. Done 2026-10-21 with 4 columns
-  (D34/D35/VP/VN); the freed pins went to the screen, see 2026-10-21.
-  Power: NiMH AAs in the toy's own battery box (cleaned, no corrosion),
-  charged outside; LiPo + charger module kept as a later option.
-  Supply: one fixed-5 V buck-boost (4 NiMH run from ~5.8 V fresh to ~4.0 V,
-  across 5 V; the amp takes 3.3-5 V) feeding the ESP32's VIN/5V and the
-  amp's VCC. Board in the toy: the DevKit already in use is allowed, the
-  ESP32 mini isn't required (the user, 2026-10-17).
-  Printing, if needed: mukklet's `enclosure/` and the
-  `enclosure-preprint-review` skill (`../agentic-grappim/skills/`).
-- 2026-10-21: a screen (the user's idea): the free TFT 1.69" (the bigger one,
-  as on mukklet, not the 0.96" OLED), showing sound, volume, octave, beat,
-  loop, DEMO and the PC link. It took 5 pins (SCL/SDA/DC/CS/RES), so the amp
-  has only D2 left and needs a pin decision first: CS on GND with SPI mode 3
-  (untried, frees D15/D5) or an MCP23017 (the 16 key lines over I2C: 4 wires
-  to the slot instead of 17, frees 16 pins; ~3-4 ms scan instead of 2; not
-  in Homebox, a purchase). Battery and audio postponed (the user).
-- 2026-10-22: the MCP23017 it is (the user ordered one). SPI mode 3 with CS
-  on GND not tried. When it arrives: Homebox entry and an `esp32-hw-checks`
-  test first (new module), then the key lines move to it. Done 2026-10-22:
-  the check found it at 0x20 with all 16 inputs high (on the DevKit, not the
-  WROVER), then every key played through it.
-- 2026-10-22: WALTZ is the Balkan button (the user's pick): accordion, beat
-  `BALKAN` (čoček 2/4, 126 bpm, tempo by guess, not yet judged by ear). RESET
-  and boot give full volume (127), the user's ask.
-- 2026-11-03: the PC stays the sound source (the user, asked about an on-chip synth to
-  kill WiFi hiccups). Fix the link instead: the code keeps both WiFi and the USB cable
-  (the user: "we should be able to use both"), the cable is the one in use.
-- 2026-11-03: the user can't play piano and wants to make simple electronic music
-  (loops, layers, a song), not learn piano: `docs/learn-piano.html` went, the riffs
-  page took its place. Making parts easier (a quantizing looper, an on-the-beat bass)
-  was declined: "no need to make it easier"; timing feedback on the screen was wanted.
-- 2026-10-30: the ESP32 and screen go in a separate printed box, not inside the
-  toy (replaces that part of the 2026-10-17 plan). The wires leave through a hole
-  that's already in the toy's back, can be widened (the user). They're soldered,
-  ~13 cm, to a temporary custom board with female pins; length can change. Base: mukklet's case v2
-  (`../esp32-mukklet/enclosure/`, same TFT; it took two prints, its lessons are
-  in the model). A KY-040 knob changes screens, as on the siblings (the user):
-  wired 2026-10-30 on CLK D18, DT D19, SW D23 (mukklet's D25/D27 are the amp's
-  here). Turning switches Status / Play (`ui.c`; `chord.c` names the held keys,
-  host-tested); a press is only logged. The rest is a draft the user wants kept
-  loose ("we can always edit"): `enclosure/README.md` and `enclosure/enclosure.scad`
-  (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
+Full text of each, and the ones since superseded (the amp and NiMH plan of 2026-10-17, the 1.69" TFT, the printed box
+of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
+- 2026-10-11: the toy's sound chip is out of the loop (its daughterboard desoldered and bagged); the ESP32 reads the
+  key lines itself at 3.3 V.
+- 2026-10-12/13: direction A first (MIDI to FluidSynth + `FluidR3_GM.sf2` on the PC). WiFi instead of BLE (the user's
+  call: BLE dropped and popped notifications); custom UDP + a PC bridge for a fixed ALSA port. Since 2026-12-14 the
+  USB cable alone.
+- 2026-10-22: the 16 key lines go through an MCP23017 (I2C), freeing the pins.
+- 2026-11-03: the PC stays the sound source (no on-chip synth); fix the link instead.
+- 2026-11-03: the user makes simple electronic music (loops, layers, songs), not learning piano. Making parts easier
+  (quantizing, an on-the-beat bass) declined: "no need to make it easier"; timing feedback is welcome.
+- 2026-11-26: the parts live in the stripped boom box (`docs/boombox-and-tape.md`), not a printed box.
+- RESET and boot give full volume (127), the user's ask.
 
 ## Next step
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is

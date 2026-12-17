@@ -374,3 +374,66 @@ not yet judged by ear.
   `flash` ended in `Done` each time.
 - esptool prints `Detected crystal freq 15.44 MHz ... Unsupported crystal`
   on this DevKit; flashing and boot work regardless.
+
+## Decisions, full text (moved 2026-12-17)
+
+- 2026-10-11: the sound chip goes out of the loop. Its upright daughterboard
+  on the main board gets desoldered and kept (bagged, can go back in); the
+  ESP32 drives the key and button lines itself at 3.3 V. Reason: the chip
+  runs straight from the batteries (VDD = battery voltage) and stops working
+  at 3 V, so listening in on it would need dividers on every line.
+  Direction A / B (MIDI or own synth) is still open.
+- 2026-10-12: direction A first (BLE-MIDI to a synth on the PC), B (own
+  synth) after A works. FluidSynth + `FluidR3_GM.sf2` installed.
+- 2026-10-13: WiFi instead of Bluetooth (the user's call). BLE dropped the
+  link now and then and every reset popped up connect/disconnect
+  notifications (blueman's ConnectionNotifier); the siblings use WiFi and
+  never had that. Custom UDP + a PC bridge rather than RTP-MIDI: no extra
+  package, and the bridge gives a fixed ALSA port.
+- 2026-10-17: milestone 4 started. Direction B too: the toy's own speaker
+  (8 Ω 1 W) on the free I2S amp module. Every comfortable GPIO is taken by
+  the scan, so `EF` columns move to input-only pins (external 10 kΩ
+  pull-ups to 3V3), freeing outputs for I2S. Done 2026-10-21 with 4 columns
+  (D34/D35/VP/VN); the freed pins went to the screen, see 2026-10-21.
+  Power: NiMH AAs in the toy's own battery box (cleaned, no corrosion),
+  charged outside; LiPo + charger module kept as a later option.
+  Supply: one fixed-5 V buck-boost (4 NiMH run from ~5.8 V fresh to ~4.0 V,
+  across 5 V; the amp takes 3.3-5 V) feeding the ESP32's VIN/5V and the
+  amp's VCC. Board in the toy: the DevKit already in use is allowed, the
+  ESP32 mini isn't required (the user, 2026-10-17).
+  Printing, if needed: mukklet's `enclosure/` and the
+  `enclosure-preprint-review` skill (`../agentic-grappim/skills/`).
+- 2026-10-21: a screen (the user's idea): the free TFT 1.69" (the bigger one,
+  as on mukklet, not the 0.96" OLED), showing sound, volume, octave, beat,
+  loop, DEMO and the PC link. It took 5 pins (SCL/SDA/DC/CS/RES), so the amp
+  has only D2 left and needs a pin decision first: CS on GND with SPI mode 3
+  (untried, frees D15/D5) or an MCP23017 (the 16 key lines over I2C: 4 wires
+  to the slot instead of 17, frees 16 pins; ~3-4 ms scan instead of 2; not
+  in Homebox, a purchase). Battery and audio postponed (the user).
+- 2026-10-22: the MCP23017 it is (the user ordered one). SPI mode 3 with CS
+  on GND not tried. When it arrives: Homebox entry and an `esp32-hw-checks`
+  test first (new module), then the key lines move to it. Done 2026-10-22:
+  the check found it at 0x20 with all 16 inputs high (on the DevKit, not the
+  WROVER), then every key played through it.
+- 2026-10-22: WALTZ is the Balkan button (the user's pick): accordion, beat
+  `BALKAN` (čoček 2/4, 126 bpm, tempo by guess, not yet judged by ear). RESET
+  and boot give full volume (127), the user's ask.
+- 2026-11-03: the PC stays the sound source (the user, asked about an on-chip synth to
+  kill WiFi hiccups). Fix the link instead: the code keeps both WiFi and the USB cable
+  (the user: "we should be able to use both"), the cable is the one in use.
+- 2026-11-03: the user can't play piano and wants to make simple electronic music
+  (loops, layers, a song), not learn piano: `docs/learn-piano.html` went, the riffs
+  page took its place. Making parts easier (a quantizing looper, an on-the-beat bass)
+  was declined: "no need to make it easier"; timing feedback on the screen was wanted.
+- 2026-10-30: the ESP32 and screen go in a separate printed box, not inside the
+  toy (replaces that part of the 2026-10-17 plan). The wires leave through a hole
+  that's already in the toy's back, can be widened (the user). They're soldered,
+  ~13 cm, to a temporary custom board with female pins; length can change. Base: mukklet's case v2
+  (`../esp32-mukklet/enclosure/`, same TFT; it took two prints, its lessons are
+  in the model). A KY-040 knob changes screens, as on the siblings (the user):
+  wired 2026-10-30 on CLK D18, DT D19, SW D23 (mukklet's D25/D27 are the amp's
+  here). Turning switches Status / Play (`ui.c`; `chord.c` names the held keys,
+  host-tested); a press is only logged. The rest is a draft the user wants kept
+  loose ("we can always edit"): `enclosure/README.md` and `enclosure/enclosure.scad`
+  (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
+

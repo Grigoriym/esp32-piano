@@ -75,3 +75,61 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
   3 scans = ~21 ms, not 6). Not looked into yet; core 1 (screen) 2-5%, heap 160 KB.
   `chord.c` (pure) names the held keys for `ui.c`'s Play screen; `FONT_BIG`
   (`tools/gen_font.py`, ASCII only) is its big chord name.
+
+## The MIDI link, EDM mode, the cat SoundFont (full notes, moved 2026-12-17)
+
+- `main/wifi.c` (from mukklet, power save off: it holds packets up to a
+  beacon interval) and `main/midi_link.c`: MIDI over UDP, protocol in
+  `main/midi_link.h`. The toy is `chicco-piano.local` (mDNS, port 21928); the
+  PC sends `HELLO` once a second, the toy sends each MIDI message twice with a
+  sequence number back to where the HELLO came from. Since 2026-11-03 each packet also
+  carries the toy's send time and a delay: the beat, DEMO and loop run
+  `MIDI_LINK_LEAD_US` (60 ms) ahead and the bridge plays them at their time (toy
+  clock mapped from the fastest packets of the last 5 s); live keys play at once.
+  Measured over WiFi with 4-35 ms ping: beat steps within 0.8 ms of the grid, was up
+  to 24 ms off (audible hiccups). The bridge logs each timed message that came after
+  its time (`late: X ms ...`) and each live note slower than 30 ms over the fastest
+  recent packets (`slow key: X ms ...`). **Since 2026-11-03 the same packets also go over
+  the USB cable** (console UART at 921600, frames `0xF5 len packet sum` between the
+  log lines, sent while the bridge says `HELLO` on the cable): the bridge plays
+  whichever copy comes first (shared sequence number) and logs `playing what comes
+  over the cable|WiFi` when that changes. Either works alone. The toy's log lines
+  then go to `build-host/toy-serial.log` (truncated at each service start). Lead raised to 150 ms on 2026-11-03: at
+  60 ms, 4-26 of ~2000 timed messages a minute came late.
+  2026-11-04: the WiFi send has its own task and queue (`midi_link.c`): a blocking
+  `sendto` used to hold up the scan loop, the beat and the cable copy. Stall logs: the toy
+  prints `SCAN  stalled X ms` / `WiFi send blocked X ms`, the bridge `bridge busy`,
+  `bridge woke ... late`, `late: ... over the cable|WiFi` and `its other copy came X ms
+  after`. **Root cause of the last hiccups (2026-11-04):** the bridge looked up
+  `chicco-piano.local` once a second inside its main loop; every ~2 min the mDNS cache
+  entry runs out and the lookup blocks 220-290 ms, so nothing was read or played (both
+  paths late together, a burst every ~122 s). The lookup now runs in its own thread;
+  after that the lookups were still slow at the 2-min marks and nothing came late, and
+  the user heard no hiccups. Never block in the bridge's main loop.
+- EDM mode (2026-11-03, the user wants to make simple electronic music, not learn
+  piano): DISCO or MARCH (`keymap_is_edm`; MARCH's trumpet and march beat gone, its
+  beat is `BREAKS`, a 124 bpm breakbeat, the user's ask; SLOW ROCK since 2026-11-05, beat `TECHNO`, 130 bpm, 16th hats, its 12/8 slow rock and piano gone, RESET still gives piano;
+  ROCK since 2026-11-05 too, dubstep: beat `DUBSTEP` 140 bpm half-time (kick 1, snare+clap on 3), keys play the growl bass, program 38
+  from `tools/gen_growl_sf2.py` (voice `reese_square`, the user's pick "E" of an audition of 7 rendered drops: three detuned
+  squares + one an octave up, crushed and driven, one looped one-bar sample per key 1-21 at 22 kHz, a clean sine sub; velocity
+  modulators zeroed so the soft EDM keys are full loudness. Disliked before it: a filter-sweep wobble ("toy-like", then "a brown
+  sound"), a vowel wobble ("I don't like it"); in the audition reese and riddim liked, dive not, metal mixed; the voices stay in the file), loaded last by `pc_synth.sh`; its cat is off the
+  button (the user: keep the cat files). `DEFAULT_STYLE` (SELECT before any style button, and after RESET) is BLUES now) makes the keys play only A natural minor (`keymap_key_note`: key 1 =
+  A1, 7 keys an octave, key 8 = A2), keys at velocity 55, beat `EDM` 124 bpm four on the floor at
+  110/127 (the saw lead drowned the beat twice). Its drums are kit 30 (`EDM_KIT`), built by
+  `tools/gen_edm_kit_sf2.py` (synthesized: the page synth's kick/clap/hats, which the
+  user liked better than FluidR3's, plus the pads' other notes), loaded after FluidR3 by
+  `pc_synth.sh` (FluidR3 has no drum program 30). Every other style sends kit 0.
+  Its sounds go through tanh drive 2.5 (`DRIVE`, the user asked for a louder beat):
+  rendered, the kit averages ~4 dB over FluidR3's standard kit, ~6 dB over undriven (2026-11-03). Another style button or RESET ends it.
+- `tools/gen_cat_sf2.py` + `tools/sounds/` (free recordings, see its README; the
+  table `CATS` lists them): ROCK's program 19 was a cat (off the button since 2026-11-05, ROCK is dubstep; the file and entry stay), NEW AGE's 88 a deeper
+  Siamese (2026-10-31; ~0.9 s at F3, a ~0.15 s blip at C6). `pc_synth.sh` builds `build-host/cat.sf2` and
+  loads it after FluidR3; the last SoundFont loaded with a program wins, so only 19
+  changes. Tuning: rendered through FluidSynth, within 1 cent at F3 to C6 of the
+  meow's centre pitch (it glides, as a meow does). A low note plays slower and longer
+  (F3 ~3 s, C6 ~0.5 s). The beat on SELECT is unchanged. FluidSynth refuses an SF2
+  whose INFO strings have an odd length.
+
+## The S3 move, the wiring doc's old pin list, the matrices (full notes, moved 2026-12-17)
+
