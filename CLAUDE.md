@@ -646,6 +646,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**DISCO = MONDAY (2026-12-17, night)**, "Eighties" on screen: the user wanted something like Blue Monday's drum machine
+instead of hard groove; pick A of three (`build-host/audition/monday/`). A 32-step (2-bar) pattern: `steps` is the
+pattern, `rhythm_bar_steps()` the bar (4 beats) for the looper, groove, metronome and dots.
 **2026-12-17 (night): VOLUME +/- = Metro volume** (`KEYMAP_METRO_LOUDER/QUIETER`, `mixer_click_step`, 8 steps,
 the header shows `Metro volume N%` 1.5 s); **the knob on GPIO2 (bottom row, middle) = Drive, GPIO1 (last) = Metro tempo**
 (the user's swap, firmware only). Drive: CC 116 on channel 16 -> `tools/tone.py` -> a tanh built from PipeWire 1.0's

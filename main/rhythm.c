@@ -43,12 +43,13 @@ static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
         {HAT,       "x.xxx.x.x.xxx.x."},
         {OPEN_HAT,  "..............x."}},
         110, 127},
-    {"HARD", 140, 4, 16, { /* hard groove (DISCO button since 2026-12-17; was EDM four on the floor) */
-        {KICK,      "X...X...X...X..."},
-        {CLAP,      "....X.......X..."},
-        {HAT,       "xxxxxxxxxxxxxxxx"},
-        {RIDE,      "..x...x...x...x."}},
-        110, 127},
+    {"MONDAY", 130, 4, 32, { /* 80s drum machine, two bars: the kick stutters in 16ths at the end (DISCO button,
+                            * the user's pick "A" of three, 2026-12-17, after "something like Blue Monday") */
+        {KICK,      "X...X...X...X...X...X...X...XXXX"},
+        {SNARE,     "....X.......X.......X.......X..."},
+        {OPEN_HAT,  "..x...x...x...x...x...x...x....."},
+        {HAT,       "x.x.x.x.x.x.x.x.x.x.x.x.x.x....."}},
+        105, 127},
     {"INDUSTRIAL", 150, 4, 16, { /* a rolling snare, accented hats (MARCH button, 2026-12-17) */
         {KICK,      "X...X...X...X..."},
         {SNARE,     "....X..x....X.xx"},
@@ -81,11 +82,16 @@ const rhythm_style_t *rhythm_style(size_t style)
     return &STYLES[style];
 }
 
+int rhythm_bar_steps(const rhythm_style_t *s)
+{
+    return 4 * s->steps_per_beat;
+}
+
 const char *rhythm_title(size_t style)
 {
     /* The screen's words for the beats, STYLES order (2026-12-17: "BREAKS" told the user nothing). */
     static const char *const TITLES[RHYTHM_STYLES] = {
-        "Techno", "Dubstep", "Breakbeat", "Hard groove", "Industrial", "Broken toms", "Detroit", "Minimal",
+        "Techno", "Dubstep", "Breakbeat", "Eighties", "Industrial", "Broken toms", "Detroit", "Minimal",
     };
     return style < RHYTHM_STYLES ? TITLES[style] : "?";
 }

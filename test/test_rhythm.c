@@ -52,7 +52,8 @@ static void test_every_pattern_is_one_bar_of_hits(void)
 
 static void test_edm_buttons_have_edm_beats(void)
 {
-    TEST_ASSERT_EQUAL_STRING("HARD", rhythm_style(EDM_STYLE)->name);
+    TEST_ASSERT_EQUAL_STRING("MONDAY", rhythm_style(EDM_STYLE)->name);
+    TEST_ASSERT_EQUAL(16, rhythm_bar_steps(rhythm_style(EDM_STYLE))); /* a 2-bar pattern, 1-bar bars */
     TEST_ASSERT_EQUAL_STRING("BREAKS", rhythm_style(EDM_STYLE_2)->name);
     TEST_ASSERT_EQUAL_STRING("TECHNO", rhythm_style(EDM_STYLE_3)->name);
     TEST_ASSERT_EQUAL_STRING("DUBSTEP", rhythm_style(EDM_STYLE_4)->name);

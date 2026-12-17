@@ -1164,7 +1164,7 @@ for (const p of PIECES) {
   card.href = '#' + slug(p.name);
   card.append(el('h2', null, p.name), el('p', 'muted', p.about || ''));
   const chips = el('div', 'chips');
-  [`${p.button}: ${{ EDM: 'four on the floor', BREAKS: 'breakbeat', TECHNO: 'techno', DUBSTEP: 'dubstep, half-time', HARD: 'hard groove', INDUSTRIAL: 'industrial', BROKEN: 'broken toms', DETROIT: 'Detroit', MINIMAL: 'minimal' }[p.beat]}`, `${p.bpm} bpm`, p.chords.join(' – '), p.layers.map(l => l.name).join(', ')].forEach(t => chips.append(el('span', 'chip', t)));
+  [`${p.button}: ${{ EDM: 'four on the floor', BREAKS: 'breakbeat', TECHNO: 'techno', DUBSTEP: 'dubstep, half-time', HARD: 'hard groove', MONDAY: 'eighties drum machine', INDUSTRIAL: 'industrial', BROKEN: 'broken toms', DETROIT: 'Detroit', MINIMAL: 'minimal' }[p.beat]}`, `${p.bpm} bpm`, p.chords.join(' – '), p.layers.map(l => l.name).join(', ')].forEach(t => chips.append(el('span', 'chip', t)));
   card.append(chips);
   list.append(card);
 }

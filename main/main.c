@@ -537,7 +537,7 @@ static void dots_run(int64_t now)
         int step = groove_step(&groove, now);
         if (step >= 0) {
             beat = step / st->steps_per_beat;
-            beats = st->steps / st->steps_per_beat;
+            beats = rhythm_bar_steps(st) / st->steps_per_beat;
         }
     } else if (metro.on && now >= metro.origin_us && metro_beat_us(&metro) > 0) {
         beat = (int)((now - metro.origin_us) / metro_beat_us(&metro) % METRO_BEATS);
@@ -949,8 +949,8 @@ void app_main(void)
             const rhythm_style_t *beat = rhythm_style(rhythm.style);
             int64_t step = rhythm_step_us(beat);
             int64_t origin = rhythm.next_us - (int64_t)rhythm.step * step;
-            looper_set_grid(&looper, origin, (int64_t)beat->steps * step);
-            groove_set_grid(&groove, origin, step, beat->steps);
+            looper_set_grid(&looper, origin, (int64_t)rhythm_bar_steps(beat) * step);
+            groove_set_grid(&groove, origin, step, rhythm_bar_steps(beat));
             fx_set_grid(&fx, origin, step);
         } else {
             /* No beat: the metronome's bars, if it clicks (the user heard a loop drift off it, 2026-11-06). */
@@ -981,7 +981,7 @@ void app_main(void)
             const rhythm_style_t *st = rhythm_style(rhythm.style);
             int64_t step = rhythm_step_us(st);
             metro_tick(&metro, ahead, rhythm.next_us - (int64_t)rhythm.step * step, step * st->steps_per_beat,
-                       st->steps / st->steps_per_beat, send_at, &metro.due_us);
+                       rhythm_bar_steps(st) / st->steps_per_beat, send_at, &metro.due_us);
         } else {
             metro_tick(&metro, ahead, metro.origin_us, metro_beat_us(&metro), METRO_BEATS, send_at,
                        &metro.due_us);

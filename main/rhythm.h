@@ -22,7 +22,7 @@ typedef struct {
     const char *name;
     uint8_t bpm;
     uint8_t steps_per_beat;
-    uint8_t steps; /* one bar */
+    uint8_t steps; /* the whole pattern: one bar, or two (MONDAY: its kick roll every second bar) */
     struct {
         uint8_t note; /* General MIDI drum note, 0: lane unused */
         const char *hits;
@@ -39,6 +39,9 @@ typedef struct {
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
+
+/* A bar's steps (every beat is 4/4): the looper, metronome and LEDs count bars, not patterns. */
+int rhythm_bar_steps(const rhythm_style_t *s);
 
 /* The beat in plain words for the screen: "Techno", "Breakbeat". */
 const char *rhythm_title(size_t style);
