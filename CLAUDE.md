@@ -646,58 +646,46 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
-**A song's Drive (2026-12-17, the user: "drive isn't saved")**: the Drive knob is on the whole mix, so it is the song's
-`drive` (riffs piece field), not a layer's: `save_song.py` takes the log's last `drive N`, the page shows it as a chip and in
-Start/Set up, `render_riffs.py` applies tone.py's own `drive_params` with ffmpeg `aeval` tanh (input scaled to the live gain
-0.4). #15-#17 got theirs from the service journal (26, 30, 34). TONE isn't saved yet.
-**The riffs page shows all 10 knobs in the plate's 3-4-3 layout** (each layer's panel and the compact row; `PLATE` in its
-script), the user: "we have a structure, why do you make stuff up", "all pots should be visible". Beat, Drive, Metro tempo
-are song-wide (`beat_level`, `drive`, `metro_tempo`; `save_song.py` reads the log's last `POT beat|metro tempo`); songs
-saved before show "not saved" for Beat and Metro tempo.
-**Chicks 2, 5, 6, 7 = Chord, Pump, Gate, Sub (2026-12-17, the user's picks; every chick is a switch now)**: Hold,
-Rise, Tape, Stutter are gone (older notes and songs still name them). Chord: the key + A minor's 3rd and 5th (`fx_chord`,
-a major triad off the scale); Sub: the root an octave down; Gate: held keys sound only the first half of each 16th
-(a press in the closed half waits for the next open); Pump: CC11 on KEY_CH = Keys knob x `fx_pump_level` (20% on each
-beat, back by 70% of it), every 25 ms when it changes; off sends the Keys knob's CC11 again. A layer closed with Pump on
-keeps pumping (`looper.pump` bit, `layers_pump` in main.c sends CC11 = `looper.keys[l]` x the pump level at the loop's
-time, 150 ms ahead; the looper skips that layer's recorded Keys moves and only updates `looper.keys`). Chord, Gate,
-Sub are notes on KEY_CH, so a layer records them (`save_song` then shows their notes as keys). Screen letters
-`E C O A  P G S W`. Not rendered first: Pump's CC11 steps every 25 ms could zipper; judge by ear.
-**FluidSynth gain 1.0 -> 0.4 (2026-12-17, night)**: the user heard a rasp on held chords (DISCO, 3 layers, reverb 97,
-release 93): a 26 s `pw-record` of `chicco_tone_out` had 13,434 samples at full scale, RMS -7 dB; in f32 the peak was
-+6.3 dB over full scale. -8 dB of gain puts it at ~-1.7 dB. Not yet confirmed by ear (the VOLUME slider was at 0).
-Measure clipping with `pw-record --format f32 --target chicco_tone_out` + `ffmpeg -af astats` (s16 hides the overshoot).
-An offline re-render of a mid-session capture is no use for levels: it lacks the programs and CC7 sent before it.
-`save_song.py` fix: a press is paired only with a note that key plays (loop playback notes are logged during a take
-too; chords came out 17+19+19).
-**DISCO = MONDAY (2026-12-17, night)**, "Eighties" on screen: the user wanted something like Blue Monday's drum machine
-instead of hard groove; pick A of three (`build-host/audition/monday/`). A 32-step (2-bar) pattern: `steps` is the
-pattern, `rhythm_bar_steps()` the bar (4 beats) for the looper, groove, metronome and dots.
-**2026-12-17 (night): VOLUME +/- = Metro volume** (`KEYMAP_METRO_LOUDER/QUIETER`, `mixer_click_step`, 8 steps,
-the header shows `Metro volume N%` 1.5 s); **the knob on GPIO2 (bottom row, middle) = Drive, GPIO1 (last) = Metro tempo**
-(the user's swap, firmware only). Drive: CC 116 on channel 16 -> `tools/tone.py` -> a tanh built from PipeWire 1.0's
-builtins in `tools/tone.conf` (1 - 2/(exp(2gx)+1); 1.0.5 has no sqrt/tanh, no LADSPA installed), dry/wet mix, on the
-whole PC mix (beat included: FluidSynth has no distortion). Checked with a test tone through a copy of the chain: clean at
-0, strong odd harmonics at the top. Not yet heard by the user.
-**Control names (2026-12-17, the user's ask: "click" and "metro" told them nothing): one set, used everywhere** (cheat
-sheet's new Names section, Check screen, `POT` log lines, replies): knobs Beat, Keys, Filter, Reverb, Pluck, Glide,
-Release, Tremolo, Metro tempo, Metro volume; boom box VOLUME slider, TONE slider, TAPE/RADIO switch, Screen knob (the
-KY-040). Header says `Metronome N bpm`. Older notes here still say click/metro/pot N: read them as these.
-**2026-12-17 (later): every style button is EDM mode now** (keys in A minor, synth, EDM kit; `k->edm` set by a
-style button, cleared by RESET, so after RESET the keys are the chromatic piano again; the cat, accordion, marimba,
-electric piano and the soft ride, Balkan, samba, blues beats left the buttons). New beats (from the audition, all 5
-assigned for the user to try): DISCO = HARD (hard groove 140), MARCH = INDUSTRIAL 150, WALTZ = BROKEN (toms) 132,
-SAMBA = DETROIT (cowbell) 128, BLUES = MINIMAL 125 (SELECT's beat before any button). D dub techno 118 left out. Riffs
-#1 moved to SLOW ROCK/TECHNO 130 (the EDM beat is gone from the firmware; the page synth's `BEATS.EDM` stays).
-Not yet tried by the user.
-**2026-12-17 (late):** MARCH's breakbeat + saw lead moved to **NEW AGE** (`EDM_STYLE_2` 2; the cat + soft ride beat sit
-on MARCH until a new beat goes there; riffs #2 on NEW AGE). DISCO gets a new techno-family beat too (the user: SLOW ROCK
-and DISCO were nearly the same; keep SLOW ROCK). Audition waiting for the user's pick:
-`build-host/audition/techno/` (A hard groove 140, B minimal 125, C Detroit cowbell 128, D dub techno 118, E broken toms
-132, F industrial 150; patterns in the scratch script, only EDM-kit sounds: 36 39 42 46 38 45 48 49 51 54 56 75). Song #1
-is on DISCO: move it to SLOW ROCK when DISCO changes. The Status screen shows `Button` (last style button) and plain
-words (`Synth`, `Dubstep bass`, `Cat`; beats `rhythm_title`: Techno, Breakbeat, ...), the user's ask: "Saw lead, Am"
-and "BREAKS" told them nothing.
+**State 2026-12-17, night (next session starts here).** All flashed (`dac22e7`); the PC side (service, riffs page,
+save/clip tools) is newer, nothing more to flash. **Not yet heard or judged by the user:** the five new beats, the new
+chicks (Chord, Gate, Sub; Pump only on Song #11), Drive by ear, FluidSynth gain 0.4 against the clipping rasp (the
+VOLUME slider was at 0 when it changed). The DJ-desk topic (below) is still open.
+- **Style buttons (every one EDM mode: synth, A minor, EDM kit; `k->edm` set by a style button, cleared by RESET,
+  which gives the chromatic piano):** SLOW ROCK techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124 (was
+  MARCH's), DISCO `MONDAY` "Eighties" 130 (the user's "something like Blue Monday", pick A of `build-host/audition/monday/`),
+  MARCH industrial 150, WALTZ broken toms 132, SAMBA Detroit cowbell 128, BLUES minimal 125 (SELECT's beat before any
+  button). From `build-host/audition/techno/` (D dub techno left out). The cat, accordion, marimba, e-piano and their
+  beats left the buttons. A pattern may be 32 steps (MONDAY): `steps` is the pattern, `rhythm_bar_steps()` the bar for
+  looper/groove/metronome/dots. The screen says `Button` + plain words (`rhythm_title`, "Synth", "Dubstep bass").
+- **Control names, one set everywhere** (cheat sheet's Names section, Check screen, log, replies; memory
+  control-names): plate knobs, rows 3-4-3: Beat, Keys, Filter / Reverb, Pluck, Glide, Release / Tremolo, **Drive**,
+  **Metro tempo**; boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (no job), Screen knob. **VOLUME +/- =
+  Metro volume** (8 steps, header `Metro volume N%`). The Drive knob is GPIO2, Metro tempo GPIO1 (swapped in firmware,
+  the user's ask). Older notes saying click / metro / pot N / "Metronome: volume knob" are out of date.
+- **Check screen:** the knobs laid out as on the plate (name over level), then VOLUME/TONE/switch, the last press or
+  Screen knob move, the I2C chips. **Playing suggestions use the fixed template** (memory suggestion-template): chicks
+  ON only, all 10 knobs with a 0-127 number in the plate layout, keys per bar.
+- **Chicks (all switches):** 1 Echo, 2 Chord (key + A minor 3rd and 5th, `fx_chord`), 3 Octave, 4 Arp, 5 Pump (Keys
+  CC11 x `fx_pump_level`, 20% on the beat, back by 70%; a layer closed with it keeps pumping: `looper.pump`,
+  `layers_pump`), 6 Gate (held keys sound in the first half of each 16th only), 7 Sub (root an octave down), 8 Wide.
+  Screen letters `E C O A  P G S W`. Hold, Rise, Tape, Stutter are gone.
+- **Drive:** CC 116 ch 16 -> `tools/tone.py` -> a tanh in `tools/tone.conf` built from PipeWire 1.0.5's builtins
+  (1 - 2/(exp(2gx)+1): it has exp/recip/linear/mixer/copy/mult/clamp, **no sqrt or tanh**, no LADSPA installed), dry/wet,
+  on the whole PC mix. A song keeps it as `drive` (riffs field; save_song reads the log, render_riffs applies it with
+  ffmpeg `aeval` tanh). Testing a filter-chain without the speakers: copy the conf with renamed nodes and
+  `node.autoconnect = false` on its output, `pw-play --target <sink>`, `pw-record --target <sink>_out`, set controls
+  with `pw-cli s <id> Props '{ params = [ ... ] }'` (id from pw-dump; pw-cli ls Node grep missed it).
+- **Clipping:** the user's "harsh, croaking" held chords were the PC's output at +6.3 dB over full scale; FluidSynth's
+  `-g` went 1.0 -> 0.4 (`pc_synth.sh`, `LIVE_GAIN` in render_riffs). Measure with `pw-record --format f32 --target
+  chicco_tone_out` + `ffmpeg -af astats` (s16 clips the overshoot away). An offline re-render of a mid-session capture
+  can't judge levels (no programs/CC7 in it).
+- **Saving songs:** `save_song.py` pairs a press only with a note that key plays (the loop's own notes are logged during
+  a take: chords came out 17+19+19), takes Chord's/Sub's/Octave's notes out (`render_riffs.voices()` adds them back),
+  and keeps the song-wide `drive`, `beat_level`, `metro_tempo`. The riffs page shows all 10 knobs per layer in the
+  plate layout (`PLATE`); older songs show "not saved" for Beat and Metro tempo. Song #11 is four layers now.
+- **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
+  in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;
+  split it). `looper_tick` and `check_screen` sit near that limit.
 **State 2026-12-17 (next session starts here):** the Hercules DJ desk works (layout below, the user tried beat, RECORD,
 layer 1's fader, a mute pad, the jog), the boom box's VOLUME is the master (metronome included) and TONE a DJ filter on
 the PC, both sliders straightened, a Spectrum knob screen, a take holds 2048 events (the real "eaten up" layer cause),
@@ -1181,6 +1169,9 @@ Future improvements:
   key board, what's on the domes' underside.
 
 Open items:
+- Riffs clips don't play Pump (render_riffs); TONE isn't saved with a song. Pump sends CC11 in steps every 25 ms: if the
+  user hears a zipper, smooth it (smaller steps or a faster rate). `save_song.py` drops a pressed note that happens to be
+  another pressed note's Chord 3rd/5th at the same instant (heuristic). The cheat sheet still lacks the Hercules desk.
 - `docs/live.html` doesn't know the layers' echo channels (MIDI 7, 8, 14, 15 since 2026-12-16): a loop's echoes show
   as unknown sounds. `tools/save_song.py` reads layers from channels 3-6 only (echoes come from the chicks there, fine).
 - **The key scan runs every ~7 ms, not 2** (Debug screen / `STATS`, 2026-11-06, the toy idle): a pass's work is

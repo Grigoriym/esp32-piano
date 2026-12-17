@@ -32,8 +32,7 @@
 #define LOOP_ECHO_CH(layer) ((uint8_t)((layer) < 2 ? 6 + (layer) : 11 + (layer)))
 #define BASE_NOTE           53 /* key 1 = F3: the black keys start with a group of three */
 #define VELOCITY            100
-#define EDM_VELOCITY        55 /* the saw lead is loud: the beat should lead */
-#define VOLUME_STEP         16
+#define EDM_VELOCITY        55  /* the saw lead is loud: the beat should lead */
 #define DEFAULT_VOLUME      127 /* max: what RESET and boot give */
 #define MAX_OCTAVE          2
 #define DEFAULT_STYLE       7 /* BLUES: SELECT's beat before a style button is pressed (the keys stay piano) */
