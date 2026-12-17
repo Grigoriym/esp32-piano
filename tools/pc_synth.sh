@@ -33,6 +33,12 @@ if [ ! -f "$GROWL" ] || [ tools/gen_growl_sf2.py -nt "$GROWL" ]; then
     python3 tools/gen_growl_sf2.py "$GROWL" || exit 1
 fi
 
+# The TONE slider's DJ filter (tools/tone.conf, tools/tone.py): a sink FluidSynth is linked into.
+pipewire -c "$PWD/tools/tone.conf" >/dev/null 2>&1 &
+TONE_PW=$!
+python3 tools/tone.py &
+TONE=$!
+
 # Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
 fluidsynth -a pipewire -m alsa_seq -g 1.0 -is \
     -o audio.period-size=256 -o audio.periods=2 -o midi.autoconnect=0 \
@@ -45,7 +51,7 @@ BRIDGE=$!
 # docs/live.html, what plays, at http://127.0.0.1:21929/ (not watched: the sound doesn't need it).
 python3 tools/live_server.py >/dev/null 2>&1 &
 LIVE=$!
-trap 'kill $SYNTH $BRIDGE $LIVE 2>/dev/null' EXIT
+trap 'kill $SYNTH $BRIDGE $LIVE $TONE $TONE_PW 2>/dev/null' EXIT
 
 client() { aconnect -l | sed -nE "s/^client ([0-9]+): '$1.*/\1/p" | head -1; }
 

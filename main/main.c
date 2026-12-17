@@ -27,7 +27,7 @@
  *   MIDI  <what>   what was sent (or "(not connected)")
  *   KNOB  CW / CCW / PRESS
  *   POT   beat|click|keys|filter|reverb|metro|pluck|glide|release|tremolo <level>   a pot turned (0-127)
- *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (volume = the master)
+ *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (volume = the master, tone = tools/tone.py)
  * Changes are reported after DEBOUNCE equal scans in a row.
  *
  * The line-pair finder that mapped the grid is in git history (233c8c3).
@@ -391,6 +391,18 @@ static void bbox_init(void)
     gpio_config(&sw);
 }
 
+/* The TONE slider, for tools/tone.py's DJ filter on the PC: CC 117 on channel 16 (FluidSynth ignores
+ * it), 0 = treble end (thin), 64 flat, 127 = bass end (muffled). */
+#define TONE_CC 117
+static int tone_level = -1;
+
+static void send_tone(void)
+{
+    if (tone_level < 0) return;
+    uint8_t m[3] = {0xb0 | 15, TONE_CC, (uint8_t)tone_level};
+    send_midi(m, 3, NULL, NULL);
+}
+
 static void bbox_read(void)
 {
     static int last[2] = {-1000, -1000};
@@ -414,6 +426,10 @@ static void bbox_read(void)
             box_value[i] = raw * 100 / 4095;
             box_at[i] = esp_timer_get_time();
             if (i == 0) keymap_set_volume(&keymap, raw * 127 / 4095, send_midi, NULL); /* the master */
+            if (i == 1) {
+                tone_level = raw * 127 / 4095;
+                send_tone();
+            }
         }
     }
     /* The switch: logged after 3 equal reads in a row. */
@@ -474,7 +490,8 @@ static void pots_read(int64_t now)
         if (metro.on) metro_setup(send_midi, NULL);
         fx_setup(send_midi, NULL);
         keymap_set_volume(&keymap, keymap.volume, send_midi, NULL); /* the slider's, or the buttons' */
-        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program};       /* copied to the chicks' channels */
+        send_tone();
+        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program}; /* copied to the chicks' channels */
         send_midi(program, 2, NULL, NULL);
         for (size_t l = 0; l < looper.n_layers; l++) mixer_send_layer_fx(&mixer, l, send_midi, NULL);
     }
