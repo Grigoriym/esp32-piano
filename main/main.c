@@ -871,13 +871,11 @@ static void log_layer(size_t layer)
 /* The chicks' effects: live, sent as it happens like the keys. */
 static void fx_run(int64_t now)
 {
-    fx.filter = mixer.filter;
-    fx.pluck = mixer.pluck;
+    fx.keys = mixer.keys;
     fx_tick(&fx, now, send_fx, NULL);
-    if (fx.restore) { /* a Rise or Tape ended: the pots' filter again, and each layer's */
-        fx.restore = false;
-        mixer_send_fx(&mixer, MIXER_FILTER, send_midi, NULL);
-        for (size_t l = 0; l < looper.n_layers; l++) mixer_send_layer_fx(&mixer, l, send_midi, NULL);
+    if (fx.restore_keys) { /* Pump went off: the Keys knob's level again */
+        fx.restore_keys = false;
+        mixer_send_fx(&mixer, MIXER_KEYS, send_midi, NULL);
     }
 }
 

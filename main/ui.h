@@ -28,7 +28,7 @@
  * Every screen ends with the 8 chicks' effects, by initial, lit while on, in the
  * chicks' order (top row, then bottom row):
  *
- *   [E][H][O][A]  [R][T][S][W]      Echo Hold Octave Arp, Rise Tape Stutter Wide
+ *   [E][C][O][A]  [P][G][S][W]      Echo Chord Octave Arp, Pump Gate Sub Wide (2026-12-17)
  *
  * The third screen, Layers (2026-11-08): the loop's layers, one row each, in the LED strip's
  * colours, with its sound and whether it plays. The knob walks through the rows before it goes
@@ -116,7 +116,7 @@ typedef struct {
     bool metro_vol_on; /* VOLUME +/- just pressed: the header shows "Metro volume N%" */
     int metro_vol;     /* the metronome's volume, 0..100 % */
     uint8_t
-        fx; /* the chicks' effects on: bit per fx_kind_t (fx.h), Echo Hold Octave Arp, Rise Tape Stutter Wide */
+        fx; /* the chicks' effects on: bit per fx_kind_t (fx.h), Echo Chord Octave Arp, Pump Gate Sub Wide */
     ui_loop_t loop;
     int loop_layers; /* the one being added included */
     /* Layers screen */

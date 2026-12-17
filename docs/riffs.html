@@ -958,7 +958,8 @@ function keyStrip(used, color) {
 /* ---- a layer's settings, exactly as the toy had them (tools/save_song.py reads them off its log) ---- */
 const SOUNDS = { 0: 'Piano (after RESET)', 4: 'Electric piano (BLUES)', 12: 'Marimba (SAMBA)', 21: 'Accordion (WALTZ)',
   38: 'Growl bass (ROCK)', 81: 'Synth (every style button but ROCK)', 88: 'Cat (off the buttons)' };
-const CHICK_NUM = { Echo: 1, Hold: 2, Octave: 3, Arp: 4, Rise: 5, Tape: 6, Stutter: 7, Wide: 8 };
+const CHICK_NUM = { Echo: 1, Chord: 2, Octave: 3, Arp: 4, Pump: 5, Gate: 6, Sub: 7, Wide: 8,
+  Hold: 2, Rise: 5, Tape: 6, Stutter: 7 }; /* the second row: those chicks until 2026-12-17, in older songs */
 /* The knobs as on the box (docs/cheatsheet.html), in the toy's 0-127; neutral: where the knob does nothing. */
 const KNOBS = [
   ['Volume', [['keys', 'Keys', 127]]],

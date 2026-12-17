@@ -139,7 +139,7 @@ static void test_chicks_light_on_every_screen(void)
         ui_render(&c, &s);
         for (int k = 0; k < 8; k++)
             TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, ui_fx_x(k) + 2, UI_FX_Y + 2));
-        s.fx = (1u << 1) | (1u << 6); /* Hold, Stutter */
+        s.fx = (1u << 1) | (1u << 6); /* Chord, Sub */
         ui_render(&c, &s);
         for (int k = 0; k < 8; k++) {
             uint16_t want = k == 1 || k == 6 ? UI_FX : UI_BG;

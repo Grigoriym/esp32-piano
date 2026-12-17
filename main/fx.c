@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "keymap.h"
-#include "mixer.h"
 
 static const uint8_t COPY_CH[] = {FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
 
@@ -52,8 +51,9 @@ static void bend(midi_send_fn send, void *ctx, uint8_t ch, int value)
 void fx_init(fx_t *f)
 {
     memset(f, 0, sizeof(*f));
-    f->filter = 127;
     f->echo = FX_ECHO_LEVEL;
+    f->keys = 127;
+    f->pump_sent = -1;
     f->arp_note = -1;
 }
 
@@ -69,8 +69,8 @@ int fx_echo_decay(uint8_t level)
 
 const char *fx_name(fx_kind_t kind)
 {
-    static const char *const NAMES[FX_COUNT] = {"Echo", "Hold", "Octave",  "Arp",
-                                                "Rise", "Tape", "Stutter", "Wide"};
+    static const char *const NAMES[FX_COUNT] = {"Echo", "Chord", "Octave", "Arp",
+                                                "Pump", "Gate",  "Sub",    "Wide"};
     return kind < FX_COUNT ? NAMES[kind] : "?";
 }
 
@@ -120,27 +120,68 @@ static void queue(fx_t *f, int64_t t, uint8_t status, uint8_t n, uint8_t vel, mi
     f->q[i] = (fx_event_t){.t_us = t, .msg = {status, n, vel}};
 }
 
+void fx_chord(uint8_t n, uint8_t out[2])
+{
+    static const uint8_t MINOR[7] = {0, 2, 3, 5, 7, 8, 10}; /* A natural minor from A (pitch class 9) */
+    int pc = (n + 12 - SCALE_ROOT % 12) % 12;
+    int deg = -1;
+    for (int i = 0; i < 7; i++) {
+        if (MINOR[i] == pc) deg = i;
+    }
+    int up[2];
+    if (deg < 0) { /* off the scale: a major triad */
+        up[0] = 4;
+        up[1] = 7;
+    } else {
+        for (int k = 0; k < 2; k++) {
+            int d = deg + 2 * (k + 1);
+            up[k] = MINOR[d % 7] + 12 * (d / 7) - MINOR[deg];
+        }
+    }
+    for (int k = 0; k < 2; k++) out[k] = n + up[k] < 128 ? (uint8_t)(n + up[k]) : 0;
+}
+
+/* The notes a key's note n sounds on KEY_CH with its effects: n first, then Chord's, Octave's, Sub's. */
+static int voices(uint8_t n, bool chord, bool oct, bool sub, uint8_t out[8])
+{
+    int k = 0;
+    out[k++] = n;
+    if (chord) {
+        uint8_t c[2];
+        fx_chord(n, c);
+        for (int i = 0; i < 2; i++) {
+            if (c[i]) out[k++] = c[i];
+        }
+    }
+    for (int i = 0, base = k; oct && i < base; i++) {
+        if (out[i] + 12 < 128) out[k++] = (uint8_t)(out[i] + 12);
+    }
+    if (sub && n >= 12) out[k++] = (uint8_t)(n - 12);
+    return k;
+}
+
 /* A note from the keys (or from Arp) ends, with the copies the effects added. */
 static void note_off(fx_t *f, uint8_t n, int64_t now, midi_send_fn send, void *ctx)
 {
     if (!get_bit(f->sounding, n)) return;
     int64_t d = FX_ECHO_STEPS * step_us(f);
-    note(send, ctx, KEY_CH, false, n, 0);
-    bool oct = get_bit(f->doubled, n);
-    for (int o = 0; o <= (oct ? 1 : 0); o++) {
-        uint8_t m = (uint8_t)(n + 12 * o);
-        if (o) note(send, ctx, KEY_CH, false, m, 0);
+    uint8_t v[8];
+    int nv = voices(n, get_bit(f->chorded, n), get_bit(f->doubled, n), get_bit(f->subbed, n), v);
+    for (int i = 0; i < nv; i++) {
+        note(send, ctx, KEY_CH, false, v[i], 0);
         if (get_bit(f->widened, n)) {
-            note(send, ctx, FX_WIDE_CH, false, m, 0);
-            note(send, ctx, FX_WIDE2_CH, false, m, 0);
+            note(send, ctx, FX_WIDE_CH, false, v[i], 0);
+            note(send, ctx, FX_WIDE2_CH, false, v[i], 0);
         }
         if (get_bit(f->echoed, n)) {
             for (int k = 1; k <= fx_echo_repeats(f->echo); k++)
-                queue(f, now + k * d, 0x80 | FX_ECHO_CH, m, 0, send, ctx);
+                queue(f, now + k * d, 0x80 | FX_ECHO_CH, v[i], 0, send, ctx);
         }
     }
     set_bit(f->sounding, n, false);
     set_bit(f->doubled, n, false);
+    set_bit(f->chorded, n, false);
+    set_bit(f->subbed, n, false);
     set_bit(f->widened, n, false);
     set_bit(f->echoed, n, false);
 }
@@ -150,24 +191,25 @@ static void note_on(fx_t *f, uint8_t n, uint8_t vel, int64_t now, midi_send_fn s
 {
     int64_t d = FX_ECHO_STEPS * step_us(f);
     note_off(f, n, now, send, ctx); /* retriggered: its copies off first */
-    note(send, ctx, KEY_CH, true, n, vel);
     set_bit(f->sounding, n, true);
-    bool oct = f->on[FX_OCTAVE] && n + 12 < 128;
-    set_bit(f->doubled, n, oct);
+    set_bit(f->doubled, n, f->on[FX_OCTAVE]);
+    set_bit(f->chorded, n, f->on[FX_CHORD]);
+    set_bit(f->subbed, n, f->on[FX_SUB]);
     set_bit(f->widened, n, f->on[FX_WIDE]);
     set_bit(f->echoed, n, f->on[FX_ECHO]);
-    for (int o = 0; o <= (oct ? 1 : 0); o++) {
-        uint8_t m = (uint8_t)(n + 12 * o);
-        if (o) note(send, ctx, KEY_CH, true, m, vel);
+    uint8_t v[8];
+    int nv = voices(n, f->on[FX_CHORD], f->on[FX_OCTAVE], f->on[FX_SUB], v);
+    for (int i = 0; i < nv; i++) {
+        note(send, ctx, KEY_CH, true, v[i], vel);
         if (f->on[FX_WIDE]) {
-            note(send, ctx, FX_WIDE_CH, true, m, vel);
-            note(send, ctx, FX_WIDE2_CH, true, m, vel);
+            note(send, ctx, FX_WIDE_CH, true, v[i], vel);
+            note(send, ctx, FX_WIDE2_CH, true, v[i], vel);
         }
         if (!f->on[FX_ECHO]) continue;
-        unsigned v = vel;
+        unsigned e = vel;
         for (int k = 1; k <= fx_echo_repeats(f->echo); k++) {
-            v = v * (unsigned)fx_echo_decay(f->echo) / 100;
-            queue(f, now + k * d, 0x90 | FX_ECHO_CH, m, (uint8_t)(v ? v : 1), send, ctx);
+            e = e * (unsigned)fx_echo_decay(f->echo) / 100;
+            queue(f, now + k * d, 0x90 | FX_ECHO_CH, v[i], (uint8_t)(e ? e : 1), send, ctx);
         }
     }
 }
@@ -195,6 +237,15 @@ static void arp_stop(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
     f->arp_note = -1;
 }
 
+/* Gate: open in the first half of each 16th of the grid. */
+static bool gate_open(const fx_t *f, int64_t t)
+{
+    int64_t s = step_us(f);
+    int64_t into = (t - f->grid_origin_us) % s;
+    if (into < 0) into += s;
+    return into < s / 2;
+}
+
 void fx_key(fx_t *f, const uint8_t *msg, size_t len, int64_t now_us, midi_send_fn send, void *ctx)
 {
     uint8_t kind = len == 3 ? msg[0] & 0xf0 : 0;
@@ -212,6 +263,7 @@ void fx_key(fx_t *f, const uint8_t *msg, size_t len, int64_t now_us, midi_send_f
             out_note(f, false, n, 0, now_us, send, ctx); /* pressed before Arp */
         return;
     }
+    if (on && f->on[FX_GATE] && !gate_open(f, now_us)) return; /* it sounds when the gate opens */
     out_note(f, on, n, msg[2], now_us, send, ctx);
 }
 
@@ -240,57 +292,43 @@ static void arp_step(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
     f->arp_note = next;
 }
 
-static void stutter_step(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
+/* Gate, on each 16th line: the held keys sound again (Arp plays its own step instead). */
+static void gate_on(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
 {
     for (int n = 0; n < 128; n++) {
-        if (!get_bit(f->sounding, (uint8_t)n)) continue;
-        out_note(f, true, (uint8_t)n, f->vel[n] ? f->vel[n] : 100, now, send, ctx); /* off, then on again */
+        if (get_bit(f->held, (uint8_t)n) && !get_bit(f->sounding, (uint8_t)n))
+            out_note(f, true, (uint8_t)n, f->vel[n] ? f->vel[n] : 100, now, send, ctx);
     }
 }
 
-static void ramp_send(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
+/* Gate, half a 16th later: everything sounding stops; the keys stay held. */
+static void gate_off(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
 {
-    int64_t t = now - f->ramp_start_us;
-    if (t > f->ramp_len_us) t = f->ramp_len_us;
-    /* p squared: slow at first, fast at the end, as a riser or a tape slowing down. */
-    int64_t p2 = t * t * 1000 / (f->ramp_len_us * f->ramp_len_us); /* 0-1000 */
-    int depth = (int)(p2 * 8191 / 1000);
-    uint8_t level;
-    if (f->on[FX_RISE]) {
-        level = (uint8_t)(f->filter + (127 - f->filter) * t / f->ramp_len_us);
-        for (size_t i = 0; i < sizeof(COPY_CH); i++) bend(send, ctx, COPY_CH[i], depth);
-        bend(send, ctx, KEY_CH, depth);
-    } else {
-        level = (uint8_t)(f->filter - f->filter * t / f->ramp_len_us);
-        for (size_t i = 0; i < sizeof(COPY_CH); i++) bend(send, ctx, COPY_CH[i], -depth);
-        bend(send, ctx, KEY_CH, -depth);
-        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
-            bend(send, ctx, ch, -depth);
-            bend(send, ctx, LOOP_ECHO_CH(ch - LOOP_CH), -depth);
-        }
+    for (int n = 0; n < 128; n++) {
+        if (get_bit(f->sounding, (uint8_t)n)) out_note(f, false, (uint8_t)n, 0, now, send, ctx);
     }
-    mixer_send_filter_to(KEY_CH, level, f->pluck, send, ctx); /* main.c copies it to the effect channels */
-    f->ramp_sent_us = now;
 }
 
-static void ramp_end(fx_t *f, midi_send_fn send, void *ctx)
+int fx_pump_level(const fx_t *f, int64_t t)
 {
-    bool tape = f->on[FX_TAPE];
-    f->on[FX_RISE] = f->on[FX_TAPE] = false;
-    bend(send, ctx, KEY_CH, 0);
-    for (size_t i = 0; i < sizeof(COPY_CH); i++) bend(send, ctx, COPY_CH[i], 0);
-    if (tape) {
-        for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
-            bend(send, ctx, ch, 0);
-            bend(send, ctx, LOOP_ECHO_CH(ch - LOOP_CH), 0);
-        }
-        /* The tape has stopped: what the keys hold stops too. */
-        midi3(send, ctx, 0xb0 | KEY_CH, 123, 0, NULL);
-        memset(f->sounding, 0, sizeof(f->sounding));
-        f->arp_note = -1;
-    }
-    f->restore = true;
-    send(NULL, 0, tape ? "chick: Tape done" : "chick: Rise done", ctx);
+    int64_t beat = 4 * step_us(f);
+    int64_t into = (t - f->grid_origin_us) % beat;
+    if (into < 0) into += beat;
+    int64_t back = beat * FX_PUMP_BACK / 100;
+    if (into >= back) return 100;
+    /* Fast at first, easing in at the top: 1 - (1 - p)^2. */
+    int64_t q = back - into;
+    int64_t rise = 1000 - q * q * 1000 / (back * back); /* 0-1000 */
+    return (int)(FX_PUMP_LOW + (100 - FX_PUMP_LOW) * rise / 1000);
+}
+
+static void pump_send(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
+{
+    int level = f->keys * fx_pump_level(f, now) / 100;
+    if (level == f->pump_sent) return;
+    midi3(send, ctx, 0xb0 | KEY_CH, 11, (uint8_t)level, NULL); /* main.c copies it to the effect channels */
+    f->pump_sent = level;
+    f->pump_sent_us = now;
 }
 
 /* Wide's copies off now; Echo and Octave copies end with their notes. */
@@ -308,44 +346,32 @@ static void wide_off(fx_t *f, midi_send_fn send, void *ctx)
 
 void fx_button(fx_t *f, fx_kind_t kind, bool down, int64_t now_us, midi_send_fn send, void *ctx)
 {
-    if (kind >= FX_COUNT) return;
+    if (kind >= FX_COUNT || !down) return;
     char what[32];
-    if (kind == FX_STUTTER) {
-        if (f->on[FX_STUTTER] == down) return;
-        f->on[FX_STUTTER] = down;
-        if (down && !f->on[FX_ARP]) f->next_step_us = next_line(f, now_us + 1);
-        send(NULL, 0, down ? "chick: Stutter" : "chick: Stutter off", ctx);
-        return;
-    }
-    if (!down) return;
-    if (kind == FX_RISE || kind == FX_TAPE) {
-        if (f->on[FX_RISE] || f->on[FX_TAPE]) ramp_end(f, send, ctx); /* a new ramp starts from the pots */
-        f->on[kind] = true;
-        f->ramp_start_us = now_us;
-        f->ramp_len_us = (kind == FX_RISE ? FX_RISE_STEPS : FX_TAPE_STEPS) * step_us(f);
-        f->ramp_sent_us = 0;
-        snprintf(what, sizeof(what), "chick: %s", fx_name(kind));
-        send(NULL, 0, what, ctx);
-        return;
-    }
     f->on[kind] = !f->on[kind];
     bool on = f->on[kind];
     snprintf(what, sizeof(what), "chick: %s %s", fx_name(kind), on ? "on" : "off");
     switch (kind) {
-        case FX_HOLD:
-            midi3(send, ctx, 0xb0 | KEY_CH, 64, on ? 127 : 0, what);
-            return; /* copied to the effect channels */
         case FX_ARP:
             if (on) {
                 f->next_step_us = next_line(f, now_us);
             } else {
                 arp_stop(f, now_us, send, ctx);
+                if (f->on[FX_GATE]) gate_on(f, now_us, send, ctx);
             }
+            break;
+        case FX_GATE:
+            f->gate_was_open = true; /* closes at the next half 16th, or at once */
+            if (!on && !f->on[FX_ARP]) gate_on(f, now_us, send, ctx); /* the held keys sound on */
+            break;
+        case FX_PUMP:
+            f->pump_sent = -1;
+            if (!on) f->restore_keys = true;
             break;
         case FX_WIDE:
             if (!on) wide_off(f, send, ctx);
             break;
-        default: break;
+        default: break; /* Echo, Chord, Octave, Sub: from the next note on */
     }
     send(NULL, 0, what, ctx);
 }
@@ -357,44 +383,41 @@ void fx_tick(fx_t *f, int64_t now_us, midi_send_fn send, void *ctx)
         memmove(f->q, f->q + 1, (f->nq - 1) * sizeof(f->q[0]));
         f->nq--;
     }
-    if (f->on[FX_ARP] || f->on[FX_STUTTER]) {
+    if (f->on[FX_GATE]) {
+        bool open = gate_open(f, now_us);
+        if (!open && f->gate_was_open) gate_off(f, now_us, send, ctx);
+        if (open && !f->gate_was_open && !f->on[FX_ARP]) gate_on(f, now_us, send, ctx); /* Arp steps itself */
+        f->gate_was_open = open;
+    }
+    if (f->on[FX_ARP]) {
         int64_t s = step_us(f);
         if (f->next_step_us == 0 || now_us - f->next_step_us > s) f->next_step_us = next_line(f, now_us);
         if (now_us >= f->next_step_us) {
-            if (f->on[FX_ARP]) {
-                arp_step(f, now_us, send, ctx);
-            } else {
-                stutter_step(f, now_us, send, ctx);
-            }
+            arp_step(f, now_us, send, ctx);
             f->next_step_us = next_line(f, f->next_step_us + 1);
             if (f->next_step_us <= now_us) f->next_step_us = now_us + s;
         }
     } else {
         f->next_step_us = 0;
     }
-    if (f->on[FX_RISE] || f->on[FX_TAPE]) {
-        if (now_us - f->ramp_start_us >= f->ramp_len_us) {
-            ramp_end(f, send, ctx);
-        } else if (f->ramp_sent_us == 0 || now_us - f->ramp_sent_us >= FX_RAMP_US) {
-            ramp_send(f, now_us, send, ctx);
-        }
-    }
+    if (f->on[FX_PUMP] && (f->pump_sent < 0 || now_us - f->pump_sent_us >= FX_PUMP_US))
+        pump_send(f, now_us, send, ctx);
 }
 
 void fx_reset(fx_t *f, midi_send_fn send, void *ctx)
 {
-    uint8_t filter = f->filter;
     uint8_t echo = f->echo;
-    bool ramp = f->on[FX_RISE] || f->on[FX_TAPE];
+    uint8_t keys = f->keys;
+    bool pump = f->on[FX_PUMP];
     for (size_t i = 0; i < sizeof(COPY_CH); i++) {
         midi3(send, ctx, (uint8_t)(0xb0 | COPY_CH[i]), 123, 0, NULL);
         bend(send, ctx, COPY_CH[i], 0);
     }
     bend(send, ctx, KEY_CH, 0);
     for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) bend(send, ctx, ch, 0);
-    midi3(send, ctx, 0xb0 | KEY_CH, 64, 0, "chicks: all off");
+    midi3(send, ctx, 0xb0 | KEY_CH, 64, 0, "chicks: all off"); /* Hold's pedal, from before 2026-12-17 */
     fx_init(f);
-    f->filter = filter;
     f->echo = echo;
-    f->restore = ramp;
+    f->keys = keys;
+    f->restore_keys = pump;
 }

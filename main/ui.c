@@ -319,7 +319,7 @@ int ui_fx_x(int kind)
 /* The chicks' effects: a box per effect with its initial, lit while on. */
 static void fx_row(canvas_t *c, uint8_t on)
 {
-    static const char LETTERS[] = "EHOARTSW"; /* fx.h's fx_kind_t order */
+    static const char LETTERS[] = "ECOAPGSW"; /* fx.h's fx_kind_t order */
     for (int k = 0; k < 8; k++) {
         int x = ui_fx_x(k);
         bool lit = on & (1u << k);

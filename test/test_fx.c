@@ -135,14 +135,37 @@ static void test_setup_detunes_the_wide_channels_either_way(void)
     TEST_ASSERT_EQUAL(8192 - FX_DETUNE, down);
 }
 
-static void test_hold_is_sustain_on_and_off(void)
+static void test_chord_plays_the_scale_triad(void)
 {
-    press(FX_HOLD, 0);
-    TEST_ASSERT_EQUAL_HEX8(0xb0 | KEY_CH, rec.e[0].msg[0]);
-    TEST_ASSERT_EQUAL(64, rec.e[0].msg[1]);
-    TEST_ASSERT_EQUAL(127, rec.e[0].msg[2]);
-    press(FX_HOLD, 10);
-    TEST_ASSERT_EQUAL(0, rec.e[rec.n - 1].msg[2]);
+    press(FX_CHORD, 0);
+    key(true, 57, 1000); /* A: A C E */
+    TEST_ASSERT_EQUAL(1, ons(KEY_CH, 57));
+    TEST_ASSERT_EQUAL(1, ons(KEY_CH, 60));
+    TEST_ASSERT_EQUAL(1, ons(KEY_CH, 64));
+    key(false, 57, 2000);
+    TEST_ASSERT_EQUAL(1, offs(KEY_CH, 60));
+    TEST_ASSERT_EQUAL(1, offs(KEY_CH, 64));
+    uint8_t c[2];
+    fx_chord(65, c); /* F: F A C */
+    TEST_ASSERT_EQUAL(69, c[0]);
+    TEST_ASSERT_EQUAL(72, c[1]);
+    fx_chord(71, c); /* B: B D F, the scale's own */
+    TEST_ASSERT_EQUAL(74, c[0]);
+    TEST_ASSERT_EQUAL(77, c[1]);
+    fx_chord(61, c); /* C#, off the scale: a major triad */
+    TEST_ASSERT_EQUAL(65, c[0]);
+    TEST_ASSERT_EQUAL(68, c[1]);
+}
+
+static void test_sub_adds_the_octave_below_the_root(void)
+{
+    press(FX_SUB, 0);
+    press(FX_CHORD, 0);
+    key(true, 57, 1000);
+    TEST_ASSERT_EQUAL(1, ons(KEY_CH, 45));
+    TEST_ASSERT_EQUAL(0, ons(KEY_CH, 48)); /* not under the chord's other notes */
+    key(false, 57, 2000);
+    TEST_ASSERT_EQUAL(1, offs(KEY_CH, 45));
 }
 
 static void test_arp_plays_the_held_keys_up_on_the_16ths(void)
@@ -168,58 +191,58 @@ static void test_arp_plays_the_held_keys_up_on_the_16ths(void)
     TEST_ASSERT_EQUAL(1, offs(KEY_CH, 67));
 }
 
-static void test_stutter_retriggers_while_held(void)
+static void test_gate_chops_a_held_key_into_16ths(void)
 {
-    key(true, 60, 0);
-    fx_button(&f, FX_STUTTER, true, 50000, midi_rec, &rec);
-    tick(50000, 450000); /* 16ths at 100 .. 400 ms */
-    fx_button(&f, FX_STUTTER, false, 450000, midi_rec, &rec);
+    press(FX_GATE, 0);
+    key(true, 60, 1000); /* sounds at once */
+    tick(2000, 449000);  /* off at 50, on at 100, off at 150 ... on at 400 */
+    TEST_ASSERT_EQUAL(5, ons(KEY_CH, 60));
+    TEST_ASSERT_EQUAL(4, offs(KEY_CH, 60));
+    key(false, 60, 450000); /* let go while sounding */
+    TEST_ASSERT_EQUAL(5, offs(KEY_CH, 60));
     tick(451000, 800000);
-    TEST_ASSERT_EQUAL(5, ons(KEY_CH, 60)); /* the press and 4 retriggers */
+    TEST_ASSERT_EQUAL(5, ons(KEY_CH, 60)); /* nothing more */
 }
 
-static void test_rise_bends_up_then_restores(void)
+static void test_gate_off_lets_held_keys_ring(void)
 {
-    f.filter = 40;
-    press(FX_RISE, 0);
-    tick(0, 1599000);
-    int top = 0;
+    press(FX_GATE, 0);
+    key(true, 60, 1000);
+    tick(2000, 60000); /* chopped off at 50 */
+    press(FX_GATE, 70000);
+    TEST_ASSERT_EQUAL(2, ons(KEY_CH, 60)); /* back on at once, and stays */
+    tick(71000, 500000);
+    TEST_ASSERT_EQUAL(1, offs(KEY_CH, 60));
+}
+
+static void test_pump_ducks_on_the_beat_and_restores(void)
+{
+    f.keys = 100;
+    TEST_ASSERT_EQUAL(FX_PUMP_LOW, fx_pump_level(&f, 0)); /* on the beat line */
+    TEST_ASSERT_EQUAL(100, fx_pump_level(&f, 300000));    /* 3/4 of a 400 ms beat */
+    TEST_ASSERT_GREATER_THAN(FX_PUMP_LOW, fx_pump_level(&f, 100000));
+    TEST_ASSERT_LESS_THAN(100, fx_pump_level(&f, 100000));
+    press(FX_PUMP, 0);
+    tick(0, 400000);
+    int low = 127, high = 0;
     for (size_t i = 0; i < rec.n; i++) {
-        if (rec.e[i].msg[0] == (0xe0 | KEY_CH)) {
-            int v = rec.e[i].msg[2] << 7 | rec.e[i].msg[1];
-            TEST_ASSERT_GREATER_OR_EQUAL(top, v); /* only ever up */
-            top = v;
+        if (rec.e[i].msg[0] == (0xb0 | KEY_CH) && rec.e[i].msg[1] == 11) {
+            if (rec.e[i].msg[2] < low) low = rec.e[i].msg[2];
+            if (rec.e[i].msg[2] > high) high = rec.e[i].msg[2];
         }
     }
-    TEST_ASSERT_GREATER_THAN(8192 + 7000, top);
-    TEST_ASSERT_FALSE(f.restore);
-    tick(1600000, 1600000); /* one bar: done */
-    TEST_ASSERT_TRUE(f.restore);
-    TEST_ASSERT_FALSE(f.on[FX_RISE]);
-}
-
-static void test_tape_bends_the_loop_down_and_stops_the_keys(void)
-{
-    key(true, 60, 0);
-    press(FX_TAPE, 0);
-    tick(0, 800000); /* half a bar */
-    bool loop_bent = false;
-    for (size_t i = 0; i < rec.n; i++) {
-        if (rec.e[i].msg[0] == (0xe0 | LOOP_CH) && (rec.e[i].msg[2] << 7 | rec.e[i].msg[1]) < 8192 - 4000)
-            loop_bent = true;
-    }
-    TEST_ASSERT_TRUE(loop_bent);
-    TEST_ASSERT_TRUE(f.restore);
-    size_t last = rec.n;
-    key(false, 60, 900000); /* already stopped: no second note off */
-    TEST_ASSERT_EQUAL(last, rec.n);
+    TEST_ASSERT_EQUAL(FX_PUMP_LOW, low); /* 20% of 100 */
+    TEST_ASSERT_EQUAL(100, high);
+    TEST_ASSERT_FALSE(f.restore_keys);
+    press(FX_PUMP, 410000);
+    TEST_ASSERT_TRUE(f.restore_keys);
 }
 
 static void test_reset_turns_everything_off(void)
 {
     press(FX_ECHO, 0);
     press(FX_ARP, 0);
-    press(FX_HOLD, 0);
+    press(FX_PUMP, 0);
     fx_reset(&f, midi_rec, &rec);
     for (int k = 0; k < FX_COUNT; k++) TEST_ASSERT_FALSE(f.on[k]);
     memset(&rec, 0, sizeof(rec));
@@ -236,11 +259,12 @@ int main(void)
     RUN_TEST(test_the_echo_pot_sets_how_many_repeats_and_how_soft);
     RUN_TEST(test_wide_plays_two_copies_and_off_ends_them);
     RUN_TEST(test_setup_detunes_the_wide_channels_either_way);
-    RUN_TEST(test_hold_is_sustain_on_and_off);
+    RUN_TEST(test_chord_plays_the_scale_triad);
+    RUN_TEST(test_sub_adds_the_octave_below_the_root);
     RUN_TEST(test_arp_plays_the_held_keys_up_on_the_16ths);
-    RUN_TEST(test_stutter_retriggers_while_held);
-    RUN_TEST(test_rise_bends_up_then_restores);
-    RUN_TEST(test_tape_bends_the_loop_down_and_stops_the_keys);
+    RUN_TEST(test_gate_chops_a_held_key_into_16ths);
+    RUN_TEST(test_gate_off_lets_held_keys_ring);
+    RUN_TEST(test_pump_ducks_on_the_beat_and_restores);
     RUN_TEST(test_reset_turns_everything_off);
     return UNITY_END();
 }

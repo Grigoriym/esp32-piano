@@ -646,6 +646,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**Chicks 2, 5, 6, 7 = Chord, Pump, Gate, Sub (2026-12-17, the user's picks; every chick is a switch now)**: Hold,
+Rise, Tape, Stutter are gone (older notes and songs still name them). Chord: the key + A minor's 3rd and 5th (`fx_chord`,
+a major triad off the scale); Sub: the root an octave down; Gate: held keys sound only the first half of each 16th
+(a press in the closed half waits for the next open); Pump: CC11 on KEY_CH = Keys knob x `fx_pump_level` (20% on each
+beat, back by 70% of it), every 25 ms when it changes, live only; off sends the Keys knob's CC11 again. Chord, Gate,
+Sub are notes on KEY_CH, so a layer records them (`save_song` then shows their notes as keys). Screen letters
+`E C O A  P G S W`. Not rendered first: Pump's CC11 steps every 25 ms could zipper; judge by ear.
 **FluidSynth gain 1.0 -> 0.4 (2026-12-17, night)**: the user heard a rasp on held chords (DISCO, 3 layers, reverb 97,
 release 93): a 26 s `pw-record` of `chicco_tone_out` had 13,434 samples at full scale, RMS -7 dB; in f32 the peak was
 +6.3 dB over full scale. -8 dB of gain puts it at ~-1.7 dB. Not yet confirmed by ear (the VOLUME slider was at 0).
