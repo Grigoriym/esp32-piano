@@ -52,3 +52,4 @@ in front, so they're what the song was played with, not read from it.
   reverb, release 127; layer 2 Pulse (12/10/8) filter 120, reverb 102, pluck 60, release 63; layer 3 High (32/31/27,
   29+31, Echo on) reverb 117, release 112, tremolo 37.
 - `2026-12-14-song-6.mid`: riffs #12 Song #6, one layer (Pad: 1, 3, 13, 10 -> 12, one held note a bar, saw lead, glide ~middle, pluck middle, tremolo 57, reverb 46, release 70, filter 127) over SLOW ROCK/TECHNO 130 bpm with the metronome, 4 bars, 3 passes captured. The first loop made on the boom box knob plate.
+- `2026-12-17-song-6.mid`: riffs #12 Song #6 updated: the Pad again (Echo on now, 12 a 16th earlier, release 79, glide 63, pluck 63, reverb 45) plus layer 2 Arp (Arp + Echo, held 17/19, 20/19, 17/15, 17/15), same saw lead and knobs, SLOW ROCK/TECHNO 130 bpm, metronome, 4 bars, 2 passes captured.
