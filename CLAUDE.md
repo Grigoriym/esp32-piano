@@ -643,8 +643,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 **State 2026-12-16 (next session starts here):** the screen holder is printed and assembled on the piano (frame
 reprinted), the screen draws landscape and upright, a Check screen shows every control (Groove screen removed), loop
 fixes flashed (Echo recorded over held notes; a phrase over the loop's end wraps or grows the loop): the last one, a
-layer longer than the loop growing it, flashed `2c22831`, **not yet tried by the user**. **Next: the Hercules DJ
-Control MP3 e2 as the piano's mixing desk, option 2** (the user's pick): the PC bridge reads it and passes its controls
+layer longer than the loop growing it, flashed `2c22831`, **not yet tried by the user**. **The Hercules DJ Control MP3 e2 is the piano's mixing desk since 2026-12-17** (`main/desk.c`, the map in `desk.h`; the bridge reads it with libusb on endpoint 0x82, 3-byte MIDI messages as in Mixxx's `Hercules-mp3e2-compat.js`, and writes `DESK ss dd dd` lines down the cable; `midi_link.c` queues them, `main.c` `desk_poll`). Tried by the user one step at a time, all worked: right pad 1 = beat, PLAY (▶‖, either side) = RECORD, left volume fader = layer 1's level (CC7 under the master), left pad 1 = mute at the bar, jog = bend on the live keys. Not tried yet: CUE, SYNC, right pad 2, the bass knobs, the crossfader. Tempo on the jogs left out: a recorded loop's length is fixed. Free: pads 5-8, right pads 3-8, the mid/high knobs, the pitch encoders, the desk's LEDs. The planning notes before it: the PC bridge reads it and passes its controls
 down the USB cable to the toy, which acts on them like its own knobs. Proposed mapping (not agreed in detail): its
 faders/knobs as one fader per loop layer, its 8 pads as layer mutes, the crossfader between two groups of layers, the
 jog wheels for tempo. Facts (2026-12-07 session, tested): USB `06f8:b105`, **not a MIDI device on Linux** (`aconnect`
