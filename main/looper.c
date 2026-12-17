@@ -231,6 +231,7 @@ static int64_t nearest_pass(const looper_t *l, int64_t t)
 static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
 {
     l->dubbing = false;
+    l->dub_end_us = 0;
     if (!l->dub_events) {
         log_msg(send, ctx, "loop: nothing added");
         return;
@@ -308,12 +309,25 @@ void looper_record(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
         case LOOPER_ARMED:
         case LOOPER_RECORDING: close_loop(l, now_us, send, ctx); return;
         case LOOPER_PLAYING:
-            if (l->dubbing) {
+            if (l->dubbing && !l->dub_end_us && l->dub_events) {
+                /* Before the end of the pass it rounds to: the layer records on until there (the user,
+                 * 2026-12-17: a held Arp went quiet from the press, the layer's end "eaten up"). */
+                int64_t len = l->length_us;
+                int64_t passes = (now_us - l->dub_base_us + len / 2) / len;
+                int64_t end = l->dub_base_us + (passes < 1 ? 1 : passes) * len;
+                if (now_us < end) {
+                    l->dub_end_us = end;
+                    log_msg(send, ctx, "loop: layer closes at the pass end");
+                    return;
+                }
+                end_dub(l, now_us, send, ctx);
+            } else if (l->dubbing) { /* a second press: closes now */
                 end_dub(l, now_us, send, ctx);
             } else if (l->n_layers == LOOPER_LAYERS) {
                 log_msg(send, ctx, "loop: full, undo a layer first");
             } else {
                 l->dubbing = true;
+                l->dub_end_us = 0;
                 l->dub_events = 0;
                 l->dub_base_us = nearest_pass(l, now_us);
                 l->pot_taken = 0;
@@ -378,6 +392,7 @@ void looper_undo(looper_t *l, midi_send_fn send, void *ctx)
     }
     if (l->dubbing) {
         l->dubbing = false; /* its notes were never in the loop */
+        l->dub_end_us = 0;
         log_msg(send, ctx, "loop: new layer dropped");
     } else if (l->n_layers > 1) {
         silence(l, send, ctx);
@@ -483,6 +498,7 @@ void looper_capture(looper_t *l, int64_t now_us, const uint8_t *msg, size_t len,
 void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
 {
     if (l->state != LOOPER_PLAYING) return;
+    if (l->dubbing && l->dub_end_us && now_us >= l->dub_end_us) end_dub(l, now_us, send, ctx);
     for (;;) {
         int64_t t = now_us - l->start_us;
         if (t < 0) return; /* waits for its bar line */

@@ -441,12 +441,13 @@ static void test_no_more_than_four_layers(void)
 {
     record_one_note();
     int64_t t = 3000000;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) { /* a layer a pass: closed early, it closes at the pass end */
         looper_record(&l, t, midi_rec, &rec);
         note_p(t + 100000, (uint8_t)(70 + i), true, 0);
         note_p(t + 200000, (uint8_t)(70 + i), false, 0);
         looper_record(&l, t + 300000, midi_rec, &rec);
-        t += 400000;
+        run(t + 300000, t + 2000000);
+        t += 2000000;
     }
     TEST_ASSERT_EQUAL(LOOPER_LAYERS, l.n_layers);
     looper_record(&l, t, midi_rec, &rec);
@@ -635,6 +636,45 @@ static void test_a_layers_note_held_over_the_end_rings_on(void)
     TEST_ASSERT_EQUAL(1, count(on, 0x80 | (LOOP_CH + 1), 66)); /* its own off, at 7.3 s */
 }
 
+/* 2026-12-17, the user: layer 2 "eaten up at the end": RECORD pressed 0.9 s before the pass end
+ * with a key held on Arp; the layer stopped at the press, the Arp's last notes never stored. */
+static void test_a_layer_closed_before_its_pass_end_records_on_to_it(void)
+{
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    note_p(3700000, 64, false, 19);
+    note_p(4000000, 66, true, 19);
+    run(3050000, 4100000);
+    looper_record(&l, 4100000, midi_rec, &rec); /* 0.9 s before the end at 5 s */
+    TEST_ASSERT_TRUE(l.dubbing);
+    note_p(4200000, 66, false, 19);
+    note_p(4500000, 67, true, 19); /* after the press: still the layer's */
+    note_p(4600000, 67, false, 19);
+    run(4100000, 4990000);
+    TEST_ASSERT_TRUE(l.dubbing);
+    run(4990000, 5010000);
+    TEST_ASSERT_FALSE(l.dubbing);
+    TEST_ASSERT_EQUAL(2, l.n_layers);
+    TEST_ASSERT_EQUAL(2000000, l.length_us);
+    size_t start = rec.n;
+    run(5010000, 6990000); /* the next pass */
+    TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 64));
+    TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 66));
+    TEST_ASSERT_EQUAL(1, count(start, 0x80 | (LOOP_CH + 1), 66)); /* its own off, 0.2 s long */
+    TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 67));
+}
+
+static void test_a_second_record_closes_the_layer_at_once(void)
+{
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    note_p(3700000, 64, false, 19);
+    looper_record(&l, 4100000, midi_rec, &rec);
+    looper_record(&l, 4200000, midi_rec, &rec);
+    TEST_ASSERT_FALSE(l.dubbing);
+    TEST_ASSERT_EQUAL(2, l.n_layers);
+}
+
 static void test_the_first_layers_note_held_over_the_end_rings_on(void)
 {
     looper_set_grid(&l, 0, BAR);
@@ -724,6 +764,8 @@ int main(void)
     RUN_TEST(test_a_layers_phrase_longer_than_the_loop_grows_it);
     RUN_TEST(test_a_layers_phrase_over_the_end_wraps_to_the_start);
     RUN_TEST(test_a_layers_note_held_over_the_end_rings_on);
+    RUN_TEST(test_a_layer_closed_before_its_pass_end_records_on_to_it);
+    RUN_TEST(test_a_second_record_closes_the_layer_at_once);
     RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_keeps_the_reverb_turned_while_recording);
     RUN_TEST(test_pots_left_alone_add_nothing);

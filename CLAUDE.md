@@ -108,7 +108,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   note's place wrap to the start, a note held over the end rings on into the start, a late RECORD's next-pass notes
   are dropped; an added layer (2026-12-16) wraps its notes past the end that come before its own first note, and if
   any come later (a phrase longer than the loop) the loop grows a pass instead: the user wants nothing eaten and nothing
-  laid over the start (before, the held last note was cut at the wrap and a layer dropped everything past the end); RECORD while playing adds a layer, heard once closed; recorded over several passes (second RECORD rounded to
+  laid over the start (before, the held last note was cut at the wrap and a layer dropped everything past the end); RECORD while playing adds a layer, heard once closed; a closing RECORD before the end of the pass it rounds to keeps recording to that end (2026-12-17: layer 2 closed 0.9 s early with a key held on Arp lost the Arp's last notes; a second RECORD closes at once); recorded over several passes (second RECORD rounded to
   whole passes from the pass start nearest the first) the loop grows to that many passes, older layers repeated, up to
   8 (the user, 2026-11-06: a part, then a pass of silence; before, every pass stacked into one) (up to 4, keys on
   channels 3-6 each with its instrument, drums on 10), BLUE BIRD undoes

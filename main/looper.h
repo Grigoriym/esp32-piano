@@ -80,6 +80,7 @@ typedef struct {
         uint8_t msg[3];
     } dub[LOOPER_DUB_EVENTS];
     int64_t dub_base_us;                 /* the pass start nearest the RECORD that began the layer */
+    int64_t dub_end_us;                  /* RECORD before its pass end: records on to it; 0 none */
     uint32_t length_us;                  /* 0: no loop */
     uint8_t program[LOOPER_LAYERS];      /* each layer's keys' instrument */
     uint8_t program_due;                 /* bit per layer: program change still to send */
