@@ -107,7 +107,7 @@ static void test_click_pot_is_cc11_on_the_metronome_channel(void)
     TEST_ASSERT_EQUAL_HEX8(0xb0 | METRO_CH, r.e[0].msg[0]);
     TEST_ASSERT_EQUAL(11, r.e[0].msg[1]);
     TEST_ASSERT_EQUAL(40, r.e[0].msg[2]);
-    TEST_ASSERT_EQUAL_STRING("metronome volume 40", r.e[0].what);
+    TEST_ASSERT_EQUAL_STRING("metro volume 40", r.e[0].what);
 }
 
 static void test_scale(void)

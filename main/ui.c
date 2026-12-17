@@ -24,7 +24,7 @@ static void header(canvas_t *c, const ui_state_t *s)
         /* The metronome, on every screen: its tempo and a dot flashing with the
          * click, red on beat 1 (the user, 2026-11-06). Takes DEMO's place. */
         char click[24];
-        snprintf(click, sizeof(click), "Click %d bpm", s->metro_bpm);
+        snprintf(click, sizeof(click), "Metronome %d bpm", s->metro_bpm);
         dot(c, LEFT + 5, 20, s->metro_flash == 2 ? UI_RED : s->metro_flash ? ACCENT : LINE);
         canvas_text(c, &FONT_TEXT, LEFT + 16, 10, click, INK);
     } else if (s->demo) {
@@ -32,7 +32,7 @@ static void header(canvas_t *c, const ui_state_t *s)
     } else if (s->metro_bpm) {
         /* Off: the tempo it would click at, greyed, so the knob can be set first (the user, 2026-11-06). */
         char click[24];
-        snprintf(click, sizeof(click), "Click %d bpm", s->metro_bpm);
+        snprintf(click, sizeof(click), "Metronome %d bpm", s->metro_bpm);
         dot(c, LEFT + 5, 20, LINE);
         canvas_text(c, &FONT_TEXT, LEFT + 16, 10, click, MUTED);
     } else {
@@ -184,40 +184,42 @@ static void debug_screen(canvas_t *c, const ui_state_t *s)
 /* The Check screen. */
 static void check_screen(canvas_t *c, const ui_state_t *s)
 {
-    static const char *const NAME[UI_CHECK_POTS] = {"beat",  "keys",    "filter",  "reverb", "pluck",
-                                                    "glide", "release", "tremolo", "metro",  "click"};
+    /* The knobs' names as on the cheat sheet (2026-12-17: "click" and "metro" told the user nothing). */
+    static const char *const NAME[UI_CHECK_POTS] = {"Beat",        "Keys",        "Filter",  "Reverb",
+                                                    "Pluck",       "Glide",       "Release", "Tremolo",
+                                                    "Metro tempo", "Metro volume"};
     const ui_check_t *k = &s->check;
-    const int col_w = (RIGHT - LEFT - 8) / 2;
+    const int col_w = 120; /* the left column; the right one takes the rest, for "Metro volume" */
     char v[24];
     for (int i = 0; i < UI_CHECK_POTS; i++) {
-        int x = LEFT + (i / 5) * (col_w + 8);
+        int x = LEFT + (i / 5) * (col_w + 14);
+        int w = i / 5 ? RIGHT - x : col_w;
         int y = 42 + (i % 5) * 20;
         bool hot = k->pot_hot & (1 << i);
         int level = k->pot[i] < 0 ? 0 : k->pot[i] > 127 ? 127 : k->pot[i];
-        canvas_text(c, &FONT_TEXT, x, y, NAME[i], hot ? ACCENT : MUTED);
-        int bx = x + 70;
-        int bw = col_w - 70 - 36;
-        canvas_fill(c, bx, y + 6, bw, 8, LINE);
-        canvas_fill(c, bx, y + 6, bw * level / 127, 8, hot ? ACCENT : INK);
+        canvas_text(c, &FONT_TEXT, x, y, NAME[i],
+                    hot ? ACCENT : MUTED); /* no bar: the long names need the room */
         snprintf(v, sizeof(v), "%d", level);
-        canvas_text_right(c, &FONT_TEXT, x + col_w, y, v, hot ? ACCENT : INK);
+        canvas_text_right(c, &FONT_TEXT, x + w, y, v, hot ? ACCENT : INK);
     }
     int y = 146;
-    canvas_text(c, &FONT_TEXT, LEFT, y, "Box", MUTED);
-    snprintf(v, sizeof(v), k->box_volume < 0 ? "volume ?" : "volume %d", k->box_volume);
-    canvas_text(c, &FONT_TEXT, LEFT + 50, y, v, k->box_hot & 1 ? ACCENT : INK);
-    snprintf(v, sizeof(v), k->box_tone < 0 ? "tone ?" : "tone %d", k->box_tone);
-    canvas_text(c, &FONT_TEXT, LEFT + 160, y, v, k->box_hot & 2 ? ACCENT : INK);
+    snprintf(v, sizeof(v), k->box_volume < 0 ? "VOLUME ?" : "VOLUME %d", k->box_volume);
+    canvas_text(c, &FONT_TEXT, LEFT, y, v, k->box_hot & 1 ? ACCENT : INK);
+    snprintf(v, sizeof(v), k->box_tone < 0 ? "TONE ?" : "TONE %d", k->box_tone);
+    canvas_text(c, &FONT_TEXT, LEFT + 140, y, v, k->box_hot & 2 ? ACCENT : INK);
     canvas_text_right(c, &FONT_TEXT, RIGHT, y,
                       k->box_radio < 0 ? "?"
-                      : k->box_radio   ? "radio"
-                                       : "tape",
+                      : k->box_radio   ? "RADIO"
+                                       : "TAPE",
                       k->box_hot & 4 ? ACCENT : INK);
     y = 167;
     canvas_text(c, &FONT_TEXT, LEFT, y, "Last", MUTED);
-    canvas_text(c, &FONT_TEXT, LEFT + 50, y, k->press[0] ? k->press : "-", k->press_hot ? ACCENT : INK);
-    canvas_text(c, &FONT_TEXT, LEFT + 180, y, "Knob", MUTED);
-    canvas_text_right(c, &FONT_TEXT, RIGHT, y, k->knob[0] ? k->knob : "-", k->knob_hot ? ACCENT : INK);
+    if (k->knob_last) { /* one row: whichever was touched last */
+        snprintf(v, sizeof(v), "Screen knob %s", k->knob);
+        canvas_text(c, &FONT_TEXT, LEFT + 50, y, v, k->knob_hot ? ACCENT : INK);
+    } else {
+        canvas_text(c, &FONT_TEXT, LEFT + 50, y, k->press[0] ? k->press : "-", k->press_hot ? ACCENT : INK);
+    }
     y = 188; /* the I2C chips */
     canvas_text(c, &FONT_TEXT, LEFT, y, k->mcp_ok ? "MCP ok" : "MCP FAIL", k->mcp_ok ? UI_GREEN : UI_RED);
     const char *ads1 = k->ads_ok[0] ? "ADS1 ok" : "ADS1 FAIL";

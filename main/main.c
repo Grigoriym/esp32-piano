@@ -116,8 +116,10 @@ static const mixer_pot_t ADS_POT[ADS_N][4] = {
     {MIXER_PLUCK, MIXER_GLIDE, MIXER_RELEASE, MIXER_TREMOLO},
     {MIXER_BEAT, MIXER_KEYS, MIXER_FILTER, MIXER_REVERB},
 };
-static const char *const POT_NAME[MIXER_POTS] = {"beat",  "click", "keys",  "filter",  "reverb",
-                                                 "metro", "pluck", "glide", "release", "tremolo"};
+/* The knobs' names, the same everywhere: cheat sheet, Check screen, this log (2026-12-17, the user's ask). */
+static const char *const POT_NAME[MIXER_POTS] = {"beat",    "metro volume", "keys",  "filter",
+                                                 "reverb",  "metro tempo",  "pluck", "glide",
+                                                 "release", "tremolo"};
 
 static keymap_t keymap;
 static demo_t demo;
@@ -610,6 +612,7 @@ static void check_state(ui_check_t *k)
     k->press_hot = press_at && now - press_at < CHECK_HOT_US;
     snprintf(k->knob, sizeof(k->knob), "%s", last_knob);
     k->knob_hot = knob_at && now - knob_at < CHECK_HOT_US;
+    k->knob_last = knob_at > press_at;
 }
 
 /* What the screen shows, from the state of every part. */

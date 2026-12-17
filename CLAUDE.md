@@ -646,6 +646,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
 ## Next step
+**Control names (2026-12-17, the user's ask: "click" and "metro" told them nothing): one set, used everywhere** (cheat
+sheet's new Names section, Check screen, `POT` log lines, replies): knobs Beat, Keys, Filter, Reverb, Pluck, Glide,
+Release, Tremolo, Metro tempo, Metro volume; boom box VOLUME slider, TONE slider, TAPE/RADIO switch, Screen knob (the
+KY-040). Header says `Metronome N bpm`. Older notes here still say click/metro/pot N: read them as these.
 **2026-12-17 (later): every style button is EDM mode now** (keys in A minor, synth, EDM kit; `k->edm` set by a
 style button, cleared by RESET, so after RESET the keys are the chromatic piano again; the cat, accordion, marimba,
 electric piano and the soft ride, Balkan, samba, blues beats left the buttons). New beats (from the audition, all 5

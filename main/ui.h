@@ -83,7 +83,7 @@ typedef struct {
 #define UI_CHECK_POTS 10
 typedef struct {
     int pot[UI_CHECK_POTS];   /* 0..127, in the plate's order: beat keys filter, reverb pluck glide release,
-                               tremolo metro click */
+                               tremolo, metro tempo, metro volume */
     int pot_hot;              /* bit per pot: changed just now */
     int box_volume, box_tone; /* 0..100; -1: not read yet */
     int box_radio;            /* 1 radio, 0 tape, -1 not read yet */
@@ -91,7 +91,8 @@ typedef struct {
     int mcp_ok, ads_ok[2];    /* the I2C chips answer: the keys' MCP23017, ADS1115 #1 (0x48), #2 (0x49) */
     int press_hot, knob_hot;
     char press[16]; /* the last key or button pressed; "": none since boot */
-    char knob[8];   /* the knob's last move: "right", "left", "press" */
+    char knob[8];   /* the screen knob's last move: "right", "left", "press" */
+    int knob_last;  /* the screen knob moved after the last press: "Last" shows it */
 } ui_check_t;
 
 /* The Spectrum screen: bars, bass to highs (main/midi_link.h MIDI_LINK_SCOPE_N), and where they stand. */

@@ -257,7 +257,7 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
     } else if (pot == MIXER_KEYS || pot == MIXER_CLICK) {
         bool keys = pot == MIXER_KEYS;
         uint8_t level = keys ? m->keys : m->click;
-        snprintf(what, sizeof(what), "%s %u", keys ? "keys" : "metronome volume", (unsigned)level);
+        snprintf(what, sizeof(what), "%s %u", keys ? "keys" : "metro volume", (unsigned)level);
         uint8_t cc[3] = {(uint8_t)(0xb0 | (keys ? KEY_CH : METRO_CH)), 11, level};
         send(cc, 3, what, ctx);
         return;

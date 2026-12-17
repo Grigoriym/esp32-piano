@@ -140,6 +140,30 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
     <p class="lede">What every button and knob does since the ESP32 took over.</p>
   </header>
 
+  <section aria-labelledby="names-h">
+    <h2 id="names-h">Names</h2>
+    <p class="lede">One name per control, used everywhere: this page, the toy's screen, the log, and Claude.</p>
+    <div class="ksecs">
+      <div class="ksec"><h3>Piano: buttons</h3><div class="tiles across">
+        <div class="tile"><b>Style buttons</b><span>SLOW ROCK, ROCK, NEW AGE, DISCO, MARCH, WALTZ, SAMBA, BLUES</span></div>
+        <div class="tile"><b>Control buttons</b><span>TEMPO +/−, VOLUME +/−, RESET, RECORD, REPLAY, SELECT, DEMO</span></div>
+        <div class="tile"><b>Animals</b><span>DOG, FROG, RED BIRD, BLUE BIRD</span></div>
+        <div class="tile"><b>Chicks 1-8</b><span>1-4 the top row, 5-8 the bottom row, from the left</span></div>
+      </div></div>
+      <div class="ksec"><h3>Boom box: the knob plate (10 knobs)</h3><div class="tiles across">
+        <div class="tile"><b>Beat, Keys</b><span>Volume group</span></div>
+        <div class="tile"><b>Filter, Reverb, Pluck, Glide, Release, Tremolo</b><span>Effects group</span></div>
+        <div class="tile"><b>Metro tempo, Metro volume</b><span>Metronome group</span></div>
+      </div></div>
+      <div class="ksec wide"><h3>Boom box: its own controls</h3><div class="tiles across">
+        <div class="tile"><b>VOLUME slider</b><span>The front slider: the master volume, metronome included</span></div>
+        <div class="tile"><b>TONE slider</b><span>The back slider: a DJ filter on the PC. Middle flat, toward bass muffled, toward treble thin</span></div>
+        <div class="tile"><b>TAPE/RADIO switch</b><span>No job yet</span></div>
+        <div class="tile"><b>Screen knob</b><span>The click knob in the old band selector's hole: turn for the next screen, press to mute a layer on Layers</span></div>
+      </div></div>
+    </div>
+  </section>
+
   <section aria-labelledby="btn-h">
     <h2 id="btn-h">Buttons</h2>
     <div class="groups">
@@ -147,16 +171,16 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
         <h3><span class="dot" style="background:var(--red)"></span>Control</h3>
         <table>
           <tr><td>RESET</td><td>Back to normal: piano sound, full volume, normal octave, every note off, demo and beat stopped, loop erased</td></tr>
-          <tr><td>VOLUME +</td><td>Louder, one step per press</td></tr>
-          <tr><td>VOLUME −</td><td>Quieter, one step per press (a few presses and it's silent)</td></tr>
+          <tr><td>VOLUME +</td><td>Louder, one step per press (the boom box's VOLUME slider does the same; it wins once moved)</td></tr>
+          <tr><td>VOLUME −</td><td>Quieter, one step per press</td></tr>
           <tr><td>TEMPO +</td><td>Keys one octave up (up to two)</td></tr>
           <tr><td>TEMPO −</td><td>Keys one octave down (down to two)</td></tr>
           <tr><td>DEMO</td><td>Plays the Megalovania opening twice; press again to stop</td></tr>
           <tr><td>RECORD</td><td>Records a loop from your first note (keys and drums); press again and it repeats, keeping its sound while you switch style and play over it. With the beat on it starts on the bar line and its length rounds to whole bars. Press while it plays to add a layer on top (up to 4), again on a loop start to keep it: you hear it from then on. Played over two passes (say, a part, then a pass of silence), the loop becomes two passes long and the older layers repeat in it. Press while stopped to start a new loop</td></tr>
           <tr><td>REPLAY</td><td>Stops the loop, or starts it again from the top (on the next bar line with the beat on)</td></tr>
           <tr><td>BLUE BIRD</td><td>Undo: drops the layer being added, or the last layer; the last one left erases the loop</td></tr>
-          <tr><td>Knob turn</td><td>Next screen: Status, Play, Groove, Layers, Debug. On Layers it first walks down the layers, one per click</td></tr>
-          <tr><td>Knob press</td><td>On the Layers screen: mutes the highlighted layer, or brings it back. With the beat or metronome on it happens on the next bar line ("mute at bar"); the layer stays in the loop. Muted layers are dim on the LED strip</td></tr>
+          <tr><td>Screen knob turn</td><td>Next screen: Status, Play, Layers, Debug, Spectrum, Check. On Layers it first walks down the layers, one per click</td></tr>
+          <tr><td>Screen knob press</td><td>On the Layers screen: mutes the highlighted layer, or brings it back. With the beat or metronome on it happens on the next bar line ("mute at bar"); the layer stays in the loop. Muted layers are dim on the LED strip</td></tr>
           <tr><td>SELECT</td><td>Starts the drum beat of the last style button (BLUES's if none yet); press again to stop. A style button while it plays changes only the keys' sound: the beat (and a loop on it) keeps going. For another beat: SELECT off, the style button, SELECT on. Not recorded by the loop</td></tr>
         </table>
       </div>
@@ -177,7 +201,7 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
         <h3><span class="dot" style="background:var(--green)"></span>Animals play drums</h3>
         <table>
           <tr><td>DOG</td><td>Bass drum</td></tr>
-          <tr><td>FROG</td><td>Metronome on / off (its knobs: the last two in the bottom row)</td></tr>
+          <tr><td>FROG</td><td>Metronome on / off (its knobs: Metro tempo and Metro volume, the last two in the bottom row)</td></tr>
           <tr><td>RED BIRD</td><td>High-mid tom</td></tr>
           <tr><td>BLUE BIRD</td><td>Undo the last loop layer (see above)</td></tr>
         </table>
@@ -200,8 +224,8 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
       </div>
       <div class="prow">
         <div class="tile k fx"><small>Effect</small><b>Tremolo</b><span>Left none, right the volume pulses fast, at the top it chops</span></div>
-        <div class="tile k met"><small>Metronome</small><b>Tempo</b><span>60-180 bpm (with a beat playing it follows the beat)</span></div>
-        <div class="tile k met"><small>Metronome</small><b>Volume</b><span>The click's loudness (FROG turns it on and off)</span></div>
+        <div class="tile k met"><small>Metronome</small><b>Metro tempo</b><span>60-180 bpm (with a beat playing it follows the beat)</span></div>
+        <div class="tile k met"><small>Metronome</small><b>Metro volume</b><span>The click's loudness (FROG turns it on and off)</span></div>
       </div>
     </div>
   </section>

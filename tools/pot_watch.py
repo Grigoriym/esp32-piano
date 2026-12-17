@@ -124,7 +124,7 @@ def follow_from_end():
             if not line or line.startswith(("MIDI  note", "DOWN", "UP ")):
                 continue
             write(line)
-            m = re.match(r"POT +(\w+) (\d+)$", line)
+            m = re.match(r"POT +(\w[\w ]*?) (\d+)$", line)
             if m:
                 pot_line(m[1], int(m[2]), now)
 
