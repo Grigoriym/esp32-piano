@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from midi_dump import events  # noqa: E402
+from render_riffs import chord_up  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STYLES = ["SLOW ROCK", "ROCK", "NEW AGE", "DISCO", "MARCH", "WALTZ", "SAMBA", "BLUES"]
@@ -141,11 +142,16 @@ def capture(path):
 
 
 def pressed(notes, chicks, six):
-    """The notes the keys played: without Echo's repeats (the same note a dotted 8th apart, quieter)
-    and Octave's copies (an octave up at the same time and velocity)."""
+    """The notes the keys played: without Echo's repeats (the same note a dotted 8th apart, quieter),
+    Octave's copies (an octave up at the same time and velocity), Chord's 3rd and 5th and Sub's octave below."""
     out = []
     for t, n, v, ln in notes:
-        if "Octave" in chicks and any(abs(t2 - t) < 15 and n2 == n - 12 and v2 == v for t2, n2, v2, _ in notes):
+        same = [n2 for t2, n2, v2, _ in notes if abs(t2 - t) < 15 and v2 == v]  # sounded with it, as one press
+        if "Octave" in chicks and n - 12 in same:
+            continue
+        if "Chord" in chicks and any(n in chord_up(r) or n - 12 in chord_up(r) for r in same):
+            continue  # the Chord chick's 3rd and 5th (2026-12-17): the page shows the key pressed
+        if "Sub" in chicks and n + 12 in same:
             continue
         if "Echo" in chicks and any(
                 n2 == n and v2 > v and any(abs(t - t2 - k * ECHO_STEPS * six) < six / 2 for k in range(1, ECHO_MAX_REPEATS + 1))

@@ -76,6 +76,23 @@ def keys_setup(button):
 MINOR = [0, 2, 3, 5, 7, 8, 10]
 
 
+def chord_up(n):
+    """main/fx.c fx_chord: the Chord chick's two notes above n (A minor's 3rd and 5th; a major triad off the scale)."""
+    pc = (n - 33) % 12
+    if pc not in MINOR:
+        return [m for m in (n + 4, n + 7) if m < 128]
+    deg = MINOR.index(pc)
+    return [m for m in (n + MINOR[d % 7] + 12 * (d // 7) - MINOR[deg] for d in (deg + 2, deg + 4)) if m < 128]
+
+
+def voices(n, chicks):
+    """main/fx.c voices(): what one pressed note sounds with Chord, Octave and Sub."""
+    out = [n] + (chord_up(n) if "Chord" in chicks else [])
+    out += [m + 12 for m in out if m + 12 < 128] if "Octave" in chicks else []
+    out += [n - 12] if "Sub" in chicks and n >= 12 else []
+    return out
+
+
 def cdiv(a, b):
     """C's integer division (truncates toward zero), as the firmware computes."""
     q = abs(a) // abs(b)
@@ -210,7 +227,7 @@ def render(piece, layers, beat, keys, pads, path):
                 for k in map(int, ks.split("+")):
                     base = root + 12 * ((k - 1) // 7 + layer.get("octave", 0)) + MINOR[(k - 1) % 7]
                     on = int(step) + p * bar_steps
-                    for note in [base, base + 12] if "Octave" in chicks else [base]:
+                    for note in voices(base, chicks):
                         ev.append((on, 2, bytes([0x90 | ch, note, kvel])))
                         ev.append((on + int(length), 1, bytes([0x80 | ch, note, 0])))
                         if "Echo" in chicks:
