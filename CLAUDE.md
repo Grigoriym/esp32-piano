@@ -263,7 +263,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   figure with Echo and tremolo) and #11 Song #5 (2026-11-11, the first saved with the `save-song` skill: three layers read off
   `songs/2026-11-11-song-5.mid` and the log: a 1/5/3 bass an octave down, a 12/10/8 offbeat pulse with some pluck, a
   32/31/27 high figure with Echo and tremolo) and #12 Song #6 (2026-12-14, one layer read off `songs/2026-12-14-song-6.mid`:
-  a held note a bar, 1, 3, 13, 10 -> 12, with glide, pluck and tremolo; updated 2026-12-17 from `songs/2026-12-17-song-6.mid`: the pad with Echo, plus an Arp layer; then a third, Bell, from `songs/2026-12-17-song-6-3-layers.mid`); a piece with `compact: true` (`save_song.py`'s default since 2026-11-11, the user's ask)
+  a held note a bar, 1, 3, 13, 10 -> 12, with glide, pluck and tremolo; updated 2026-12-17 from `songs/2026-12-17-song-6.mid`: the pad with Echo, plus an Arp layer; then a third, Bell, from `songs/2026-12-17-song-6-3-layers.mid`) and #13 Song #7 (2026-12-17, one layer read off `songs/2026-12-17-song-7.mid`: the growl bass on ROCK/DUBSTEP, a held note a bar, 1, 3, 5, 4); a piece with `compact: true` (`save_song.py`'s default since 2026-11-11, the user's ask)
   opens with a one-screen summary: a row per layer, its keys, sound, chicks, Volume and Effects knobs, one loop pass and #2 Night Drive (F G Am Am: a bass on the breakbeat's kicks plus an octave pickup, held chords, hook; its first bass was four-on-the-floor and fought the breakbeat). Each song names
   its `button` and `beat` (#1 DISCO/EDM, #2 MARCH/BREAKS); the page synth's `BEATS`
   copies main/rhythm.c's patterns (change both), the clips read rhythm.c. After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`

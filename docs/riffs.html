@@ -620,6 +620,33 @@ const PIECES = [
       ['Bell', 'Echo and Arp off, knobs as in the Bell layer. RECORD, play the four bars, RECORD near the end of the loop.'],
     ],
   },
+  {
+    name: '#13 Song #7',
+    compact: true,
+    button: 'ROCK',
+    beat: 'DUBSTEP',
+    metronome: true,
+    about: 'Your own loop (2026-12-17) on ROCK, the dubstep beat at 140 bpm with the metronome on: one layer of the growl bass, one held note a bar, keys 1, 3, 5, then 4 (a 16th early). Saved from what the toy played (songs/2026-12-17-song-7.mid, two passes). Filter half closed, some reverb, a long release, a little tremolo, no chicks. "As the toy plays it" has those knob levels from the toy\'s log; the page synth plays only the notes.',
+    bpm: 140,
+    bars: 4,
+    chords: ['Am', 'Am', 'Am', 'Am'],
+    layers: [
+      {
+        name: 'Growl',
+        color: 'bass',
+        hand: 'one hand, normal octave',
+        program: 38,
+        chicks: [],
+        fx: { keys: 127, filter: 69, reverb: 41, pluck: 0, release: 93, tremolo: 14, glide: 0 },
+        tip: 'No chicks. Volume: Keys all the way up. Effects: Filter about the middle, Reverb about a third, Pluck all the way left, Glide all the way left, Release about three quarters, Tremolo a little. Bar 1: key 1 on the red click, held the whole bar. Bar 2: key 3, held. Bar 3: key 5, held. Bar 4: key 4 a 16th before the red click, held to the end.',
+        notes: '0:1/16 16:3/16 32:5/16 47:4/17',
+      },
+    ],
+    plan: [
+      ['Start', 'FROG for the metronome, ROCK, then SELECT: the dubstep beat. Set the knobs as in the Growl layer.'],
+      ['Growl', 'RECORD, play the four bars from a red click, RECORD near the end of the loop.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until
