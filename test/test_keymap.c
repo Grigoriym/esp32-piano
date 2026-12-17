@@ -83,6 +83,15 @@ static void test_volume_steps_and_clamps(void)
     TEST_ASSERT_EQUAL(0, k.volume);
 }
 
+static void test_the_volume_slider_sets_the_master(void)
+{
+    keymap_set_volume(&k, 64, midi_rec, &rec);
+    assert_msg(0, 0xb0 | KEY_CH, 7, 64);
+    assert_msg(1, 0xb0 | DRUM_CH, 7, 64);
+    keymap_set_volume(&k, 200, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(127, k.volume);
+}
+
 static void test_reset_restores_the_defaults(void)
 {
     keymap_event(&k, 5, 0, true, midi_rec, &rec);
@@ -235,6 +244,7 @@ int main(void)
     RUN_TEST(test_note_off_matches_the_note_on_after_an_octave_change);
     RUN_TEST(test_octave_stops_at_two);
     RUN_TEST(test_volume_steps_and_clamps);
+    RUN_TEST(test_the_volume_slider_sets_the_master);
     RUN_TEST(test_reset_restores_the_defaults);
     RUN_TEST(test_buttons);
     RUN_TEST(test_slow_rock_is_edm_mode_with_techno);

@@ -682,7 +682,7 @@ the middle 1-2 38.2k / 2-3 7.8k (front). Switch (12 lugs, 2 positions): 2 is the
 the 1/7 end, to 3 toward the 6/12 end (1-2 OL there); the strap joins 4-10. TAPE = lug 2 to 1 (low), RADIO = high. In `docs/wiring.html` (2026-12-16, not wired yet, jobs open: "we will figure it out eventually"): front
 slider lever on GPIO 8, back on 9 (ADC1; 1 to GND, 3 to 3V3), switch lug 1 on GPIO 14 (pull-up), lug 2 to GND.
 Wired and read on the board 2026-12-16 (`9a33f60`, `main.c` `bbox_read`, only logged: `BBOX  volume|tone N (raw R)`,
-`BBOX  switch tape|radio`): both sliders swept 0-4095 both ways with no jumps, the switch flipped low/high each time. Names (the user, one control at a time): **front = VOLUME**, wired backwards (0 V at max), flipped in `bbox_read` since `07ecd84`: reads 100 at max;
+`BBOX  switch tape|radio`): both sliders swept 0-4095 both ways with no jumps, the switch flipped low/high each time. **VOLUME is the master volume since 2026-12-17** (`keymap_set_volume`, CC7 like VOLUME +/-, slider 0-4095 -> 0-127 linear on a log-taper slider: not judged by ear; RESET and the PC link coming up re-send the slider's level; the buttons still nudge it until the slider moves). Names (the user, one control at a time): **front = VOLUME**, wired backwards (0 V at max), flipped in `bbox_read` since `07ecd84`: reads 100 at max;
 **back = TONE**, 100 at bass, 0 at treble; **switch: RADIO = high, TAPE = low**.
 **The S3 has two USB ports: the cable goes in `UART` (CH343, `1a86 USB_Single_Serial`).** In the native `USB` port
 (`Espressif USB_JTAG_serial_debug_unit`, also `/dev/ttyACM0`) the ROM and bootloader print, then the log stops after

@@ -86,4 +86,7 @@ uint8_t keymap_kit(size_t style);
 uint8_t keymap_key_note(const keymap_t *k, size_t key);
 
 /* A press or release at (r, c): sends its MIDI. */
+/* Sets the master volume (CC7 on every channel but the metronome's): the boom box's VOLUME slider. */
+void keymap_set_volume(keymap_t *k, int volume, midi_send_fn send, void *ctx);
+
 keymap_action_t keymap_event(keymap_t *k, size_t r, size_t c, bool down, midi_send_fn send, void *ctx);

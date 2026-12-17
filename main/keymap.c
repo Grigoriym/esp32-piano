@@ -81,6 +81,12 @@ static void send_volume(const keymap_t *k, midi_send_fn send, void *ctx)
     }
 }
 
+void keymap_set_volume(keymap_t *k, int volume, midi_send_fn send, void *ctx)
+{
+    k->volume = volume < 0 ? 0 : volume > 127 ? 127 : volume;
+    send_volume(k, send, ctx);
+}
+
 static void reset(keymap_t *k, midi_send_fn send, void *ctx)
 {
     midi3(send, ctx, 0xb0 | KEY_CH, 123, 0, "all notes off");

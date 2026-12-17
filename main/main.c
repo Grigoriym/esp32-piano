@@ -27,7 +27,7 @@
  *   MIDI  <what>   what was sent (or "(not connected)")
  *   KNOB  CW / CCW / PRESS
  *   POT   beat|click|keys|filter|reverb|metro|pluck|glide|release|tremolo <level>   a pot turned (0-127)
- *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (no job yet)
+ *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (volume = the master)
  * Changes are reported after DEBOUNCE equal scans in a row.
  *
  * The line-pair finder that mapped the grid is in git history (233c8c3).
@@ -413,6 +413,7 @@ static void bbox_read(void)
             printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, raw);
             box_value[i] = raw * 100 / 4095;
             box_at[i] = esp_timer_get_time();
+            if (i == 0) keymap_set_volume(&keymap, raw * 127 / 4095, send_midi, NULL); /* the master */
         }
     }
     /* The switch: logged after 3 equal reads in a row. */
@@ -472,7 +473,8 @@ static void pots_read(int64_t now)
         mixer.shape_sent = -1; /* the pluck's envelope too */
         if (metro.on) metro_setup(send_midi, NULL);
         fx_setup(send_midi, NULL);
-        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program}; /* copied to the chicks' channels */
+        keymap_set_volume(&keymap, keymap.volume, send_midi, NULL); /* the slider's, or the buttons' */
+        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program};       /* copied to the chicks' channels */
         send_midi(program, 2, NULL, NULL);
         for (size_t l = 0; l < looper.n_layers; l++) mixer_send_layer_fx(&mixer, l, send_midi, NULL);
     }
@@ -721,6 +723,7 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
             break;
         case KEYMAP_FX: fx_button(&fx, (fx_kind_t)keymap.fx, keymap.fx_down, now, send_fx, NULL); break;
         case KEYMAP_RESET:
+            if (box_value[0] >= 0) keymap_set_volume(&keymap, box_value[0] * 127 / 100, send_midi, NULL);
             fx_reset(&fx, send_fx, NULL);
             take_init(&take);
             if (demo.on) demo_toggle(&demo, now, send_at, &at);
