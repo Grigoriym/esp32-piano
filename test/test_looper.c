@@ -664,6 +664,23 @@ static void test_a_layer_closed_before_its_pass_end_records_on_to_it(void)
     TEST_ASSERT_EQUAL(1, count(start, 0x90 | (LOOP_CH + 1), 67));
 }
 
+/* 2026-12-17, the real cause: layer 2 (Arp + Echo) had 257 notes; 512 events cut it at ~6.4 s of 7.4. */
+static void test_a_layer_of_400_notes_keeps_its_end(void)
+{
+    start_layer();
+    for (int64_t i = 0; i < 400; i++) { /* 800 events: the old 512 dropped the rest */
+        note_p(3100000 + i * 4000, (uint8_t)(40 + i % 40), true, 19);
+        note_p(3101000 + i * 4000, (uint8_t)(40 + i % 40), false, 19);
+    }
+    note_p(4950000, 99, true, 19); /* the last note, just before the end */
+    note_p(4960000, 99, false, 19);
+    looper_record(&l, 5000000, midi_rec, &rec);
+    TEST_ASSERT_FALSE(l.full);
+    rec.n = 0; /* midi_rec holds 1024 messages */
+    run(5000000, 6990000);
+    TEST_ASSERT_EQUAL(1, count(0, 0x90 | (LOOP_CH + 1), 99));
+}
+
 static void test_a_second_record_closes_the_layer_at_once(void)
 {
     start_layer();
@@ -766,6 +783,7 @@ int main(void)
     RUN_TEST(test_a_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_closed_before_its_pass_end_records_on_to_it);
     RUN_TEST(test_a_second_record_closes_the_layer_at_once);
+    RUN_TEST(test_a_layer_of_400_notes_keeps_its_end);
     RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_keeps_the_reverb_turned_while_recording);
     RUN_TEST(test_pots_left_alone_add_nothing);

@@ -193,6 +193,13 @@ static void wrap_tail(looper_t *l)
     }
 }
 
+/* A take that ran out of room says so once. */
+static void report_full(looper_t *l, const char *what, midi_send_fn send, void *ctx)
+{
+    if (l->full) log_msg(send, ctx, what);
+    l->full = false;
+}
+
 /* Ends the first layer's recording: the loop plays on, or nothing was recorded. */
 static void close_loop(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
 {
@@ -203,6 +210,7 @@ static void close_loop(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx
     }
     int64_t played = now_us - l->start_us;
     l->n_layers = 1;
+    report_full(l, "loop: recording full, its end was dropped", send, ctx);
     if (l->grid_bar_us) {
         /* Bars as played: from the first note, which may come mid-bar. */
         int64_t phrase = played - first_note_t(l);
@@ -232,6 +240,7 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
 {
     l->dubbing = false;
     l->dub_end_us = 0;
+    report_full(l, "loop: layer full, its end was dropped", send, ctx);
     if (!l->dub_events) {
         log_msg(send, ctx, "loop: nothing added");
         return;
@@ -328,6 +337,7 @@ void looper_record(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
             } else {
                 l->dubbing = true;
                 l->dub_end_us = 0;
+                l->full = false;
                 l->dub_events = 0;
                 l->dub_base_us = nearest_pass(l, now_us);
                 l->pot_taken = 0;
@@ -466,8 +476,10 @@ void looper_capture(looper_t *l, int64_t now_us, const uint8_t *msg, size_t len,
     if (!on && !get_bit(held, msg[1])) return; /* pressed before recording started */
     size_t used = first_layer ? l->n : l->dub_events;
     size_t room = first_layer ? LOOPER_MAX_EVENTS : LOOPER_DUB_EVENTS;
-    if (used == room) return;
-    if (on && used == room - 1) return; /* keep room for a note off */
+    if (used == room || (on && used == room - 1)) { /* keep room for a note off */
+        l->full = true;
+        return;
+    }
     size_t layer = first_layer ? 0 : l->n_layers;
     if (l->state == LOOPER_ARMED) {
         memset(l->rec_held, 0, sizeof(l->rec_held));

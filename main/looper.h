@@ -48,12 +48,12 @@
  * CC LOOPER_POT_CC + the pot, played back as what that pot sends, on the layer's channel.
  * The first move in a take also stores where the pot was at the take's start, so the
  * layer goes back to it each time round. */
-#define LOOPER_POT_CC     102 /* + mixer_pot_t: an undefined CC, never sent as is */
-#define LOOPER_POTS       3   /* keys fader, filter, reverb: mixer_pot_t 2, 3, 4 */
-#define LOOPER_MAX_EVENTS 1024
+#define LOOPER_POT_CC     102  /* + mixer_pot_t: an undefined CC, never sent as is */
+#define LOOPER_POTS       3    /* keys fader, filter, reverb: mixer_pot_t 2, 3, 4 */
+#define LOOPER_MAX_EVENTS 4096 /* was 1024: Arp + Echo make ~500 a pass */
 #define LOOPER_LAYERS     LOOP_CHANNELS
-#define LOOPER_DUB_EVENTS 512 /* the layer being added, until it is closed */
-#define LOOPER_MAX_PASSES 8   /* how far a layer can grow the loop */
+#define LOOPER_DUB_EVENTS 2048 /* the layer being added, until closed (512 cut one) */
+#define LOOPER_MAX_PASSES 8    /* how far a layer can grow the loop */
 
 typedef enum {
     LOOPER_IDLE, /* empty, or a loop that is stopped */
@@ -80,6 +80,7 @@ typedef struct {
         uint8_t msg[3];
     } dub[LOOPER_DUB_EVENTS];
     int64_t dub_base_us;                 /* the pass start nearest the RECORD that began the layer */
+    bool full;                           /* a take ran out of room: its end was dropped */
     int64_t dub_end_us;                  /* RECORD before its pass end: records on to it; 0 none */
     uint32_t length_us;                  /* 0: no loop */
     uint8_t program[LOOPER_LAYERS];      /* each layer's keys' instrument */
