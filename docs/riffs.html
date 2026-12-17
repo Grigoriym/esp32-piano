@@ -750,6 +750,44 @@ const PIECES = [
       ['Hook', 'Chick 1 (Echo) on. RECORD, play the hook, RECORD.'],
     ],
   },
+  {
+    name: '#17 Song #11',
+    compact: true,
+    button: 'DISCO',
+    beat: 'MONDAY',
+    metronome: true,
+    about: 'Your own loop (2026-12-17) on DISCO, the eighties drum machine at 130 bpm with the metronome: the Arp octave bass (as in #16) and a melody of single held keys with Arp, Echo and Pump, so it runs in 16ths and ducks on every beat. Saved from what the toy played (songs/2026-12-17-song-11.mid, two passes). "As the toy plays it" has the knob levels, Arp and Echo; not the Pump (the clips can\'t pump yet).',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'Am', 'F', 'G'],
+    layers: [
+      {
+        name: 'Arp bass',
+        color: 'bass',
+        hand: 'one hand, two keys an octave apart',
+        program: 81,
+        chicks: ['Arp'],
+        fx: { keys: 124, filter: 74, reverb: 0, pluck: 71, release: 0, tremolo: 0, glide: 0 },
+        tip: 'Chick 4 (Arp) on. Volume: Keys nearly all the way up. Effects: Filter a bit past the middle, Pluck a bit past the middle, Reverb, Release, Glide and Tremolo all the way left. Bars 1-2: keys 1 + 8. Bar 3: keys 6 + 13. Bar 4: keys 7 + 14. Each from the red click.',
+        notes: '0:1/1 1:8/1 2:1/1 3:8/1 4:1/1 5:8/1 6:1/1 7:8/1 8:1/1 9:8/1 10:1/1 11:8/1 12:1/1 13:8/1 14:1/1 15:8/1 16:1/1 17:8/1 18:1/1 19:8/1 20:1/1 21:8/1 22:1/1 23:8/1 24:1/1 25:8/1 26:1/1 27:8/1 28:1/1 29:8/1 30:1/1 31:8/1 32:1/1 33:8/1 34:13/1 35:6/1 36:13/1 37:6/1 38:13/1 39:6/1 40:13/1 41:6/1 42:13/1 43:6/1 44:13/1 45:6/1 46:13/1 47:6/1 48:7/1 49:14/1 50:7/1 51:14/1 52:7/1 53:14/1 54:7/1 55:14/1 56:7/1 57:14/1 58:7/1 59:14/1 60:7/1 61:14/1 62:7/1 63:14/1',
+      },
+      {
+        name: 'Pump melody',
+        color: 'chords',
+        hand: 'one finger, keys 16 to 19',
+        program: 81,
+        chicks: ['Arp', 'Echo', 'Pump'],
+        fx: { keys: 124, filter: 85, reverb: 0, pluck: 80, release: 61, tremolo: 0, glide: 24 },
+        tip: 'Chicks 4 (Arp), 1 (Echo) and 5 (Pump) on: one key held at a time runs in 16ths, echoes and ducks on each beat. Effects: Filter two thirds, Pluck about two thirds, Release about half, Glide a little, Reverb and Tremolo left. In 16ths from the red click: bar 1 key 19 for 6, then 17; bar 2 from its 3rd 16th key 19 for 7, then 17; bar 3 from its 4th 16th key 18 for 7, then 17; bar 4 from its 3rd 16th key 16 for 8, then 17.',
+        notes: '0:19/1 1:19/1 2:19/1 3:19/1 4:19/1 5:19/1 6:17/1 7:17/1 8:17/1 9:17/1 10:17/1 11:17/1 12:17/1 13:17/1 14:17/1 15:17/1 16:17/1 17:17/1 18:19/1 19:19/1 20:19/1 21:19/1 22:19/1 23:19/1 24:19/1 25:17/1 26:17/1 27:17/1 28:17/1 29:17/1 30:17/1 31:17/1 32:17/1 33:17/1 34:17/1 35:18/1 36:18/1 37:18/1 38:18/1 39:18/1 40:18/1 41:18/1 42:17/1 43:17/1 44:17/1 45:17/1 46:17/1 47:17/1 48:17/1 49:17/1 50:16/1 51:16/1 52:16/1 53:16/1 54:16/1 55:16/1 56:16/1 57:16/1 58:17/1 59:17/1 60:17/1 61:17/1 62:17/1 63:17/1',
+      },
+    ],
+    plan: [
+      ['Start', 'FROG for the metronome, DISCO, then SELECT: the eighties beat.'],
+      ['Arp bass', 'Chick 4 (Arp) on, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
+      ['Pump melody', 'Arp stays on, add Echo (1) and Pump (5), knobs as in its layer. RECORD, play the melody, RECORD.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until
