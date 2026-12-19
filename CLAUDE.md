@@ -202,6 +202,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (no name on the chip). Tested from a recorded stream in headless Firefox (call `resize()` and `draw()` before the
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
+- `docs/beat-maker.html` (2026-12-19): a try-out of the user making their own beats on the toy (a step grid: pick a drum,
+  keys switch its 16 steps; the kit's sounds embedded). Two key layouts, A white keys = steps / black = drums, B keys
+  1-16 / 17-25. Idea only, not in the firmware: the user hasn't picked yet. Mode by the TAPE/RADIO switch (proposed).
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
   bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
