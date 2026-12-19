@@ -341,6 +341,39 @@ static void test_undo_drops_the_last_layer_then_the_loop(void)
     TEST_ASSERT_EQUAL(0, l.length_us);
 }
 
+static void start_layer(void);
+
+/* 2026-12-19, the user: a first try at layer 2 doubled the loop, BLUE BIRD dropped it but not the
+ * doubling, and the retaken layer played only half the time. */
+static void test_undo_takes_back_the_passes_the_layer_added(void)
+{
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    note_p(3700000, 64, false, 19);
+    run(3050000, 6990000);
+    looper_record(&l, 7000000, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(4000000, l.length_us);
+    run(7000000, 9500000); /* into the second half */
+    looper_undo(&l, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(2000000, l.length_us);
+    TEST_ASSERT_EQUAL(2, l.n); /* layer 1's note once, not its copy */
+    size_t start = rec.n;
+    run(9500000, 10990000);
+    TEST_ASSERT_EQUAL(0, count(start, 0x90 | LOOP_CH, 60)); /* not played again in this pass */
+    run(10990000, 13500000);
+    TEST_ASSERT_EQUAL(2, count(start, 0x90 | LOOP_CH, 60)); /* on time, at 11 and 13 s */
+
+    looper_record(&l, 13550000, midi_rec, &rec); /* taken again, one pass long: heard in every pass */
+    note_p(13900000, 65, true, 19);
+    note_p(14000000, 65, false, 19);
+    run(13550000, 14990000);
+    looper_record(&l, 15000000, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(2000000, l.length_us);
+    start = rec.n;
+    run(15000000, 18990000);
+    TEST_ASSERT_EQUAL(2, count(start, 0x90 | (LOOP_CH + 1), 65));
+}
+
 static void test_a_muted_layer_is_silent_and_comes_back(void)
 {
     add_layer(); /* layer 2: key 64 at 3.5 s of the 2 s loop from 3 s, 0.5 s into a pass */
@@ -822,6 +855,7 @@ int main(void)
     RUN_TEST(test_a_layer_note_is_not_played_again_in_its_own_pass);
     RUN_TEST(test_the_first_layer_keeps_playing_while_adding);
     RUN_TEST(test_undo_drops_the_last_layer_then_the_loop);
+    RUN_TEST(test_undo_takes_back_the_passes_the_layer_added);
     RUN_TEST(test_undo_while_adding_drops_the_new_layer);
     RUN_TEST(test_a_muted_layer_is_silent_and_comes_back);
     RUN_TEST(test_muting_stops_the_layers_sounding_note);

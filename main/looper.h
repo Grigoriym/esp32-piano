@@ -79,19 +79,20 @@ typedef struct {
         int32_t t_us; /* from dub_base_us; <0: before it */
         uint8_t msg[3];
     } dub[LOOPER_DUB_EVENTS];
-    int64_t dub_base_us;                 /* the pass start nearest the RECORD that began the layer */
-    bool full;                           /* a take ran out of room: its end was dropped */
-    int64_t dub_end_us;                  /* RECORD before its pass end: records on to it; 0 none */
-    uint32_t length_us;                  /* 0: no loop */
-    uint8_t program[LOOPER_LAYERS];      /* each layer's keys' instrument */
-    uint8_t program_due;                 /* bit per layer: program change still to send */
-    int64_t start_us;                    /* recording: the loop's start; playing: this pass's start */
-    size_t pos;                          /* playing: next event */
-    int64_t played_us;                   /* playing: how far into the pass looper_tick has sent */
-    int64_t grid_origin_us, grid_bar_us; /* the beat's bars; bar 0: no beat */
-    int64_t due_us;                      /* when what looper_tick sends right now should sound */
-    uint8_t rec_held[3][16];             /* bit per note, keys, drums, echoes: held while recording */
-    uint8_t sounding[16][16];            /* bit per channel and note: loop notes on */
+    int64_t dub_base_us;                   /* the pass start nearest the RECORD that began the layer */
+    bool full;                             /* a take ran out of room: its end was dropped */
+    int64_t dub_end_us;                    /* RECORD before its pass end: records on to it; 0 none */
+    uint32_t length_us;                    /* 0: no loop */
+    uint32_t length_before[LOOPER_LAYERS]; /* the loop's length before each layer was added (undo) */
+    uint8_t program[LOOPER_LAYERS];        /* each layer's keys' instrument */
+    uint8_t program_due;                   /* bit per layer: program change still to send */
+    int64_t start_us;                      /* recording: the loop's start; playing: this pass's start */
+    size_t pos;                            /* playing: next event */
+    int64_t played_us;                     /* playing: how far into the pass looper_tick has sent */
+    int64_t grid_origin_us, grid_bar_us;   /* the beat's bars; bar 0: no beat */
+    int64_t due_us;                        /* when what looper_tick sends right now should sound */
+    uint8_t rec_held[3][16];               /* bit per note, keys, drums, echoes: held while recording */
+    uint8_t sounding[16][16];              /* bit per channel and note: loop notes on */
     uint8_t pluck[LOOPER_LAYERS]; /* each layer's frozen pluck (main.c), for its recorded filter moves */
     uint8_t keys[LOOPER_LAYERS];  /* each layer's Keys level now: frozen (main.c), then its recorded moves */
     uint8_t pump; /* bit per layer recorded with the Pump chick: main.c sends its CC11 (fx_pump_level) */
@@ -112,7 +113,9 @@ void looper_set_grid(looper_t *l, int64_t origin_us, int64_t bar_us);
 void looper_record(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx);
 void looper_replay(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx);
 
-/* Drops the layer being added, or the last one (the knob's press). */
+/* Drops the layer being added, or the last one (BLUE BIRD). A loop the last one made longer goes back
+ * to its length before it (2026-12-19: it stayed doubled, and the retaken 4-bar layer played only in
+ * the first half of it). */
 void looper_undo(looper_t *l, midi_send_fn send, void *ctx);
 
 /* Mutes layer (0..n_layers-1) or brings it back, at the next bar line after now_us (the

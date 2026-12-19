@@ -112,7 +112,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   whole passes from the pass start nearest the first) the loop grows to that many passes, older layers repeated, up to
   8 (the user, 2026-11-06: a part, then a pass of silence; before, every pass stacked into one) (up to 4, keys on
   channels 3-6 each with its instrument, drums on 10), BLUE BIRD undoes
-  one (the knob's press until 2026-11-08; BLUE BIRD was an open hi-hat); `looper_mute` silences a layer and brings it
+  one and the passes it added (`length_before`, 2026-12-19: the loop stayed doubled, so the user's retaken 4-bar layer
+  played only every other 4 bars) (the knob's press until 2026-11-08; BLUE BIRD was an open hi-hat); `looper_mute` silences a layer and brings it
   back, on the next bar line with a beat/metronome, else at once (2026-11-08, the Layers screen, below); RESET erases it), `rhythm.c` (SELECT: a drum
   beat per style button, one bar of `x`/`X`/`.` steps per drum; while it plays a style button changes only the
   keys' sound, not the beat or its kit (the user, 2026-11-06: it used to switch at the beat's bar line and moved the
@@ -191,7 +192,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (`#<slug>`) and names its `button` and `beat`. Listen plays "as the toy plays it" (clips from `tools/render_riffs.py`:
   FluidSynth + FluidR3, beat and velocities read from the firmware sources, into gitignored `docs/riffs-audio/`; rerun
   after changing a piece) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
-  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#17 and what each is (layers, keys,
+  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#18 and what each is (layers, keys,
   capture file): `docs/riffs-notes.md`.
 - `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
   http://127.0.0.1:21929/ (started by `pc_synth.sh`, so it's up while the service runs). The server runs `aseqdump`

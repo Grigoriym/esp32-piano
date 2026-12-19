@@ -300,6 +300,7 @@ static void end_dub(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx)
         for (; j > 0 && l->ev[j - 1].t_us > e.t_us; j--) l->ev[j] = l->ev[j - 1];
         l->ev[j] = e;
     }
+    l->length_before[l->n_layers] = (uint32_t)len;
     l->n_layers++;
     char what[48];
     snprintf(what, sizeof(what), "loop: layer added (%d pass%s)", (int)passes, passes > 1 ? "es" : "");
@@ -393,6 +394,21 @@ static void drop_layers(looper_t *l, size_t layer)
     l->pos = pos;
 }
 
+/* Back to the length before a layer made the loop longer: the first len of it is the older layers as
+ * they were, the rest their copies. The pass goes on where it is. */
+static void shrink(looper_t *l, uint32_t len)
+{
+    if (!len || len >= l->length_us) return;
+    size_t n = 0;
+    while (n < l->n && l->ev[n].t_us < len) n++;
+    l->n = n;
+    l->length_us = len;
+    int64_t done = l->played_us > 0 ? l->played_us / len * len : 0;
+    l->start_us += done;
+    l->played_us -= done;
+    l->pos = l->played_us < 0 ? 0 : first_after(l, l->played_us);
+}
+
 void looper_undo(looper_t *l, midi_send_fn send, void *ctx)
 {
     if (l->state == LOOPER_ARMED || l->state == LOOPER_RECORDING) {
@@ -408,6 +424,7 @@ void looper_undo(looper_t *l, midi_send_fn send, void *ctx)
         silence(l, send, ctx);
         l->n_layers--;
         drop_layers(l, l->n_layers);
+        shrink(l, l->length_before[l->n_layers]);
         l->muted &= (uint8_t)((1u << l->n_layers) - 1);
         l->mute_flip &= (uint8_t)((1u << l->n_layers) - 1);
         log_msg(send, ctx, "loop: last layer dropped");
