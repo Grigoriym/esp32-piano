@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# PC side of direction A: FluidSynth, the WiFi
+# PC side of direction A: FluidSynth (tools/chicco_synth.c), the WiFi
 # bridge (tools/piano_bridge.c, ALSA port "Chicco Piano") and the route
 # between them. Checked once a second, so a restarted synth gets routed again.
 # Run by tools/chicco-piano.service, started on demand by the app-menu launcher
 # (never at login); by hand: tools/pc_synth.sh (Ctrl+C stops).
-# period-size 256 (~5 ms at 48 kHz): PipeWire runs the whole graph at the
-# smallest quantum any client asks for, and 64 made all desktop audio crackle.
 set -u
 cd "$(dirname "$0")/.."
 SF2=${SF2:-/usr/share/sounds/sf2/FluidR3_GM.sf2}
@@ -17,6 +15,8 @@ if [ ! -x build-host/piano_bridge ] || [ tools/piano_bridge.c -nt build-host/pia
     mkdir -p build-host
     gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0 || exit 1
 fi
+
+tools/build_synth.sh || exit 1
 
 CAT=build-host/cat.sf2
 if [ ! -f "$CAT" ] || [ tools/gen_cat_sf2.py -nt "$CAT" ] || [ -n "$(find tools/sounds -name '*.wav' -newer "$CAT")" ]; then
@@ -46,12 +46,8 @@ SCOPE_PY=/home/linuxbrew/.linuxbrew/bin/python3
 (while true; do "$SCOPE_PY" tools/scope.py; sleep 1; done) &
 SCOPE=$!
 
-# Reverb: a huge space (2026-11-06, the user's pick C of an audition A medium, B big hall, C huge); the default room is too small to hear.
-fluidsynth -a pipewire -m alsa_seq -g 0.4 -is \
-    -o audio.period-size=256 -o audio.periods=2 -o midi.autoconnect=0 \
-    -o synth.reverb.room-size=1.0 -o synth.reverb.damp=0.0 -o synth.reverb.level=1.0 -o synth.reverb.width=1 \
-    -f tools/fluidsynth.cmd \
-    "$SF2" "$CAT" "$KIT" "$GROWL" >/dev/null 2>&1 &
+# FluidSynth's library with Drive per layer (tools/chicco_synth.c: reverb room, period size, glide mode).
+build-host/chicco_synth -g 0.4 "$SF2" "$CAT" "$KIT" "$GROWL" &
 SYNTH=$!
 build-host/piano_bridge chicco-piano.local "$CABLE" &
 BRIDGE=$!

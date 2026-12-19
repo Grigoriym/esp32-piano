@@ -1030,25 +1030,25 @@ const CHICK_NUM = { Echo: 1, Chord: 2, Octave: 3, Arp: 4, Pump: 5, Gate: 6, Sub:
   Hold: 2, Rise: 5, Tape: 6, Stutter: 7 }; /* the second row: those chicks until 2026-12-17, in older songs */
 /* The 10 knobs as they sit on the boom box plate, rows of 3, 4, 3 (docs/cheatsheet.html, the toy's Check
  * screen; the user, 2026-12-17: "we have a structure", "all pots should be visible"), in the toy's 0-127.
- * Beat, Drive and Metro tempo act on the whole song: the piece's beat_level, drive, metro_tempo; the
- * others each layer's own (its fx). NEUTRAL: where the knob does nothing (drawn faint). */
+ * Beat and Metro tempo act on the whole song: the piece's beat_level, metro_tempo; the others each
+ * layer's own (its fx). Drive was on the whole song until 2026-12-19: those songs have the piece's drive. NEUTRAL: where the knob does nothing (drawn faint). */
 const PLATE = [
   [['beat', 'Beat'], ['keys', 'Keys'], ['filter', 'Filter']],
   [['reverb', 'Reverb'], ['pluck', 'Pluck'], ['glide', 'Glide'], ['release', 'Release']],
   [['tremolo', 'Tremolo'], ['drive', 'Drive'], ['metro', 'Metro tempo']],
 ];
-const SONG_KNOBS = { beat: 'beat_level', drive: 'drive', metro: 'metro_tempo' };
+const SONG_KNOBS = { beat: 'beat_level', metro: 'metro_tempo' };
 const NEUTRAL = { keys: 127, filter: 127, pluck: 0, glide: 0, release: 64, tremolo: 0, drive: 0 };
 /* A knob's level for a layer of a piece; null: not saved (older songs). Drive was added 2026-12-17: 0 before. */
 function knobLevel(key, layer, piece) {
-  if (key === 'drive') return piece.drive || 0;
+  if (key === 'drive') return layer.fx?.drive ?? piece.drive ?? 0;
   if (SONG_KNOBS[key]) return piece[SONG_KNOBS[key]] ?? null;
   return layer.fx ? (layer.fx[key] ?? null) : null;
 }
 /* Under a knob: its position in words, or why there is no number. */
 function knobNote(key, v, piece) {
   if (v == null) return key === 'metro' && piece.beat ? `the beat sets it: ${piece.bpm} bpm` : 'not saved';
-  return knobWord(v) + (SONG_KNOBS[key] ? ', whole song' : '');
+  return knobWord(v) + (SONG_KNOBS[key] || (key === 'drive' && piece.drive) ? ', whole song' : '');
 }
 function knobWord(v) {
   if (v <= 2) return 'all the way left';

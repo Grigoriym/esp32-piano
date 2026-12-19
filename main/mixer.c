@@ -204,8 +204,8 @@ void mixer_send_filter_to(uint8_t ch, uint8_t level, uint8_t pluck, midi_send_fn
 void mixer_send_pot_to(uint8_t ch, mixer_pot_t pot, uint8_t level, uint8_t pluck, midi_send_fn send,
                        void *ctx)
 {
-    if (pot == MIXER_KEYS) {
-        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), 11, level};
+    if (pot == MIXER_KEYS || pot == MIXER_DRIVE) {
+        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), pot == MIXER_KEYS ? 11 : MIXER_DRIVE_CC, level};
         send(cc, 3, NULL, ctx);
         return;
     }
@@ -262,8 +262,10 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
         return;
     } else if (pot == MIXER_DRIVE) {
         snprintf(what, sizeof(what), "drive %u", (unsigned)m->drive);
-        uint8_t cc[3] = {0xb0 | 15, MIXER_DRIVE_CC, m->drive};
-        send(cc, 3, what, ctx);
+        for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++) {
+            uint8_t cc[3] = {(uint8_t)(0xb0 | ch), MIXER_DRIVE_CC, m->drive};
+            send(cc, 3, ch == 0 ? what : NULL, ctx);
+        }
         return;
     } else {
         return;
@@ -292,11 +294,12 @@ void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void
     if (layer >= LOOPER_LAYERS) return;
     char what[112];
     snprintf(what, sizeof(what),
-             "layer %u keeps keys %u, filter %u, reverb %u, pluck %u, release %u, tremolo %u, glide %u",
+             "layer %u keeps keys %u, filter %u, reverb %u, pluck %u, release %u, tremolo %u, glide %u, "
+             "drive %u",
              (unsigned)layer + 1, (unsigned)m->layer_keys[layer], (unsigned)m->layer_filter[layer],
              (unsigned)m->layer_reverb[layer], (unsigned)m->layer_pluck[layer],
              (unsigned)m->layer_release[layer], (unsigned)m->layer_tremolo[layer],
-             (unsigned)m->layer_glide[layer]);
+             (unsigned)m->layer_glide[layer], (unsigned)m->layer_drive[layer]);
     uint8_t pluck = m->layer_pluck[layer];
     const uint8_t chans[2] = {(uint8_t)(LOOP_CH + layer), LOOP_ECHO_CH(layer)}; /* its keys and its echoes */
     for (int i = 0; i < 2; i++) {
@@ -310,6 +313,7 @@ void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void
         send_nrpn(ch, GEN_RELEASE, release_offset(m->layer_release[layer]), NULL, send, ctx);
         send_nrpn(ch, GEN_TREMOLO, tremolo_offset(m->layer_tremolo[layer]), NULL, send, ctx);
         send_glide(ch, m->layer_glide[layer], NULL, send, ctx);
+        mixer_send_pot_to(ch, MIXER_DRIVE, m->layer_drive[layer], pluck, send, ctx);
         send_nrpn(ch, GEN_REVERB, reverb_offset(m->layer_reverb[layer]), i ? what : NULL, send, ctx);
     }
 }
@@ -324,5 +328,6 @@ void mixer_freeze_layer(mixer_t *m, size_t layer, midi_send_fn send, void *ctx)
     m->layer_release[layer] = m->release;
     m->layer_tremolo[layer] = m->tremolo;
     m->layer_glide[layer] = m->glide;
+    m->layer_drive[layer] = m->drive;
     mixer_send_layer_fx(m, layer, send, ctx);
 }

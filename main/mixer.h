@@ -26,7 +26,7 @@
  * chop; it replaced a vibrato, vibLfoToPitch, the user didn't like it, 2026-11-09) and glide (2026-11-10: portamento,
  * CC65 + CC5/CC37, 0 off to MIXER_GLIDE_MS; FluidSynth glides separate notes only in its each-note mode, which
  * pc_synth.sh sets; rendered: at 300 ms A3 -> A2 slides over ~250 ms. It was a detune, then for a day an attack
- * (attackVolEnv): the user heard nothing on the low half, and the top silenced short notes). Their moves during a take aren't recorded (pots 3-5's are). FluidSynth 2.3
+ * (attackVolEnv): the user heard nothing on the low half, and the top silenced short notes). Their moves during a take aren't recorded (pots 3-5's and Drive's are). FluidSynth 2.3
  * ignores CC74 (no default modulator, rendered 2026-11-06), so the filter is
  * an SF2 NRPN that offsets the cutoff generator on any SoundFont: 0 to
  * MIXER_FILTER_CENTS. The reverb is the same kind of NRPN on reverbEffectsSend
@@ -89,7 +89,7 @@ typedef struct {
     uint8_t layer_filter[LOOPER_LAYERS], layer_reverb[LOOPER_LAYERS]; /* frozen when added */
     uint8_t layer_keys[LOOPER_LAYERS];                                /* pot 3's fader, frozen the same way */
     uint8_t layer_pluck[LOOPER_LAYERS], layer_release[LOOPER_LAYERS], layer_tremolo[LOOPER_LAYERS],
-        layer_glide[LOOPER_LAYERS];
+        layer_glide[LOOPER_LAYERS], layer_drive[LOOPER_LAYERS];
 } mixer_t;
 
 void mixer_init(mixer_t *m);
@@ -107,8 +107,9 @@ size_t mixer_apply(const uint8_t *msg, size_t len, uint8_t level, uint8_t *out);
 /* Sends pot 2's, 3's, 4's, 5's, pluck's, glide's, release's or tremolo's setting to the live channels (what: for the log, once). */
 void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx);
 
-/* The Drive knob (2026-12-17): CC MIXER_DRIVE_CC on channel 16, read by tools/tone.py on the PC
- * (a tanh drive in the TONE filter-chain, on everything the PC plays). */
+/* The Drive knob: CC MIXER_DRIVE_CC on the live channels and each loop layer's, applied per part by
+ * tools/chicco_synth.c on the PC (until 2026-12-19 on the whole mix). Frozen onto a layer, and its
+ * moves during a take recorded, like the filter. The drums stay clean. */
 #define MIXER_DRIVE_CC 116
 
 /* VOLUME + / - (2026-12-17): the metronome's volume a step up or down (dir +1 / -1), and sends it. */
@@ -121,7 +122,7 @@ void mixer_send_click(const mixer_t *m, midi_send_fn send, void *ctx);
 /* The filter at level (0-127, as pot 4) on one channel, lowered by a pluck (its level): the chicks' Rise and Tape (fx.h). */
 void mixer_send_filter_to(uint8_t ch, uint8_t level, uint8_t pluck, midi_send_fn send, void *ctx);
 
-/* What the keys fader, filter or reverb pot sends at level, on one channel (a loop
+/* What the drive, keys fader, filter or reverb pot sends at level, on one channel (a loop
  * layer playing back a recorded move; pluck: the layer's, for the filter). */
 void mixer_send_pot_to(uint8_t ch, mixer_pot_t pot, uint8_t level, uint8_t pluck, midi_send_fn send,
                        void *ctx);

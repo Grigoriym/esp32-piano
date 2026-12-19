@@ -113,16 +113,18 @@ static void test_click_pot_is_cc11_on_the_metronome_channel(void)
     TEST_ASSERT_EQUAL(127, m.click);
 }
 
-static void test_drive_pot_is_cc116_on_channel_16(void)
+static void test_drive_pot_is_cc116_on_the_live_channels(void)
 {
     midi_rec_t r = {0};
     TEST_ASSERT_EQUAL(0, m.drive); /* dry at boot */
     turn(MIXER_DRIVE, 90, 10);
     mixer_send_fx(&m, MIXER_DRIVE, midi_rec, &r);
-    TEST_ASSERT_EQUAL(1, r.n);
-    TEST_ASSERT_EQUAL_HEX8(0xbf, r.e[0].msg[0]);
-    TEST_ASSERT_EQUAL(MIXER_DRIVE_CC, r.e[0].msg[1]);
-    TEST_ASSERT_EQUAL(90, r.e[0].msg[2]);
+    TEST_ASSERT_EQUAL(MIXER_FX_LIVE, r.n);
+    for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++) {
+        TEST_ASSERT_EQUAL_HEX8(0xb0 | ch, r.e[ch].msg[0]);
+        TEST_ASSERT_EQUAL(MIXER_DRIVE_CC, r.e[ch].msg[1]);
+        TEST_ASSERT_EQUAL(90, r.e[ch].msg[2]);
+    }
 }
 
 static void test_scale(void)
@@ -222,14 +224,15 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     m.filter = 40;
     m.reverb = 127;
     m.keys = 30; /* pot 3, the live keys' fader */
+    m.drive = 70;
     mixer_freeze_layer(&m, 1, midi_rec, &r);
-    /* the fader, the pluck's envelope (5 NRPNs), filter, pluck, release, tremolo, glide (3 CCs), reverb,
+    /* the fader, the pluck's envelope (5 NRPNs), filter, pluck, release, tremolo, glide (3 CCs), drive, reverb,
      * on the layer's own channel, then the same on its echo channel */
-    TEST_ASSERT_EQUAL(88, r.n);
-    for (size_t i = 0; i < 44; i++) {
-        TEST_ASSERT_EQUAL_HEX8((r.e[i].msg[0] & 0xf0) | LOOP_ECHO_CH(1), r.e[44 + i].msg[0]);
-        TEST_ASSERT_EQUAL(r.e[i].msg[1], r.e[44 + i].msg[1]);
-        TEST_ASSERT_EQUAL(r.e[i].msg[2], r.e[44 + i].msg[2]);
+    TEST_ASSERT_EQUAL(90, r.n);
+    for (size_t i = 0; i < 45; i++) {
+        TEST_ASSERT_EQUAL_HEX8((r.e[i].msg[0] & 0xf0) | LOOP_ECHO_CH(1), r.e[45 + i].msg[0]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[1], r.e[45 + i].msg[1]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[2], r.e[45 + i].msg[2]);
     }
     TEST_ASSERT_EQUAL_HEX8(0xb0 | (LOOP_CH + 1), r.e[0].msg[0]);
     TEST_ASSERT_EQUAL(11, r.e[0].msg[1]);
@@ -241,9 +244,11 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     TEST_ASSERT_EQUAL(38, r.e[30].msg[2]);
     TEST_ASSERT_EQUAL(13, r.e[34].msg[2]);
     TEST_ASSERT_EQUAL(65, r.e[39].msg[1]);
-    TEST_ASSERT_EQUAL(16, r.e[41].msg[2]);
-    TEST_ASSERT_EQUAL(8192 + MIXER_REVERB_SEND, r.e[43].msg[2] << 7 | r.e[42].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[87].what, 44));
+    TEST_ASSERT_EQUAL(MIXER_DRIVE_CC, r.e[40].msg[1]);
+    TEST_ASSERT_EQUAL(70, r.e[40].msg[2]);
+    TEST_ASSERT_EQUAL(16, r.e[42].msg[2]);
+    TEST_ASSERT_EQUAL(8192 + MIXER_REVERB_SEND, r.e[44].msg[2] << 7 | r.e[43].msg[2]);
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[89].what, 44));
 
     /* The pots move on: the live channels change, the layer doesn't. */
     memset(&r, 0, sizeof(r));
@@ -256,7 +261,7 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     turn(MIXER_KEYS, 127, 1);
     mixer_send_layer_fx(&m, 1, midi_rec, &r); /* again, after a reconnect */
     TEST_ASSERT_EQUAL(30, r.e[0].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[87].what, 44));
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[89].what, 44));
 }
 
 static void test_keys_pot_is_cc11_on_the_keys_channel(void)
@@ -404,7 +409,7 @@ int main(void)
     RUN_TEST(test_noise_does_not_flicker);
     RUN_TEST(test_turning_is_followed);
     RUN_TEST(test_click_pot_is_cc11_on_the_metronome_channel);
-    RUN_TEST(test_drive_pot_is_cc116_on_channel_16);
+    RUN_TEST(test_drive_pot_is_cc116_on_the_live_channels);
     RUN_TEST(test_scale);
     RUN_TEST(test_apply);
     RUN_TEST(test_effects_start_open_and_dry);

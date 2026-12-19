@@ -8,9 +8,6 @@ toward treble the high-pass opens (thin). This script:
 - keeps FluidSynth's output linked into chicco_tone (checked each second: a restarted synth or
   WirePlumber links it straight to the speakers again),
 - reads the toy's messages with aseqdump and sets the two frequencies with pw-cli.
-
-The Drive knob (2026-12-17) comes as CC 116 on channel 16: 0 dry, 127 a hard tanh drive, in the
-same filter-chain before the TONE filter (tone.conf), on everything the PC plays for the toy.
 """
 import json
 import re
@@ -21,9 +18,6 @@ import time
 
 SOURCE = "Chicco Piano"
 TONE_CC = 117
-DRIVE_CC = 116
-DRIVE_GAIN = 24.0  # the tanh's input gain at the top (1 + this)
-DRIVE_WET = 0.5    # the driven sound's level at the top: tanh's output sits near full scale
 FLAT = 6          # +-6 around the middle is flat
 LP_MIN = 150.0    # Hz, the low-pass at the bass end
 HP_MAX = 2500.0   # Hz, the high-pass at the treble end
@@ -66,13 +60,6 @@ def freqs(v):
 
 
 last = None  # the slider's last level, set again when the filter restarts
-drive = 0    # the Drive knob's last level
-
-
-def drive_params(v):
-    """Drive level -> (tanh input gain, dry gain, wet gain): 0 is the dry sound alone."""
-    d = v / 127
-    return 1 + DRIVE_GAIN * d ** 1.5, 1 - d, DRIVE_WET * d
 
 
 def keep_linked():
@@ -86,7 +73,6 @@ def keep_linked():
                 tone_node = node
                 if last is not None:
                     set_tone(last)
-                set_drive(drive)
             if node is not None:
                 seen = node
             links = run("pw-link", "-l")
@@ -123,14 +109,6 @@ def set_tone(v):
     set_params(f'"lp:Freq" {lp:.0f} "hp:Freq" {hp:.0f}', f"tone {v}: low-pass {lp:.0f} Hz, high-pass {hp:.0f} Hz")
 
 
-def set_drive(v):
-    global drive
-    drive = v
-    g, dry, wet = drive_params(v)
-    set_params(f'"pre:Mult" {g:.3f} "mix:Gain 1" {dry:.3f} "mix:Gain 2" {wet:.3f}',
-               f"drive {v}: gain {g:.1f}, dry {dry:.2f}, wet {wet:.2f}")
-
-
 def set_params(pairs, what):
     """Sets controls of the filter-chain; never raises."""
     global tone_node
@@ -153,7 +131,7 @@ def set_params(pairs, what):
 
 def main():
     threading.Thread(target=keep_linked, daemon=True).start()
-    cc = re.compile(r"Control change\s+15, controller (%d|%d), value (\d+)" % (TONE_CC, DRIVE_CC))
+    cc = re.compile(r"Control change\s+15, controller %d, value (\d+)" % TONE_CC)
     while True:
         p = subprocess.Popen(["aseqdump", "-p", SOURCE], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              text=True, bufsize=1)
@@ -161,8 +139,7 @@ def main():
             m = cc.search(line)
             if m:
                 try:
-                    v = int(m.group(2))
-                    set_tone(v) if int(m.group(1)) == TONE_CC else set_drive(v)
+                    set_tone(int(m.group(1)))
                 except Exception as e:  # noqa: BLE001 - never die: the filter would stay where it is
                     print("tone: error:", e, flush=True)
         p.wait()

@@ -129,7 +129,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
     (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Keys/Filter/Reverb moves during
     its take (`looper_pot`, CC 102+knob). Sent at most every 30 ms and at link-up. **FluidSynth 2.3.4 ignores CC74 and
     CC91 is inaudible**: Filter is the SF2 NRPN (99=120, 98=8 initialFilterFc, LSB 38 before MSB 6), 0 to -4800 cents;
-    Reverb the same NRPN on gen 16 (reverbEffectsSend), -100%..+100%. `pc_synth.sh` sets the room (size 1.0, damp 0,
+    Reverb the same NRPN on gen 16 (reverbEffectsSend), -100%..+100%. `chicco_synth.c` sets the room (size 1.0, damp 0,
     level 1, width 1, the user's pick). Pluck/Glide/Release/Tremolo: see the 2026-11-10 notes in `docs/HISTORY.md`.
     LED bar colours per knob: `leds.c`. An unwired ADC pin floats: wire before flashing.
   - `metronome.c`: a woodblock click (program 115, notes 84/77) on its own channel 9 (`METRO_CH` 8), 150 ms ahead,
@@ -342,11 +342,11 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   **Measure an effect with the beat out**: TECHNO's 16th hats tick at ~8.7 Hz, inside a tremolo's band; measured with
   them, a clip with and without tremolo read the same, and a per-note metric with Echo left out wrongly said short
   notes hide the tremolo (told to the user, then disproved: the capture's own notes, Echo in, 16% -> 75% of the level
-  motion at 6-10 Hz). **FluidSynth glides (CC65) only between overlapping notes by default**: `tools/fluidsynth.cmd`.
+  motion at 6-10 Hz). **FluidSynth glides (CC65) only between overlapping notes by default**: `chicco_synth.c` sets each-note mode.
 - **Every button is live**: a press of VOLUME− (or a style button) during a
   test can make the toy go quiet. RESET restores the defaults.
-- **A bad `cat.sf2` fails silently**: `pc_synth.sh` throws FluidSynth's output away and
-  the program falls back to FluidR3's (19 = organ). 2026-10-31 that happened with an odd
+- **A bad `cat.sf2` fails silently** (until 2026-12-19 `pc_synth.sh` threw FluidSynth's output away; now look in the
+  journal): the program falls back to FluidR3's (19 = organ). 2026-10-31 that happened with an odd
   INFO string; what caught it was comparing renders of the program with and without the
   file. To see the error: `fluidsynth -ni -F out.wav <FluidR3> build-host/cat.sf2 x.mid`.
   Measuring a meow's pitch: scale the window and the search range with the note; a
@@ -436,10 +436,15 @@ explain it simply first (a local page if it gets visual), then propose.
   CC11 x `fx_pump_level`, 20% on the beat, back by 70%; a layer closed with it keeps pumping: `looper.pump`,
   `layers_pump`), 6 Gate (held keys sound in the first half of each 16th only), 7 Sub (root an octave down), 8 Wide.
   Screen letters `E C O A  P G S W`. Hold, Rise, Tape, Stutter are gone.
-- **Drive:** CC 116 ch 16 -> `tools/tone.py` -> a tanh in `tools/tone.conf` built from PipeWire 1.0.5's builtins
-  (1 - 2/(exp(2gx)+1): it has exp/recip/linear/mixer/copy/mult/clamp, **no sqrt or tanh**, no LADSPA installed), dry/wet,
-  on the whole PC mix. A song keeps it as `drive` (riffs field; save_song reads the log, render_riffs applies it with
-  ffmpeg `aeval` tanh). Testing a filter-chain without the speakers: copy the conf with renamed nodes and
+- **Drive is per layer since 2026-12-19** (the user: "otherwise no uniformity"; before, on the whole PC mix):
+  `tools/chicco_synth.c` replaces the `fluidsynth` program: FluidSynth's library rendering each MIDI channel apart
+  (16 audio + 16 effects groups), summed per part (live keys + chick channels, DEMO, each layer + its echoes), a tanh
+  per part, then mixed. Drums and metronome stay clean. CC 116 on the part's own channel; a layer keeps its Drive
+  and Drive moves in a take are recorded (`LOOPER_POTS` 4). CC7/CC11 act after the tanh, so faders and Pump still work on
+  a driven layer. At Drive 0 it equals `fluidsynth`'s output within 1 LSB. `-F out.wav song.mid` renders offline
+  (`render_riffs.py` uses it). No FluidSynth headers installed: the prototypes are in the file. A layer's `fx.drive` in
+  the riffs data; songs #15-#17 have the old song-wide `drive` (ffmpeg tanh). Testing a filter-chain (TONE) without the
+  speakers: copy the conf with renamed nodes and
   `node.autoconnect = false` on its output, `pw-play --target <sink>`, `pw-record --target <sink>_out`, set controls
   with `pw-cli s <id> Props '{ params = [ ... ] }'` (id from pw-dump; pw-cli ls Node grep missed it).
 - **Clipping:** the user's "harsh, croaking" held chords were the PC's output at +6.3 dB over full scale; FluidSynth's
@@ -448,7 +453,7 @@ explain it simply first (a local page if it gets visual), then propose.
   can't judge levels (no programs/CC7 in it).
 - **Saving songs:** `save_song.py` pairs a press only with a note that key plays (the loop's own notes are logged during
   a take: chords came out 17+19+19), takes Chord's/Sub's/Octave's notes out (`render_riffs.voices()` adds them back),
-  and keeps the song-wide `drive`, `beat_level`, `metro_tempo`. The riffs page shows all 10 knobs per layer in the
+  and keeps the song-wide `beat_level`, `metro_tempo`. The riffs page shows all 10 knobs per layer in the
   plate layout (`PLATE`); older songs show "not saved" for Beat and Metro tempo. Song #11 is four layers now.
 - **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
   in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;

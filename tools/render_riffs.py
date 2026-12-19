@@ -12,9 +12,9 @@ A layer with `fx` (the toy's pot levels it was recorded with, 0-127: keys, filte
 pluck, glide, release, tremolo; the layer's `chicks`: Echo and Octave are played, the others are
 in its notes already; its `program` if it differs from the button's) plays on its own channel
 with what main/mixer.c's mixer_send_layer_fx sends for those levels, and Echo's repeats as
-main/fx.c makes them; FluidSynth gets pc_synth.sh's reverb room and tools/fluidsynth.cmd
-(glide on every note), as live. A layer without `fx` plays as before: no effects. A piece's `drive` (the Drive knob, on the whole mix) is
-applied to the whole clip as tools/tone.py does live.
+main/fx.c makes them; It all plays through tools/chicco_synth.c, the
+synth the toy uses, so a layer's `drive` sounds as live. A layer without `fx` plays as before: no effects. A piece's own `drive`
+(songs saved before 2026-12-19, when Drive was on the whole mix) is applied to the whole clip.
 """
 import json
 import os
@@ -32,9 +32,11 @@ SF2 = os.environ.get("SF2", "/usr/share/sounds/sf2/FluidR3_GM.sf2")
 KIT = ROOT / "build-host/edm_kit.sf2"
 GROWL = ROOT / "build-host/growl.sf2"  # ROCK's growl bass (tools/gen_growl_sf2.py)
 PAD_VELOCITY = 100  # main/keymap.h VELOCITY: the pads aren't softened in EDM mode
+SYNTH = ROOT / "build-host/chicco_synth"
 RATE = 44100
 PASSES = 2
 LIVE_GAIN = 0.4  # tools/pc_synth.sh's -g (since 2026-12-17)
+LOOP_CH = 2  # main/keymap.h: layer 1's channel (0-based), 4 layers
 
 
 def slug(s):
@@ -105,7 +107,7 @@ def consts(path, names):
 
 
 MIX = consts("main/mixer.h", ["MIXER_FILTER_CENTS", "MIXER_REVERB_SEND", "MIXER_PLUCK_CENTS", "MIXER_RELEASE_TC",
-                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS"])
+                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS", "MIXER_DRIVE_CC"])
 FX = consts("main/fx.h", ["FX_ECHO_MAX", "FX_ECHO_LEVEL", "FX_ECHO_STEPS"])
 PLUCK_SHAPE = [-6000, -6000, -6000, 4607, 1000]  # main/mixer.c send_shape: generators 25-29
 
@@ -131,6 +133,7 @@ def layer_fx(ch, fx):
     out += nrpn(ch, 13, cdiv(lv("tremolo", 0) * MIX["MIXER_TREMOLO_STEPS"], 127))
     out += [bytes([0xB0 | ch, 5, glide_ms >> 7]), bytes([0xB0 | ch, 37, glide_ms & 0x7F]),
             bytes([0xB0 | ch, 65, 127 if lv("glide", 0) else 0])]
+    out.append(bytes([0xB0 | ch, MIX["MIXER_DRIVE_CC"], lv("drive", 0)]))
     out += nrpn(ch, 16, cdiv((2 * lv("reverb", 0) - 127) * MIX["MIXER_REVERB_SEND"], 127))
     return out
 
@@ -145,15 +148,6 @@ def echo_repeats(vel):
         vel = vel * decay // 100
         out.append((k, vel or 1))
     return out
-
-
-def synth_options():
-    """pc_synth.sh's reverb room (-o synth.reverb.*) and its -f command file, so the clips sound as live."""
-    src = (ROOT / "tools/pc_synth.sh").read_text()
-    args = []
-    for opt in re.findall(r"-o (synth\.reverb\.[\w-]+=[\d.]+)", src):
-        args += ["-o", opt]
-    return args + ["-f", str(ROOT / "tools/fluidsynth.cmd")]
 
 
 def var_len(n):
@@ -178,14 +172,13 @@ def midi_file(bpm, steps, events):
 
 
 def drive_filter(level):
-    """The Drive knob as tools/tone.py sets it on the PC (a song's `drive`, 0-127): ffmpeg's aeval with the
-    same tanh and dry/wet mix. The live synth runs at gain LIVE_GAIN, these clips at 0.3: the tanh gets the
+    """Drive on the whole mix, as it was until 2026-12-19 (an older song's `drive`, 0-127): ffmpeg's aeval
+    with the same tanh and dry/wet mix as tools/chicco_synth.c. The live synth runs at gain LIVE_GAIN, these clips at 0.3: the tanh gets the
     live level, its output is scaled back."""
     if not level:
         return []
-    sys.path.insert(0, str(ROOT / "tools"))
-    import tone  # noqa: E402 - tools/tone.py's drive_params, so the clips follow any change there
-    g, dry, wet = tone.drive_params(level)
+    d = level / 127
+    g, dry, wet = 1 + 24 * d ** 1.5, 1 - d, 0.5 * d
     up = LIVE_GAIN / 0.3
     expr = "|".join(f"{dry:.4f}*val({c})+{wet / up:.4f}*tanh({g * up:.4f}*val({c}))" for c in range(2))
     return ["-af", f"aeval='{expr}':c=same"]
@@ -207,7 +200,7 @@ def render(piece, layers, beat, keys, pads, path):
                 ev.append((s + 1, 1, bytes([0x89, note, 0])))
     for i, layer in enumerate(layers):
         if "fx" in layer:  # its own channel (not 9, the drums), with what the toy sends it
-            ch = i + 1 if i + 1 < 9 else i + 2
+            ch = LOOP_CH + i  # as on the toy: chicco_synth drives each layer's channel by itself
             layer["_ch"] = ch
             ev.append((0, 0, bytes([0xC0 | ch, layer.get("program", program)])))
             ev += [(0, 0, m) for m in layer_fx(ch, layer["fx"])]
@@ -239,7 +232,7 @@ def render(piece, layers, beat, keys, pads, path):
     with tempfile.TemporaryDirectory() as d:
         mid, raw = pathlib.Path(d, "x.mid"), pathlib.Path(d, "x.wav")
         mid.write_bytes(midi_file(bpm, total, ev))
-        subprocess.run(["fluidsynth", "-ni", "-g", "0.3", "-r", str(RATE), *synth_options(), "-F", str(raw), SF2, str(KIT), str(GROWL), str(mid)],
+        subprocess.run([str(SYNTH), "-g", str(LIVE_GAIN), "-l", str(0.3 / LIVE_GAIN), "-F", str(raw), str(mid), SF2, str(KIT), str(GROWL)],
                        check=True, capture_output=True)
         # Exactly the piece's length, so the loop and the page's playhead line up.
         frames = round(total * 60 / bpm / 4 * RATE)
@@ -259,6 +252,7 @@ def main():
     KIT.parent.mkdir(exist_ok=True)
     subprocess.run([sys.executable, str(ROOT / "tools/gen_edm_kit_sf2.py"), str(KIT)], check=True)
     subprocess.run([sys.executable, str(ROOT / "tools/gen_growl_sf2.py"), str(GROWL)], check=True)
+    subprocess.run([str(ROOT / "tools/build_synth.sh")], check=True)
     all_pieces, pads = pieces()
     for piece in all_pieces:
         base = slug(piece["name"])

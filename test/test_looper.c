@@ -585,6 +585,33 @@ static void test_a_pumped_layer_leaves_its_keys_level_to_main(void)
     TEST_ASSERT_GREATER_THAN(0, cc11s(start, LOOP_CH + 1)); /* not pumped: played as recorded */
 }
 
+/* Drive is each layer's own since 2026-12-19: a move in the take plays back on its channels. */
+static void test_a_layer_keeps_the_drive_turned_while_recording(void)
+{
+    looper_pot(&l, 0, MIXER_DRIVE, 0);
+    start_layer();
+    note_p(3500000, 64, true, 19);
+    looper_pot(&l, 3600000, MIXER_DRIVE, 80);
+    note_p(3900000, 64, false, 19);
+    run(3050000, 4990000);
+    looper_record(&l, 5000000, midi_rec, &rec);
+    size_t start = rec.n;
+    run(5000000, 6990000);
+    TEST_ASSERT_EQUAL(0, count(start, 0xb0 | LOOP_CH, MIXER_DRIVE_CC)); /* the first layer's: untouched */
+    const uint8_t chans[2] = {LOOP_CH + 1, LOOP_ECHO_CH(1)};
+    for (int c = 0; c < 2; c++) {
+        int n = 0;
+        uint8_t level[2] = {255, 255};
+        for (size_t i = start; i < rec.n; i++) {
+            const uint8_t *m = rec.e[i].msg;
+            if (m[0] == (0xb0 | chans[c]) && m[1] == MIXER_DRIVE_CC && n < 2) level[n++] = m[2];
+        }
+        TEST_ASSERT_EQUAL(2, n);
+        TEST_ASSERT_EQUAL(0, level[0]); /* as the take began */
+        TEST_ASSERT_EQUAL(80, level[1]);
+    }
+}
+
 static void test_pots_left_alone_add_nothing(void)
 {
     looper_pot(&l, 0, MIXER_REVERB, 40);
@@ -816,6 +843,7 @@ int main(void)
     RUN_TEST(test_the_first_layers_note_held_over_the_end_rings_on);
     RUN_TEST(test_a_layer_keeps_the_reverb_turned_while_recording);
     RUN_TEST(test_a_pumped_layer_leaves_its_keys_level_to_main);
+    RUN_TEST(test_a_layer_keeps_the_drive_turned_while_recording);
     RUN_TEST(test_pots_left_alone_add_nothing);
     RUN_TEST(test_the_first_layer_keeps_its_pot_moves_without_moving_its_start);
     RUN_TEST(test_clear_forgets_the_loop);

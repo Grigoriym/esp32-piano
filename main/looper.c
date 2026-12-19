@@ -57,7 +57,7 @@ static int pot_of(const uint8_t *msg)
 {
     if ((msg[0] & 0xf0) != 0xb0) return -1;
     int pot = (int)msg[1] - LOOPER_POT_CC;
-    return pot >= MIXER_KEYS && pot < MIXER_KEYS + LOOPER_POTS ? pot : -1;
+    return pot >= MIXER_DRIVE && pot < MIXER_DRIVE + LOOPER_POTS ? pot : -1;
 }
 
 static int64_t floor_div(int64_t a, int64_t b)
@@ -587,7 +587,7 @@ static void store_pot(looper_t *l, int64_t t, int pot, uint8_t level)
 
 void looper_pot(looper_t *l, int64_t now_us, int pot, uint8_t level)
 {
-    int i = pot - MIXER_KEYS;
+    int i = pot - MIXER_DRIVE; /* the first recorded one */
     if (i < 0 || i >= LOOPER_POTS) return;
     uint8_t bit = (uint8_t)(1u << i);
     uint8_t was = l->pot_now[i];

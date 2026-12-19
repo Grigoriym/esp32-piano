@@ -1,0 +1,321 @@
+/*
+ * The PC's synth: FluidSynth's library with the Drive knob applied to each layer by itself
+ * (2026-12-19, the user: Drive on the whole mix was the one knob that wasn't per layer).
+ *
+ *   chicco_synth [-g gain] [-l level] font.sf2...                     live: ALSA in, PipeWire out
+ *   chicco_synth [-g gain] [-l level] -F out.wav song.mid font.sf2... renders a file (tools/render_riffs.py)
+ *
+ * Why not the fluidsynth program: it only gives the finished mix. The library renders every MIDI
+ * channel apart (dry and reverb), so here each part (bus) is summed, driven, then mixed: the live
+ * keys with their chicks' channels, DEMO, each loop layer with its echoes. The drums and the
+ * metronome stay clean. Drive is CC MIXER_DRIVE_CC on the part's own channel: 0 leaves the sound
+ * untouched, 127 is a hard tanh.
+ *
+ * Drive works on the sound as if the part's volume (CC7) and fader (CC11) were full, and they act
+ * after it: a tanh evens out levels, so a driven layer would hardly follow its fader or Pump.
+ *
+ * Ubuntu's package has the library without its headers (libfluidsynth-dev isn't installed), so the
+ * few functions used are declared here, as in FluidSynth 2.3's API.
+ */
+#include <math.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include "../main/fx.h"
+#include "../main/keymap.h"
+#include "../main/mixer.h"
+
+typedef struct fluid_settings fluid_settings_t;
+typedef struct fluid_synth fluid_synth_t;
+typedef struct fluid_player fluid_player_t;
+typedef struct fluid_event fluid_midi_event_t;
+typedef struct fluid_driver fluid_driver_t;
+typedef int (*midi_fn)(void *data, fluid_midi_event_t *e);
+typedef int (*audio_fn)(void *data, int len, int nfx, float *fx[], int nout, float *out[]);
+fluid_settings_t *new_fluid_settings(void);
+int fluid_settings_setint(fluid_settings_t *s, const char *name, int v);
+int fluid_settings_setnum(fluid_settings_t *s, const char *name, double v);
+int fluid_settings_setstr(fluid_settings_t *s, const char *name, const char *v);
+fluid_synth_t *new_fluid_synth(fluid_settings_t *s);
+int fluid_synth_sfload(fluid_synth_t *s, const char *file, int reset);
+int fluid_synth_set_portamento_mode(fluid_synth_t *s, int chan, int mode);
+int fluid_synth_handle_midi_event(void *synth, fluid_midi_event_t *e);
+int fluid_synth_process(fluid_synth_t *s, int len, int nfx, float *fx[], int nout, float *out[]);
+int fluid_midi_event_get_type(const fluid_midi_event_t *e);
+int fluid_midi_event_get_channel(const fluid_midi_event_t *e);
+int fluid_midi_event_get_control(const fluid_midi_event_t *e);
+int fluid_midi_event_get_value(const fluid_midi_event_t *e);
+fluid_driver_t *new_fluid_audio_driver2(fluid_settings_t *s, audio_fn f, void *data);
+fluid_driver_t *new_fluid_midi_driver(fluid_settings_t *s, midi_fn f, void *data);
+fluid_player_t *new_fluid_player(fluid_synth_t *s);
+int fluid_player_set_playback_callback(fluid_player_t *p, midi_fn f, void *data);
+int fluid_player_add(fluid_player_t *p, const char *file);
+int fluid_player_play(fluid_player_t *p);
+int fluid_player_get_status(fluid_player_t *p);
+void pw_init(int *argc, char ***argv);
+
+#define CHANNELS   16
+#define BLOCK      64 /* FluidSynth's own block */
+#define RATE       44100
+#define FX_BUFS    4     /* per channel: reverb left, right, chorus left, right */
+#define DRIVE_GAIN 24.0f /* the tanh's input gain at the top: 1 + this */
+#define DRIVE_WET  0.5f  /* the driven sound's level at the top: tanh's output sits near full scale */
+#define LEVEL_MIN  0.01f /* a part quieter than this is driven as if it were this loud */
+
+typedef enum { BUS_CLEAN, BUS_LIVE, BUS_DEMO, BUS_LAYER, BUSES = BUS_LAYER + LOOP_CHANNELS } bus_t;
+
+typedef struct {
+    float gain, dry, wet, level;
+} drive_t;
+
+static fluid_synth_t *synth;
+static _Atomic uint8_t cc_drive[CHANNELS], cc_volume[CHANNELS], cc_fader[CHANNELS];
+static int bus_of[CHANNELS]; /* each MIDI channel's part */
+static int lead_of[BUSES];   /* the channel whose CCs count for the part */
+static drive_t drive_now[BUSES];
+static float out_level = 1;
+static volatile sig_atomic_t quit;
+static bool to_file; /* rendering: no log */
+
+static void map_buses(void)
+{
+    static const int LIVE[] = {KEY_CH, FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
+    for (size_t i = 0; i < sizeof(LIVE) / sizeof(LIVE[0]); i++) bus_of[LIVE[i]] = BUS_LIVE;
+    lead_of[BUS_LIVE] = KEY_CH;
+    bus_of[1] = BUS_DEMO;
+    lead_of[BUS_DEMO] = 1;
+    for (int l = 0; l < LOOP_CHANNELS; l++) {
+        bus_of[LOOP_CH + l] = bus_of[LOOP_ECHO_CH(l)] = BUS_LAYER + l;
+        lead_of[BUS_LAYER + l] = LOOP_CH + l;
+    }
+}
+
+/* What a part's Drive, volume and fader ask for now. FluidSynth's CC7 and CC11 are both (v/127)^2. */
+static drive_t drive_want(int bus)
+{
+    int ch = lead_of[bus];
+    float d = cc_drive[ch] / 127.0f;
+    float v = cc_volume[ch] / 127.0f;
+    float f = cc_fader[ch] / 127.0f;
+    float level = v * v * f * f;
+    return (drive_t){.gain = 1 + DRIVE_GAIN * powf(d, 1.5f),
+                     .dry = 1 - d,
+                     .wet = DRIVE_WET * d,
+                     .level = level < LEVEL_MIN ? LEVEL_MIN : level};
+}
+
+/* Drives one part in place, gliding from the last block's setting to this one's: no clicks. */
+static void drive_block(int bus, float *left, float *right, int len)
+{
+    drive_t to = drive_want(bus);
+    drive_t at = drive_now[bus];
+    drive_now[bus] = to;
+    if (at.wet == 0 && to.wet == 0) return; /* bit for bit the synth's own sound */
+    for (int i = 0; i < len; i++) {
+        float t = (float)(i + 1) / (float)len;
+        float gain = at.gain + (to.gain - at.gain) * t;
+        float dry = at.dry + (to.dry - at.dry) * t;
+        float wet = at.wet + (to.wet - at.wet) * t;
+        float level = at.level + (to.level - at.level) * t;
+        left[i] = dry * left[i] + wet * level * tanhf(gain * left[i] / level);
+        right[i] = dry * right[i] + wet * level * tanhf(gain * right[i] / level);
+    }
+}
+
+/* One block (at most BLOCK frames), added up into left and right. */
+static void render_block(float *left, float *right, int len)
+{
+    static float dry_buf[CHANNELS * 2][BLOCK], fx_buf[CHANNELS * FX_BUFS][BLOCK];
+    static float bus_buf[BUSES][2][BLOCK];
+    float *dry[CHANNELS * 2];
+    float *fx[CHANNELS * FX_BUFS];
+    for (int i = 0; i < CHANNELS * 2; i++) dry[i] = dry_buf[i];
+    for (int i = 0; i < CHANNELS * FX_BUFS; i++) fx[i] = fx_buf[i];
+    memset(dry_buf, 0, sizeof(dry_buf)); /* fluid_synth_process adds to what is there */
+    memset(fx_buf, 0, sizeof(fx_buf));
+    memset(bus_buf, 0, sizeof(bus_buf));
+    fluid_synth_process(synth, len, CHANNELS * FX_BUFS, fx, CHANNELS * 2, dry);
+    for (int ch = 0; ch < CHANNELS; ch++) {
+        for (int side = 0; side < 2; side++) {
+            float *b = bus_buf[bus_of[ch]][side];
+            const float *d = dry_buf[ch * 2 + side];
+            const float *reverb = fx_buf[ch * FX_BUFS + side];
+            const float *chorus = fx_buf[ch * FX_BUFS + 2 + side];
+            for (int i = 0; i < len; i++) b[i] += d[i] + reverb[i] + chorus[i];
+        }
+    }
+    memset(left, 0, (size_t)len * sizeof(float));
+    memset(right, 0, (size_t)len * sizeof(float));
+    for (int b = 0; b < BUSES; b++) {
+        if (b != BUS_CLEAN) drive_block(b, bus_buf[b][0], bus_buf[b][1], len);
+        for (int i = 0; i < len; i++) {
+            left[i] += out_level * bus_buf[b][0][i];
+            right[i] += out_level * bus_buf[b][1][i];
+        }
+    }
+}
+
+static int on_audio(void *data, int len, int nfx, float *fx[], int nout, float *out[])
+{
+    (void)data;
+    (void)nfx;
+    (void)fx;
+    if (nout < 2) return -1;
+    for (int at = 0; at < len; at += BLOCK)
+        render_block(out[0] + at, out[1] + at, len - at < BLOCK ? len - at : BLOCK);
+    return 0;
+}
+
+static int on_midi(void *data, fluid_midi_event_t *e)
+{
+    (void)data;
+    int ch = fluid_midi_event_get_channel(e);
+    if (fluid_midi_event_get_type(e) == 0xb0 && ch >= 0 && ch < CHANNELS) {
+        uint8_t v = (uint8_t)fluid_midi_event_get_value(e);
+        switch (fluid_midi_event_get_control(e)) {
+            case 7: cc_volume[ch] = v; break;
+            case 11: cc_fader[ch] = v; break;
+            case MIXER_DRIVE_CC:
+                if (!to_file && cc_drive[ch] != v && lead_of[bus_of[ch]] == ch && bus_of[ch] != BUS_CLEAN)
+                    printf("drive %d on channel %d\n", v, ch + 1);
+                cc_drive[ch] = v;
+                return 0;
+            default: break;
+        }
+    }
+    return fluid_synth_handle_midi_event(synth, e);
+}
+
+static void put_le(uint8_t *p, uint32_t v, int bytes)
+{
+    for (int i = 0; i < bytes; i++) p[i] = (uint8_t)(v >> (8 * i));
+}
+
+static int16_t to_s16(float x)
+{
+    float v = x * 32767.0f;
+    return (int16_t)lrintf(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+}
+
+/* Plays song to the end into a 16-bit stereo WAV, plus a second for the tails. */
+static int render_file(const char *song, const char *path)
+{
+    fluid_player_t *player = new_fluid_player(synth);
+    if (!player || fluid_player_set_playback_callback(player, on_midi, NULL) != 0
+        || fluid_player_add(player, song) != 0 || fluid_player_play(player) != 0)
+        return 1;
+    FILE *f = fopen(path, "wb");
+    if (!f) return 1;
+    uint8_t head[44] = "RIFF....WAVEfmt ";
+    uint32_t frames = 0;
+    fwrite(head, 1, sizeof(head), f);
+    int tail = RATE / BLOCK;
+    while (fluid_player_get_status(player) == 1 || tail-- > 0) { /* 1: FLUID_PLAYER_PLAYING */
+        float left[BLOCK];
+        float right[BLOCK];
+        uint8_t pcm[BLOCK * 4];
+        render_block(left, right, BLOCK);
+        for (int i = 0; i < BLOCK; i++) {
+            put_le(pcm + (size_t)i * 4, (uint16_t)to_s16(left[i]), 2);
+            put_le(pcm + (size_t)i * 4 + 2, (uint16_t)to_s16(right[i]), 2);
+        }
+        fwrite(pcm, 1, sizeof(pcm), f);
+        frames += BLOCK;
+    }
+    put_le(head + 4, 36 + frames * 4, 4);
+    put_le(head + 16, 16, 4);
+    put_le(head + 20, 1, 2); /* PCM */
+    put_le(head + 22, 2, 2);
+    put_le(head + 24, RATE, 4);
+    put_le(head + 28, RATE * 4, 4);
+    put_le(head + 32, 4, 2);
+    put_le(head + 34, 16, 2);
+    memcpy(head + 36, "data", 4);
+    put_le(head + 40, frames * 4, 4);
+    rewind(f);
+    fwrite(head, 1, sizeof(head), f);
+    return fclose(f) == 0 ? 0 : 1;
+}
+
+static void on_signal(int sig)
+{
+    (void)sig;
+    quit = 1;
+}
+
+static fluid_settings_t *settings(double gain)
+{
+    fluid_settings_t *s = new_fluid_settings();
+    fluid_settings_setnum(s, "synth.gain", gain);
+    fluid_settings_setnum(s, "synth.sample-rate", RATE);
+    fluid_settings_setint(s, "synth.audio-channels", CHANNELS);
+    fluid_settings_setint(s, "synth.audio-groups", CHANNELS);
+    fluid_settings_setint(s, "synth.effects-groups", CHANNELS);
+    /* Reverb: a huge space (2026-11-06, the user's pick C of an audition); the default room is too small to hear. */
+    fluid_settings_setnum(s, "synth.reverb.room-size", 1.0);
+    fluid_settings_setnum(s, "synth.reverb.damp", 0.0);
+    fluid_settings_setnum(s, "synth.reverb.level", 1.0);
+    fluid_settings_setnum(s, "synth.reverb.width", 1.0);
+    /* 256 (~5 ms): PipeWire runs the whole graph at the smallest quantum any client asks for, and 64
+     * made all desktop audio crackle. */
+    fluid_settings_setstr(s, "audio.driver", "pipewire");
+    fluid_settings_setint(s, "audio.period-size", 256);
+    fluid_settings_setint(s, "audio.periods", 2);
+    fluid_settings_setstr(s, "midi.driver", "alsa_seq");
+    fluid_settings_setint(s, "midi.autoconnect", 0);
+    return s;
+}
+
+int main(int argc, char **argv)
+{
+    double gain = 0.4;
+    const char *wav = NULL;
+    int opt;
+    while ((opt = getopt(argc, argv, "g:l:F:")) != -1) {
+        if (opt == 'g') gain = atof(optarg);
+        else if (opt == 'l') out_level = (float)atof(optarg);
+        else if (opt == 'F') wav = optarg;
+        else return 2;
+    }
+    const char *song = wav && optind < argc ? argv[optind++] : NULL;
+    if (optind >= argc) {
+        fprintf(stderr, "usage: chicco_synth [-g gain] [-l level] [-F out.wav song.mid] font.sf2...\n");
+        return 2;
+    }
+    setvbuf(stdout, NULL, _IOLBF, 0);
+    map_buses();
+    for (int ch = 0; ch < CHANNELS; ch++) {
+        cc_volume[ch] = 100; /* FluidSynth's own start values */
+        cc_fader[ch] = 127;
+    }
+    for (int b = 0; b < BUSES; b++) drive_now[b] = drive_want(b);
+    fluid_settings_t *s = settings(gain);
+    to_file = wav != NULL;
+    if (wav) fluid_settings_setstr(s, "player.timing-source", "sample");
+    synth = new_fluid_synth(s);
+    if (!synth) return 1;
+    for (int i = optind; i < argc; i++) {
+        if (fluid_synth_sfload(synth, argv[i], 1) < 0) {
+            fprintf(stderr, "chicco_synth: can't load %s\n", argv[i]);
+            return 1;
+        }
+    }
+    /* Glide: portamento on every note, not only overlapping ones (the library's default). */
+    for (int ch = 0; ch < CHANNELS; ch++) fluid_synth_set_portamento_mode(synth, ch, 0);
+    if (wav) return render_file(song, wav);
+
+    signal(SIGINT, on_signal);
+    signal(SIGTERM, on_signal);
+    pw_init(NULL, NULL);
+    if (!new_fluid_audio_driver2(s, on_audio, NULL) || !new_fluid_midi_driver(s, on_midi, NULL)) {
+        fprintf(stderr, "chicco_synth: no audio or MIDI driver\n");
+        return 1;
+    }
+    while (!quit) pause();
+    return 0; /* the drivers end with the process */
+}
