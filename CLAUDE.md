@@ -249,6 +249,10 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   screen holder; the frame's two lower M2 holes sat under its knuckles, no way in for the screw, found by the user
   after printing; the skill's tool-access check covers exactly that). Each build page also gets numbered steps with a
   picture each (`enclosure/screen/holder_steps.scad` renders them).
+- **Every key reads as pressed, `GHOST?` lines with all 64, no sound = the MCP23017's registers, not a wire**
+  (2026-12-19, after a flash): a reset of the ESP32 didn't fix it, unplugging the USB cable did (it cuts the chip's
+  power). I blamed the 3V3 wire; the user hadn't touched it. Likely the input-invert register (IPOLB): real presses
+  logged `UP` first. `mcp_init` now sets IOCON and IPOL too; the stuck state was not reproduced to prove the fix.
 - **Nothing on I2C answers (MCP23017 and both ADS1115s) = a shared-bus wire, not a module** (2026-12-14, after moving
   the MCP23017 into the piano): unplugging the piano's 4-wire lead changed nothing, so the fault was at the ESP side;
   the user fixed a wire there. Unplug the newest branch first to split the bus.

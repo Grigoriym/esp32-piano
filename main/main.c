@@ -73,6 +73,10 @@
 #define MCP_ADDR   0x20
 #define MCP_IODIRA 0x00 /* 1 = input */
 #define MCP_IODIRB 0x01
+#define MCP_IPOLA  0x02 /* 1 = reads inverted */
+#define MCP_IPOLB  0x03
+#define MCP_IOCON  0x0A
+#define MCP_IOCON1 0x05 /* IOCON if BANK got set; with BANK 0 it is GPINTENB, 0 anyway */
 #define MCP_GPPUA  0x0C /* 1 = 100k pull-up */
 #define MCP_GPPUB  0x0D
 #define MCP_OLATA  0x14 /* what an output drives */
@@ -173,12 +177,16 @@ static void mcp_init(void)
         .scl_speed_hz = I2C_HZ,
     };
     ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &dev_cfg, &mcp));
-    /* Everything in with pull-ups first, then the row latches at 0. */
-    esp_err_t err = mcp_write(MCP_IODIRA, 0xFF);
-    if (err == ESP_OK) err = mcp_write(MCP_IODIRB, 0xFF);
-    if (err == ESP_OK) err = mcp_write(MCP_GPPUA, 0xFF);
-    if (err == ESP_OK) err = mcp_write(MCP_GPPUB, 0xFF);
-    if (err == ESP_OK) err = mcp_write(MCP_OLATA, 0x00);
+    /* The chip keeps its registers through an ESP32 reset, so set every one that matters, not only
+     * those that differ from its power-on state (2026-12-19: after a flash all 64 read as pressed, a
+     * reset didn't help, a replug did). Everything in with pull-ups first, then the row latches at 0. */
+    static const uint8_t SETUP[][2] = {
+        {MCP_IOCON1, 0x00}, {MCP_IOCON, 0x00}, {MCP_IODIRA, 0xFF}, {MCP_IODIRB, 0xFF}, {MCP_IPOLA, 0x00},
+        {MCP_IPOLB, 0x00},  {MCP_GPPUA, 0xFF}, {MCP_GPPUB, 0xFF},  {MCP_OLATA, 0x00},
+    };
+    esp_err_t err = ESP_OK;
+    for (size_t i = 0; i < sizeof(SETUP) / sizeof(SETUP[0]) && err == ESP_OK; i++)
+        err = mcp_write(SETUP[i][0], SETUP[i][1]);
     printf("mcp23017 at 0x%02x: %s\n", MCP_ADDR, esp_err_to_name(err));
 }
 
