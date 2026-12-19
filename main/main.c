@@ -37,6 +37,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "beat_edit.h"
+#include "beat_store.h"
 #include "demo.h"
 #include "dots.h"
 #include "driver/i2c_master.h"
@@ -128,6 +130,7 @@ static keymap_t keymap;
 static demo_t demo;
 static looper_t looper;
 static rhythm_t rhythm;
+static beat_edit_t beat_edit; /* the keys make a beat while the TAPE/RADIO switch is on RADIO */
 static groove_t groove;
 static mixer_t mixer;
 static metro_t metro;
@@ -625,6 +628,50 @@ static void check_state(ui_check_t *k)
     k->knob_last = knob_at > press_at;
 }
 
+/* The beat the Beat screen shows and the keys change: the one playing, else the next SELECT's. */
+static size_t shown_beat(void)
+{
+    return rhythm.on ? rhythm.style : keymap.style;
+}
+
+/* RADIO brings the Beat screen up, TAPE the screen before it. The knob still turns to any other. */
+static void beat_mode_screen(void)
+{
+    static int was;
+    static ui_screen_t before;
+    int radio = box_radio == 1;
+    if (radio == was) return;
+    was = radio;
+    if (radio) {
+        before = screen_shown;
+        screen_shown = UI_SCREEN_BEAT;
+    } else if (screen_shown == UI_SCREEN_BEAT) {
+        screen_shown = before;
+    }
+}
+
+static void beat_state(ui_beat_t *g)
+{
+    _Static_assert(UI_BEAT_DRUMS == RHYTHM_DRUMS, "a row per drum");
+    size_t style = shown_beat();
+    int steps = rhythm_style(style)->steps;
+    int step = rhythm_step_at(&rhythm, esp_timer_get_time());
+    rhythm_beat_t b;
+    rhythm_beat(&rhythm, style, &b);
+    g->editing = box_radio == 1;
+    g->bars = steps / 16;
+    /* The bar the keys change; only looking: the one playing. */
+    g->bar = g->editing || step < 0 ? beat_edit_bar(&beat_edit, style) : step / 16;
+    g->step = step >= 0 && step / 16 == g->bar ? step % 16 : -1;
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
+        g->hits[d] = b.hits[d] >> (g->bar * 16) & 0xffff;
+        g->loud[d] = b.loud[d] >> (g->bar * 16) & 0xffff;
+    }
+    g->drum = beat_edit.drum;
+    g->own = rhythm_is_own(&rhythm, style);
+    g->name = rhythm_title(style);
+}
+
 /* What the screen shows, from the state of every part. */
 static void show(const matrix_t *m)
 {
@@ -677,6 +724,9 @@ static void show(const matrix_t *m)
             i < (int)looper.n_layers || looper.dub_events ? looper.program[i] : keymap.program);
     }
     check_state(&s.check);
+    beat_mode_screen();
+    s.screen = screen_shown;
+    if (screen_shown == UI_SCREEN_BEAT) beat_state(&s.grid);
     if (screen_shown == UI_SCREEN_SCOPE) { /* the wave from the PC (tools/scope.py) */
         static uint32_t last_frame;
         static int64_t last_at;
@@ -752,9 +802,90 @@ static void pass_mark(int64_t now, int64_t ahead)
     if (marked >= now) mark(MARK_PASS_CC, (uint8_t)looper.n_layers, &marked);
 }
 
+/* A beat in the log, for saving a song (tools/save_song.py): a line per drum when it's the user's own. */
+static void log_beat(size_t style)
+{
+    const char *name = rhythm_style(style)->name;
+    if (!rhythm_is_own(&rhythm, style)) {
+        printf("BEAT  %s the toy's\n", name);
+        return;
+    }
+    rhythm_beat_t b;
+    rhythm_beat(&rhythm, style, &b);
+    printf("BEAT  %s own\n", name);
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
+        if (!b.hits[d]) continue;
+        char row[33];
+        size_t steps = rhythm_style(style)->steps;
+        for (size_t i = 0; i < steps; i++) row[i] = b.loud[d] >> i & 1 ? 'X' : b.hits[d] >> i & 1 ? 'x' : '.';
+        row[steps] = 0;
+        printf("BEAT  %s %s %s\n", name, rhythm_drum_name(d), row);
+    }
+}
+
+/* Changed beats are saved (and logged) once the keys have been quiet this long: a flash write
+ * stops both cores for some milliseconds. */
+#define BEAT_SAVE_US 2000000
+static uint8_t beats_unsaved; /* bit per style */
+static int64_t beat_changed_at;
+
+static void beats_save(int64_t now)
+{
+    if (!beats_unsaved || now - beat_changed_at < BEAT_SAVE_US) return;
+    for (size_t i = 0; i < RHYTHM_STYLES; i++) {
+        if (!(beats_unsaved & (1u << i))) continue;
+        beats_unsaved &= (uint8_t)~(1u << i);
+        log_beat(i);
+        beat_store_save(&rhythm, i);
+        return; /* one a pass */
+    }
+}
+
+/* A picked drum, heard once at the Beat knob's level; not recorded. */
+static void play_drum(int drum)
+{
+    if (!rhythm.on) { /* after RESET the drum channel has another kit until SELECT */
+        uint8_t kit[2] = {0xc0 | DRUM_CH, keymap_kit(keymap.style)};
+        send_midi(kit, 2, NULL, NULL);
+    }
+    uint8_t note = rhythm_drum_note((size_t)drum);
+    const uint8_t on[3] = {0x90 | DRUM_CH, note, VELOCITY};
+    const uint8_t off[3] = {0x80 | DRUM_CH, note, 0};
+    uint8_t out[3];
+    send_midi(out, mixer_apply(on, 3, mixer.beat, out), NULL, NULL);
+    send_midi(off, 3, NULL, NULL); /* the kit's drums play out after it */
+}
+
+/* The 32 keys while the switch is on RADIO: they make the beat instead of notes. False: a key for
+ * keymap (TAPE, or a note held since before the switch moved). */
+static bool beat_key(size_t key, bool down, int64_t now)
+{
+    static uint32_t taken; /* bit per key: its press went to the beat, so its release does too */
+    uint32_t bit = 1ul << key;
+    if (!down) {
+        bool mine = taken & bit;
+        taken &= ~bit;
+        return mine;
+    }
+    if (box_radio != 1) return false;
+    taken |= bit;
+    size_t style = shown_beat();
+    switch (beat_edit_key(&beat_edit, &rhythm, style, key)) {
+        case BEAT_EDIT_PICKED: play_drum(beat_edit.drum); break;
+        case BEAT_EDIT_CHANGED:
+            beats_unsaved |= (uint8_t)(1u << style);
+            beat_changed_at = now;
+            break;
+        case BEAT_EDIT_BAR:
+        case BEAT_EDIT_NONE: break;
+    }
+    return true;
+}
+
 static void on_cell(size_t r, size_t c, bool down, void *ctx)
 {
     int64_t now = esp_timer_get_time();
+    if (r < 4 && beat_key(r * N_COLS + c, down, now)) return;
     /* What the sequencers send from here (their note offs on a stop) goes after
      * what they already sent ahead, so it can't arrive before a note on. */
     int64_t at = now + MIDI_LINK_LEAD_US;
@@ -770,6 +901,7 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
                 send_midi(kit, 2, "drum kit", NULL);
             }
             rhythm_toggle(&rhythm, keymap.style, now, send_at, &at);
+            if (rhythm.on) log_beat(rhythm.style);
             break;
         case KEYMAP_STYLE: break; /* the keys' sound only: a playing beat stays as it is */
         case KEYMAP_UNDO: looper_undo(&looper, send_at, &at); break;
@@ -958,6 +1090,7 @@ void app_main(void)
     take_init(&take);
     fx_setup(send_midi, NULL);
     looper_init(&looper);
+    beat_store_load(&rhythm);
     groove_init(&groove);
     grid_t now;
     grid_t prev;
@@ -1036,6 +1169,7 @@ void app_main(void)
             log_layer(frozen);
         }
         layers_pump(t);
+        beats_save(t);
         dots_run(t);
         if (t >= next_leds) {
             next_leds = t + LEDS_PERIOD_US;

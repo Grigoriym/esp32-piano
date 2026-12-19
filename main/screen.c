@@ -34,7 +34,8 @@ static bool same(const ui_state_t *a, const ui_state_t *b)
            && a->layer_sound[0] == b->layer_sound[0] && a->layer_sound[1] == b->layer_sound[1]
            && a->layer_sound[2] == b->layer_sound[2] && a->layer_sound[3] == b->layer_sound[3]
            && memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0
-           && memcmp(&a->check, &b->check, sizeof(a->check)) == 0 && a->scope_frame == b->scope_frame
+           && memcmp(&a->check, &b->check, sizeof(a->check)) == 0
+           && memcmp(&a->grid, &b->grid, sizeof(a->grid)) == 0 && a->scope_frame == b->scope_frame
            && a->scope_live == b->scope_live;
 }
 

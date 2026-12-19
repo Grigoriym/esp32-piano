@@ -132,6 +132,44 @@ static void test_edm_beat_is_loud(void)
     }
 }
 
+/* Beats play from bits since 2026-12-19 (beat_edit.h): each step must still send the toy's lanes, in
+ * their order, at their loudness (MONDAY's closed hat after its open one cuts it). */
+static void test_every_toy_beat_plays_its_lanes_in_order(void)
+{
+    for (size_t i = 0; i < RHYTHM_STYLES; i++) {
+        const rhythm_style_t *s = rhythm_style(i);
+        r = (rhythm_t){0};
+        rhythm_toggle(&r, i, 0, midi_rec, &rec);
+        for (int step = 0; step < s->steps; step++) {
+            memset(&rec, 0, sizeof(rec));
+            rhythm_tick(&r, r.next_us, midi_rec, &rec);
+            size_t at = 0;
+            while (at < rec.n && rec.e[at].msg[0] == (0x80 | DRUM_CH)) at++;
+            for (size_t l = 0; l < RHYTHM_LANES; l++) {
+                if (!s->lane[l].note || s->lane[l].hits[step] == '.') continue;
+                TEST_ASSERT_TRUE_MESSAGE(at < rec.n, s->name);
+                TEST_ASSERT_EQUAL_MESSAGE(s->lane[l].note, rec.e[at].msg[1], s->name);
+                TEST_ASSERT_EQUAL(s->lane[l].hits[step] == 'X' ? s->accent : s->velocity, rec.e[at].msg[2]);
+                at++;
+            }
+            TEST_ASSERT_EQUAL_MESSAGE(rec.n, at, s->name);
+        }
+    }
+}
+
+static void test_the_step_shown_is_the_one_sounding(void)
+{
+    TEST_ASSERT_EQUAL(-1, rhythm_step_at(&r, 0));
+    int64_t step = rhythm_step_us(rhythm_style(EDM)); /* 32 steps */
+    rhythm_toggle(&r, EDM, 1000000, midi_rec, &rec);
+    /* Sent 150 ms ahead, as main.c does. */
+    for (int64_t t = 1000000; t < 1000000 + 40 * step; t += 1000) {
+        rhythm_tick(&r, t + 150000, midi_rec, &rec);
+        TEST_ASSERT_EQUAL((t - 1000000) / step % 32, rhythm_step_at(&r, t));
+        rec.n = 0;
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -139,6 +177,8 @@ int main(void)
     RUN_TEST(test_edm_buttons_have_edm_beats);
     RUN_TEST(test_dubstep_starts_with_kick_and_hat_then_hat_an_eighth_later);
     RUN_TEST(test_every_style_stops_every_hit);
+    RUN_TEST(test_every_toy_beat_plays_its_lanes_in_order);
+    RUN_TEST(test_the_step_shown_is_the_one_sounding);
     RUN_TEST(test_silent_once_stopped);
     RUN_TEST(test_edm_beat_is_loud);
     return UNITY_END();

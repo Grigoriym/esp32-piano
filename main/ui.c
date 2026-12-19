@@ -380,10 +380,50 @@ static void scope_screen(canvas_t *c, const ui_state_t *s)
     }
 }
 
+static void beat_screen(canvas_t *c, const ui_beat_t *g)
+{
+    static const char *const NAME[UI_BEAT_DRUMS] = {
+        "Kick", "Snare", "Clap", "Hat", "Open", "Tom", "Tamb", "Cowbell", "Claves"}; /* rhythm_drum_note's */
+    for (int d = 0; d < UI_BEAT_DRUMS; d++) {
+        int y = UI_BEAT_Y + d * UI_BEAT_H;
+        bool picked = g->editing && d == g->drum;
+        if (picked) canvas_fill(c, LEFT - 4, y, UI_BEAT_X - LEFT, UI_BEAT_H - 1, UI_FX);
+        canvas_text(c, &FONT_TEXT, LEFT, y - 2, NAME[d], picked ? UI_BG : g->hits[d] ? INK : MUTED);
+        for (int i = 0; i < 16; i++) {
+            uint32_t bit = 1ul << i;
+            uint16_t color = g->loud[d] & bit   ? ACCENT
+                             : g->hits[d] & bit ? RGB(170, 134, 20)
+                             : i % 4 == 0       ? RGB(62, 72, 124)
+                                                : LINE;
+            canvas_fill(c, UI_BEAT_X + i * UI_BEAT_W, y, UI_BEAT_W - 2, UI_BEAT_H - 2, color);
+        }
+    }
+    if (g->step >= 0) {
+        canvas_fill(c, UI_BEAT_X + g->step * UI_BEAT_W, UI_BEAT_Y - 4, UI_BEAT_W - 2, 3, INK);
+        canvas_fill(c, UI_BEAT_X + g->step * UI_BEAT_W, UI_BEAT_Y + UI_BEAT_DRUMS * UI_BEAT_H - 1,
+                    UI_BEAT_W - 2, 3, INK);
+    }
+    char line[40];
+    snprintf(line, sizeof(line), "%s%s", g->own ? "My " : "", g->name ? g->name : "?");
+    canvas_text(c, &FONT_TEXT, LEFT, 214, line, g->own ? UI_GREEN : INK);
+    if (!g->editing) {
+        snprintf(line, sizeof(line), "RADIO: change it");
+    } else if (g->bars > 1) {
+        snprintf(line, sizeof(line), "bar %d of %d", g->bar + 1, g->bars);
+    } else {
+        snprintf(line, sizeof(line), "keys 1-16: steps");
+    }
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 214, line, MUTED);
+}
+
 void ui_render(canvas_t *c, const ui_state_t *s)
 {
     canvas_fill(c, 0, 0, CANVAS_W, CANVAS_H, UI_BG);
     header(c, s);
+    if (s->screen == UI_SCREEN_BEAT) { /* nine drums: no room for the chicks' row */
+        beat_screen(c, &s->grid);
+        return;
+    }
     fx_row(c, s->fx);
     if (s->screen == UI_SCREEN_PLAY) {
         play_screen(c, s);

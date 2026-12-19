@@ -1,21 +1,16 @@
 #include "rhythm.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "keymap.h"
 
 /* General MIDI drum notes. */
-#define KICK      36
-#define SIDESTICK 37
-#define SNARE     38
-#define CLAP      39
-#define LOW_TOM   41
-#define HAT       42
-#define OPEN_HAT  46
-#define RIDE      51
-#define AGOGO_HI  67
-#define AGOGO_LO  68
-#define MARACAS   70
+#define KICK     36
+#define SNARE    38
+#define CLAP     39
+#define HAT      42
+#define OPEN_HAT 46
 /* In the EDM kit (tools/gen_edm_kit_sf2.py) only: */
 #define HI_TOM  48
 #define TAMB    54
@@ -96,36 +91,96 @@ const char *rhythm_title(size_t style)
     return style < RHYTHM_STYLES ? TITLES[style] : "?";
 }
 
-const char *rhythm_drum_name(uint8_t note)
+static const struct {
+    uint8_t note;
+    const char *name;
+} DRUMS[RHYTHM_DRUMS] = {{KICK, "kick"}, {SNARE, "snare"},   {CLAP, "clap"},
+                         {HAT, "hat"},   {OPEN_HAT, "open"}, {HI_TOM, "tom"},
+                         {TAMB, "tamb"}, {COWBELL, "bell"},  {CLAVES, "claves"}};
+
+uint8_t rhythm_drum_note(size_t drum)
 {
-    switch (note) {
-        case KICK: return "kick";
-        case SIDESTICK: return "rim";
-        case SNARE: return "snare";
-        case CLAP: return "clap";
-        case LOW_TOM: return "tom";
-        case HAT: return "hat";
-        case OPEN_HAT: return "open";
-        case RIDE: return "ride";
-        case AGOGO_HI:
-        case AGOGO_LO: return "bell";
-        case MARACAS: return "shake";
-        case HI_TOM: return "tom";
-        case TAMB: return "tamb";
-        case COWBELL: return "bell";
-        case CLAVES: return "click";
-        default: return "drum";
+    return drum < RHYTHM_DRUMS ? DRUMS[drum].note : 0;
+}
+
+const char *rhythm_drum_name(size_t drum)
+{
+    return drum < RHYTHM_DRUMS ? DRUMS[drum].name : "?";
+}
+
+/* The drum a note is; RHYTHM_DRUMS if none. */
+static size_t drum_of(uint8_t note)
+{
+    size_t d = 0;
+    while (d < RHYTHM_DRUMS && DRUMS[d].note != note) d++;
+    return d;
+}
+
+static void toys_beat(size_t style, rhythm_beat_t *out)
+{
+    const rhythm_style_t *s = &STYLES[style];
+    memset(out, 0, sizeof(*out));
+    for (size_t l = 0; l < RHYTHM_LANES; l++) {
+        size_t d = drum_of(s->lane[l].note);
+        if (d == RHYTHM_DRUMS) continue;
+        for (size_t i = 0; i < s->steps; i++) {
+            if (s->lane[l].hits[i] != '.') out->hits[d] |= 1ul << i;
+            if (s->lane[l].hits[i] == 'X') out->loud[d] |= 1ul << i;
+        }
     }
 }
 
-uint32_t rhythm_lane_mask(const rhythm_style_t *s, size_t lane)
+bool rhythm_is_own(const rhythm_t *r, size_t style)
 {
-    uint32_t mask = 0;
-    if (lane >= RHYTHM_LANES || !s->lane[lane].note) return 0;
-    for (size_t i = 0; i < s->steps && i < 32; i++) {
-        if (s->lane[lane].hits[i] != '.') mask |= 1u << i;
+    return r->own_set & (1u << style);
+}
+
+void rhythm_beat(const rhythm_t *r, size_t style, rhythm_beat_t *out)
+{
+    if (rhythm_is_own(r, style)) {
+        *out = r->own[style];
+    } else {
+        toys_beat(style, out);
     }
-    return mask;
+}
+
+void rhythm_set_own(rhythm_t *r, size_t style, const rhythm_beat_t *beat)
+{
+    rhythm_beat_t toys;
+    toys_beat(style, &toys);
+    if (!beat || memcmp(beat, &toys, sizeof(toys)) == 0) {
+        r->own_set &= (uint8_t)~(1u << style);
+        return;
+    }
+    r->own[style] = *beat;
+    r->own_set |= (uint8_t)(1u << style);
+}
+
+int rhythm_step_at(const rhythm_t *r, int64_t now_us)
+{
+    if (!r->on) return -1;
+    const rhythm_style_t *s = &STYLES[r->style];
+    int64_t step = rhythm_step_us(s);
+    int64_t since = now_us - (r->next_us - (int64_t)r->step * step); /* from the pattern's start */
+    int64_t n = since >= 0 ? since / step : -((-since + step - 1) / step);
+    return (int)(((n % s->steps) + s->steps) % s->steps);
+}
+
+/* The drums in the order their hits go out: the toy's beat's own first (a closed hat sent after an
+ * open one on the same step cuts it, part of how that beat sounds), then the rest. */
+static void send_order(size_t style, uint8_t order[RHYTHM_DRUMS])
+{
+    size_t n = 0;
+    uint16_t in = 0;
+    for (size_t l = 0; l < RHYTHM_LANES; l++) {
+        size_t d = drum_of(STYLES[style].lane[l].note);
+        if (d == RHYTHM_DRUMS) continue;
+        order[n++] = (uint8_t)d;
+        in |= (uint16_t)(1u << d);
+    }
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
+        if (!(in & (1u << d))) order[n++] = (uint8_t)d;
+    }
 }
 
 int64_t rhythm_step_us(const rhythm_style_t *s)
@@ -142,9 +197,8 @@ static void midi3(midi_send_fn send, void *ctx, uint8_t status, uint8_t note, ui
 /* Note offs for the hits of the last step. */
 static void stop_hits(rhythm_t *r, midi_send_fn send, void *ctx)
 {
-    const rhythm_style_t *s = &STYLES[r->style];
-    for (size_t i = 0; i < RHYTHM_LANES; i++) {
-        if (r->sounding & (1u << i)) midi3(send, ctx, 0x80 | DRUM_CH, s->lane[i].note, 0);
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
+        if (r->sounding & (1u << d)) midi3(send, ctx, 0x80 | DRUM_CH, DRUMS[d].note, 0);
     }
     r->sounding = 0;
 }
@@ -175,12 +229,16 @@ void rhythm_tick(rhythm_t *r, int64_t now_us, midi_send_fn send, void *ctx)
     if (!r->on || now_us < r->next_us) return;
     stop_hits(r, send, ctx);
     const rhythm_style_t *s = &STYLES[r->style];
-    for (size_t i = 0; i < RHYTHM_LANES; i++) {
-        if (!s->lane[i].note) continue;
-        char hit = s->lane[i].hits[r->step];
-        if (hit == '.') continue;
-        midi3(send, ctx, 0x90 | DRUM_CH, s->lane[i].note, hit == 'X' ? s->accent : s->velocity);
-        r->sounding |= (uint8_t)(1u << i);
+    rhythm_beat_t beat;
+    uint8_t order[RHYTHM_DRUMS];
+    rhythm_beat(r, r->style, &beat);
+    send_order(r->style, order);
+    uint32_t bit = 1ul << r->step;
+    for (size_t i = 0; i < RHYTHM_DRUMS; i++) {
+        size_t d = order[i];
+        if (!(beat.hits[d] & bit)) continue;
+        midi3(send, ctx, 0x90 | DRUM_CH, DRUMS[d].note, beat.loud[d] & bit ? s->accent : s->velocity);
+        r->sounding |= (uint16_t)(1u << d);
     }
     r->next_us += rhythm_step_us(s);
     r->step = (r->step + 1) % s->steps;

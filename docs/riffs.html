@@ -981,8 +981,11 @@ const BEATS = {
   MONDAY: { kick: 'X...X...X...X...X...X...X...XXXX', clap: '....X.......X.......X.......X...', /* its snare, as a clap here */
             hat: 'x.x.x.x.x.x.x.x.x.x.x.x.x.x.....', open: '..x...x...x...x...x...x...x.....' }, /* two bars */
 };
-function drums(step, t, name) {
-  const beat = BEATS[name], i = step % beat.kick.length; /* 16 steps, or 32 for a two-bar beat */
+function drums(step, t, name, own) {
+  /* own: a beat made on the keys (the piece's own_beat), any of the drums; its snare plays as the clap. */
+  const none = '.'.repeat(Object.values(own || {})[0]?.length || 16);
+  const beat = own ? { kick: own.kick || none, clap: own.clap || own.snare || none, hat: own.hat || none, open: own.open || none } : BEATS[name];
+  const i = step % beat.kick.length; /* 16 steps, or 32 for a two-bar beat */
   if (beat.kick[i] !== '.') kick(t);
   if (beat.clap[i] !== '.') noise(t, 0.15, 'bandpass', 1500, 0.5);
   if (beat.hat[i] !== '.') noise(t, 0.04, 'highpass', 8000, 0.15);
@@ -1051,7 +1054,7 @@ function play(piece, layers, button, slow, mode, clipName) {
   const schedule = () => {
     while (start + next * stepDur < ctx.currentTime + 0.15) {
       const t = start + next * stepDur, s = next % total;
-      drums(s, t, piece.beat);
+      drums(s, t, piece.beat, piece.own_beat);
       for (const e of events) {
         if (e.step !== s) continue;
         if (e.pad === 'snare') noise(t, 0.12, 'bandpass', 1800, 0.45);

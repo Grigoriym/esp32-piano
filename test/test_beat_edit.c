@@ -1,0 +1,152 @@
+#include <string.h>
+
+#include "beat_edit.h"
+#include "keymap.h"
+#include "midi_rec.h"
+#include "unity.h"
+
+#define TECHNO 0
+#define BREAKS 2
+#define MONDAY 3 /* two bars */
+#define KICK   0
+#define CLAP   2
+
+static rhythm_t r;
+static beat_edit_t e;
+static midi_rec_t rec;
+
+void setUp(void)
+{
+    memset(&r, 0, sizeof(r));
+    memset(&e, 0, sizeof(e));
+    memset(&rec, 0, sizeof(rec));
+}
+
+void tearDown(void)
+{
+}
+
+static uint32_t hits(size_t style, size_t drum)
+{
+    rhythm_beat_t b;
+    rhythm_beat(&r, style, &b);
+    return b.hits[drum];
+}
+
+static beat_edit_result_t key(size_t style, int n) /* the key's number on the piano, 1-32 */
+{
+    return beat_edit_key(&e, &r, style, (size_t)n - 1);
+}
+
+static size_t note_ons(uint8_t note)
+{
+    size_t n = 0;
+    for (size_t i = 0; i < rec.n; i++)
+        n += rec.e[i].len == 3 && rec.e[i].msg[0] == (0x90 | DRUM_CH) && rec.e[i].msg[1] == note;
+    return n;
+}
+
+/* The page's first lesson: kick on 1 5 9 13, clap on 5 and 13, and it plays. */
+static void test_a_beat_from_empty_plays(void)
+{
+    TEST_ASSERT_EQUAL(BEAT_EDIT_CHANGED, key(BREAKS, 32));
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) TEST_ASSERT_EQUAL(0, hits(BREAKS, d));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(BREAKS, 17));
+    for (int k = 1; k <= 13; k += 4) TEST_ASSERT_EQUAL(BEAT_EDIT_CHANGED, key(BREAKS, k));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(BREAKS, 19));
+    key(BREAKS, 5);
+    key(BREAKS, 13);
+    TEST_ASSERT_EQUAL_HEX32(0x1111, hits(BREAKS, KICK));
+    TEST_ASSERT_EQUAL_HEX32(0x1010, hits(BREAKS, CLAP));
+    TEST_ASSERT_TRUE(rhythm_is_own(&r, BREAKS));
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO)); /* the other buttons keep theirs */
+
+    rhythm_toggle(&r, BREAKS, 0, midi_rec, &rec);
+    int64_t bar = 16 * rhythm_step_us(rhythm_style(BREAKS));
+    for (int64_t t = 0; t < bar; t += 1000) rhythm_tick(&r, t, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(4, note_ons(36));
+    TEST_ASSERT_EQUAL(2, note_ons(39));
+    TEST_ASSERT_EQUAL(0, note_ons(42));
+}
+
+static void test_a_step_pressed_again_is_off_and_the_toys_beat_is_not_own(void)
+{
+    uint32_t was = hits(TECHNO, KICK);
+    key(TECHNO, 3);
+    TEST_ASSERT_EQUAL_HEX32(was | 1u << 2, hits(TECHNO, KICK));
+    key(TECHNO, 3);
+    TEST_ASSERT_EQUAL_HEX32(was, hits(TECHNO, KICK));
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO));
+}
+
+static void test_undo_goes_back_and_forward(void)
+{
+    uint32_t was = hits(BREAKS, KICK);
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 30)); /* nothing yet */
+    key(BREAKS, 32);
+    TEST_ASSERT_EQUAL(0, hits(BREAKS, KICK));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(TECHNO, 30)); /* another beat: not its change */
+    key(BREAKS, 30);
+    TEST_ASSERT_EQUAL_HEX32(was, hits(BREAKS, KICK));
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, BREAKS));
+    key(BREAKS, 30);
+    TEST_ASSERT_EQUAL(0, hits(BREAKS, KICK));
+}
+
+static void test_the_original_comes_back_and_can_be_undone(void)
+{
+    uint32_t was = hits(BREAKS, KICK);
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 31)); /* it is the original */
+    key(BREAKS, 2);
+    key(BREAKS, 31);
+    TEST_ASSERT_EQUAL_HEX32(was, hits(BREAKS, KICK));
+    key(BREAKS, 30);
+    TEST_ASSERT_EQUAL_HEX32(was | 2, hits(BREAKS, KICK));
+}
+
+static void test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat(void)
+{
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 26)); /* one bar */
+    uint32_t was = hits(MONDAY, KICK);
+    key(MONDAY, 2);
+    TEST_ASSERT_EQUAL_HEX32(was | 1u << 1, hits(MONDAY, KICK));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(MONDAY, 26));
+    TEST_ASSERT_EQUAL(1, beat_edit_bar(&e, MONDAY));
+    key(MONDAY, 2);
+    TEST_ASSERT_EQUAL_HEX32(was | 1u << 1 | 1u << 17, hits(MONDAY, KICK));
+    TEST_ASSERT_EQUAL(0, beat_edit_bar(&e, BREAKS)); /* a one-bar beat stays on its bar */
+    key(BREAKS, 16);
+    TEST_ASSERT_EQUAL_HEX32(1u << 15, hits(BREAKS, KICK) & 0xffff8000);
+}
+
+static void test_spare_keys_do_nothing(void)
+{
+    for (int k = 27; k <= 29; k++) TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, k));
+    TEST_ASSERT_EQUAL(0, r.own_set);
+}
+
+/* A drum switched off while it sounds still gets its note off. */
+static void test_a_hit_removed_while_it_sounds_is_stopped(void)
+{
+    rhythm_toggle(&r, TECHNO, 0, midi_rec, &rec);
+    rhythm_tick(&r, 0, midi_rec, &rec);
+    key(TECHNO, 1);
+    rhythm_tick(&r, rhythm_step_us(rhythm_style(TECHNO)), midi_rec, &rec);
+    int offs = 0;
+    for (size_t i = 0; i < rec.n; i++)
+        offs += rec.e[i].len == 3 && rec.e[i].msg[0] == (0x80 | DRUM_CH) && rec.e[i].msg[1] == 36;
+    TEST_ASSERT_EQUAL(1, offs);
+}
+
+int main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_a_beat_from_empty_plays);
+    RUN_TEST(test_a_step_pressed_again_is_off_and_the_toys_beat_is_not_own);
+    RUN_TEST(test_undo_goes_back_and_forward);
+    RUN_TEST(test_the_original_comes_back_and_can_be_undone);
+    RUN_TEST(test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat);
+    RUN_TEST(test_spare_keys_do_nothing);
+    RUN_TEST(test_a_hit_removed_while_it_sounds_is_stopped);
+    return UNITY_END();
+}

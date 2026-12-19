@@ -16,6 +16,7 @@ CFLAGS=(-std=gnu17 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-om
 # test_<name>.c tests main/<name>.c, plus any pure sources it calls into.
 extra_sources() {
     case "$1" in
+        test_beat_edit) echo main/rhythm.c ;;
         test_font) echo main/font_data.c ;;
         test_canvas) echo main/font.c main/font_data.c ;;
         test_ui) echo main/canvas.c main/font.c main/font_data.c main/chord.c ;;

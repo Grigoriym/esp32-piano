@@ -15,6 +15,7 @@
  * hit, '.' nothing. Each hit stops when the next step starts. */
 #define RHYTHM_STYLES   8
 #define RHYTHM_LANES    4
+#define RHYTHM_DRUMS    9  /* rhythm_drum_note's: every drum a beat can have */
 #define RHYTHM_VELOCITY 70 /* most beats; under the keys and drum pads (100), so they are heard over it */
 #define RHYTHM_ACCENT   90
 
@@ -30,12 +31,21 @@ typedef struct {
     uint8_t velocity, accent; /* 'x' and 'X' */
 } rhythm_style_t;
 
+/* A beat as bits, one per step, a word per drum (rhythm_drum_note's order): what the user's own beats
+ * are (beat_edit.h). loud: the accented ones among hits. */
+typedef struct {
+    uint32_t hits[RHYTHM_DRUMS];
+    uint32_t loud[RHYTHM_DRUMS];
+} rhythm_beat_t;
+
 typedef struct {
     bool on;
-    size_t style;     /* the beat playing, RHYTHM_STYLES order (style buttons EF0-EF7) */
-    size_t step;      /* next step, 0..steps-1 */
-    int64_t next_us;  /* when it starts */
-    uint8_t sounding; /* bit per lane: hit not stopped yet */
+    size_t style;                     /* the beat playing, RHYTHM_STYLES order (style buttons EF0-EF7) */
+    size_t step;                      /* next step, 0..steps-1 */
+    int64_t next_us;                  /* when it starts */
+    uint16_t sounding;                /* bit per drum: hit not stopped yet */
+    uint8_t own_set;                  /* bit per style: own has the user's beat for it */
+    rhythm_beat_t own[RHYTHM_STYLES]; /* the user's beats, instead of the toy's */
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
@@ -46,11 +56,19 @@ int rhythm_bar_steps(const rhythm_style_t *s);
 /* The beat in plain words for the screen: "Techno", "Breakbeat". */
 const char *rhythm_title(size_t style);
 
-/* "kick", "clap": a short name for a lane's drum note; "drum" if unknown. */
-const char *rhythm_drum_name(uint8_t note);
+/* Drum 0..RHYTHM_DRUMS-1: its General MIDI note, and its name on the screen and in the log ("kick"). */
+uint8_t rhythm_drum_note(size_t drum);
+const char *rhythm_drum_name(size_t drum);
 
-/* Bit per step where lane hits; 0 for an unused lane. */
-uint32_t rhythm_lane_mask(const rhythm_style_t *s, size_t lane);
+/* Style's beat as it plays: the user's own, else the toy's. */
+void rhythm_beat(const rhythm_t *r, size_t style, rhythm_beat_t *out);
+
+/* Makes beat style's own (NULL, or the same as the toy's: the toy's again). */
+void rhythm_set_own(rhythm_t *r, size_t style, const rhythm_beat_t *beat);
+bool rhythm_is_own(const rhythm_t *r, size_t style);
+
+/* The step sounding at now_us, 0..steps-1 of the whole pattern; -1: no beat. */
+int rhythm_step_at(const rhythm_t *r, int64_t now_us);
 
 /* One step's length in microseconds. */
 int64_t rhythm_step_us(const rhythm_style_t *s);

@@ -1,0 +1,69 @@
+#include "beat_edit.h"
+
+#include <string.h>
+
+int beat_edit_bar(const beat_edit_t *e, size_t style)
+{
+    return rhythm_style(style)->steps > BEAT_EDIT_STEPS ? e->bar : 0;
+}
+
+static void remember(beat_edit_t *e, const rhythm_t *r, size_t style)
+{
+    rhythm_beat(r, style, &e->before);
+    e->undo_own = rhythm_is_own(r, style);
+    e->undo_style = style;
+    e->can_undo = true;
+}
+
+static beat_edit_result_t undo(beat_edit_t *e, rhythm_t *r, size_t style)
+{
+    if (!e->can_undo || e->undo_style != style) return BEAT_EDIT_NONE;
+    rhythm_beat_t back = e->before;
+    bool own = e->undo_own;
+    remember(e, r, style); /* pressed again: forward */
+    rhythm_set_own(r, style, own ? &back : NULL);
+    return BEAT_EDIT_CHANGED;
+}
+
+beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size_t key)
+{
+    if (style >= RHYTHM_STYLES) return BEAT_EDIT_NONE;
+    if (key < BEAT_EDIT_STEPS) {
+        uint32_t bit = 1ul << (key + (size_t)beat_edit_bar(e, style) * BEAT_EDIT_STEPS);
+        rhythm_beat_t b;
+        remember(e, r, style);
+        rhythm_beat(r, style, &b);
+        b.hits[e->drum] ^= bit;
+        if (b.hits[e->drum] & bit) {
+            b.loud[e->drum] |= bit;
+        } else {
+            b.loud[e->drum] &= ~bit;
+        }
+        rhythm_set_own(r, style, &b);
+        return BEAT_EDIT_CHANGED;
+    }
+    if (key < BEAT_EDIT_KEY_DRUM + RHYTHM_DRUMS) {
+        e->drum = (int)(key - BEAT_EDIT_KEY_DRUM);
+        return BEAT_EDIT_PICKED;
+    }
+    switch (key) {
+        case BEAT_EDIT_KEY_BAR:
+            if (rhythm_style(style)->steps <= BEAT_EDIT_STEPS) return BEAT_EDIT_NONE;
+            e->bar = !e->bar;
+            return BEAT_EDIT_BAR;
+        case BEAT_EDIT_KEY_UNDO: return undo(e, r, style);
+        case BEAT_EDIT_KEY_ORIGINAL:
+            if (!rhythm_is_own(r, style)) return BEAT_EDIT_NONE;
+            remember(e, r, style);
+            rhythm_set_own(r, style, NULL);
+            return BEAT_EDIT_CHANGED;
+        case BEAT_EDIT_KEY_EMPTY: {
+            rhythm_beat_t none;
+            memset(&none, 0, sizeof(none));
+            remember(e, r, style);
+            rhythm_set_own(r, style, &none);
+            return BEAT_EDIT_CHANGED;
+        }
+        default: return BEAT_EDIT_NONE;
+    }
+}

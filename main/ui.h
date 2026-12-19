@@ -43,7 +43,11 @@
  * switch, the last key or button pressed and the knob's last move, and whether each I2C chip answers.
  * Whatever just changed is yellow, so a pot that moves by itself shows.
  *
- * The fourth screen, Debug: each core's load as a bar, free memory, the WiFi
+ * The Beat screen (2026-12-19): the beat as a grid, a row per drum, a column per 16th; the picked drum's
+ * name and row lit, a line over the step that plays. With the TAPE/RADIO switch on RADIO the keys change
+ * it (beat_edit.h) and it comes up by itself. Its bottom line is the beat's name, not the chicks.
+ *
+ * The Debug screen: each core's load as a bar, free memory, the WiFi
  * signal, the scan loop's timing, the time since boot.
  *
  */
@@ -61,6 +65,7 @@ typedef enum {
     UI_SCREEN_STATUS,
     UI_SCREEN_PLAY,
     UI_SCREEN_LAYERS,
+    UI_SCREEN_BEAT,
     UI_SCREEN_DEBUG,
     UI_SCREEN_SCOPE, /* Spectrum: what the PC plays, bass to highs (2026-12-17), two turns left of the first */
     UI_SCREEN_CHECK,
@@ -94,6 +99,24 @@ typedef struct {
     char knob[8];   /* the screen knob's last move: "right", "left", "press" */
     int knob_last;  /* the screen knob moved after the last press: "Last" shows it */
 } ui_check_t;
+
+/* The Beat screen's grid. 32-bit fields and one pointer: screen.c compares it with memcmp. */
+#define UI_BEAT_DRUMS 9
+typedef struct {
+    uint32_t hits[UI_BEAT_DRUMS], loud[UI_BEAT_DRUMS]; /* bit per step of the bar shown, 0-15 */
+    int step;                                          /* playing now, in the bar shown; -1: none */
+    int drum;                                          /* the picked one */
+    int editing;                                       /* the switch is on RADIO: the keys change it */
+    int bar, bars;                                     /* shown, from 0, of */
+    int own;                                           /* the user's own, not the toy's */
+    const char *name;                                  /* "Breakbeat" */
+} ui_beat_t;
+
+/* Where the grid sits, for the tests. */
+#define UI_BEAT_X 78
+#define UI_BEAT_Y 42
+#define UI_BEAT_W 14 /* a step's column */
+#define UI_BEAT_H 18 /* a drum's row */
 
 /* The Spectrum screen: bars, bass to highs (main/midi_link.h MIDI_LINK_SCOPE_N), and where they stand. */
 #define UI_SCOPE_N   32
@@ -130,6 +153,7 @@ typedef struct {
     uint8_t notes[32]; /* the note each playing key sends (chord name); 0: key 1 = F, chromatic */
     ui_debug_t dbg;
     ui_check_t check;
+    ui_beat_t grid;
     /* Spectrum screen, filled in only while it shows */
     uint8_t scope[UI_SCOPE_N]; /* each band's level 0..63, bass first */
     uint32_t scope_frame;      /* changes with each new picture */

@@ -122,7 +122,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 - Other firmware modules (pure = host-tested, no ESP-IDF includes). Their full history (why each choice, what was
   tried and rejected): `docs/firmware-notes.md`.
   - `encoder.c` + `encoder_decode.c`: KY-040; `main.c` turns knob events into the screen shown, logs `KNOB ...`.
-    Knob screens: Status, Play, Layers, Debug, Spectrum (enum `UI_SCREEN_SCOPE`), Check.
+    Knob screens: Status, Play, Layers, Beat, Debug, Spectrum (enum `UI_SCREEN_SCOPE`), Check.
   - `groove.c`: the beat's step grid (strip's and matrix's beat count); its press-timing functions are unused.
   - `mixer.c`: the 10 plate knobs (2 on ADC1, 8 on the two ADS1115s), smoothed, mean of 8, `MIXER_WAKE` (a knob left
     alone 0.5 s needs 2 levels to move), `MIXER_TURN` (LED bar only for a 3-level move). Beat scales the drums'
@@ -202,9 +202,13 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (no name on the chip). Tested from a recorded stream in headless Firefox (call `resize()` and `draw()` before the
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
-- `docs/beat-maker.html` (2026-12-19): a try-out of the user making their own beats on the toy (a step grid: pick a drum,
-  keys switch its 16 steps; the kit's sounds embedded). Two key layouts, A white keys = steps / black = drums, B keys
-  1-16 / 17-25. Idea only, not in the firmware: the user hasn't picked yet. Mode by the TAPE/RADIO switch (proposed).
+- **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
+  RADIO = the keys change the beat (1-16 steps, 17-25 the drum, 26 the other bar of a two-bar beat, 30 undo, 31 the
+  toy's original, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
+  a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
+  own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
+  order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
+  riffs page and `render_riffs.py` play it. A style's `STYLES` entry changed later doesn't touch a saved own beat.
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
   bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
@@ -434,7 +438,7 @@ explain it simply first (a local page if it gets visual), then propose.
   looper/groove/metronome/dots. The screen says `Button` + plain words (`rhythm_title`, "Synth", "Dubstep bass").
 - **Control names, one set everywhere** (cheat sheet's Names section, Check screen, log, replies; memory
   control-names): plate knobs, rows 3-4-3: Beat, Keys, Filter / Reverb, Pluck, Glide, Release / Tremolo, **Drive**,
-  **Metro tempo**; boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (no job), Screen knob. **VOLUME +/- =
+  **Metro tempo**; boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (notes / beat maker), Screen knob. **VOLUME +/- =
   Metro volume** (8 steps, header `Metro volume N%`). The Drive knob is GPIO2, Metro tempo GPIO1 (swapped in firmware,
   the user's ask). Older notes saying click / metro / pot N / "Metronome: volume knob" are out of date.
 - **Check screen:** the knobs laid out as on the plate (name over level), then VOLUME/TONE/switch, the last press or
@@ -466,7 +470,7 @@ explain it simply first (a local page if it gets visual), then propose.
 - **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
   in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;
   split it). `looper_tick` and `check_screen` sit near that limit.
-**Open from 2026-12-17 (the DJ desk day):** the TAPE/RADIO switch has no job; the cheat sheet lacks the desk, the boom
+**Open from 2026-12-17 (the DJ desk day):** the cheat sheet lacks the desk, the boom
 box sliders and the Spectrum screen; DEMO's channel (MIDI 2) is not under the master volume (`send_volume` skips it);
 the desk's LEDs are dark (OUT endpoint 0x03, not tried); the desk's CUE, SYNC, right pad 2, BASS knobs and crossfader
 not tried by the user; a layer longer than the loop growing it (`2c22831`) not yet tried by the user.

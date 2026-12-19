@@ -64,6 +64,15 @@ def beat_named(name):
     return bpm, lanes, vel, acc
 
 
+def own_lanes(own):
+    """A piece's `own_beat` (made on the keys, main/beat_edit.c: drum name -> steps) as beat_named's lanes."""
+    src = (ROOT / "main/rhythm.c").read_text()
+    notes = {m[1]: int(m[2]) for m in re.finditer(r"#define (\w+)\s+(\d+)", src)}
+    table = src[src.index("DRUMS[RHYTHM_DRUMS]") :]
+    names = {m[2]: notes[m[1]] for m in re.finditer(r'\{(\w+), "(\w+)"\}', table[: table.index(";")])}
+    return [(names[drum], steps) for drum, steps in own.items()]
+
+
 def keys_setup(button):
     """The keys' velocity, scale root, program (the piece's style button) and kit."""
     h = (ROOT / "main/keymap.h").read_text()
@@ -259,6 +268,8 @@ def main():
         beat = beat_named(piece["beat"])
         if piece["bpm"] != beat[0]:
             sys.exit(f"{piece['name']}: {piece['bpm']} bpm, its beat {piece['beat']} is {beat[0]}")
+        if "own_beat" in piece:
+            beat = (beat[0], own_lanes(piece["own_beat"]), *beat[2:])
         keys = keys_setup(piece["button"])
         render(piece, piece["layers"], beat, keys, pads, OUT / f"{base}-all.mp3")
         for layer in piece["layers"]:
