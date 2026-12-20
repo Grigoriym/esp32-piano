@@ -192,7 +192,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (`#<slug>`) and names its `button` and `beat`. Listen plays "as the toy plays it" (clips from `tools/render_riffs.py`:
   FluidSynth + FluidR3, beat and velocities read from the firmware sources, into gitignored `docs/riffs-audio/`; rerun
   after changing a piece) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
-  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#18 and what each is (layers, keys,
+  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#19 and what each is (layers, keys,
   capture file): `docs/riffs-notes.md`.
 - `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
   http://127.0.0.1:21929/ (started by `pc_synth.sh`, so it's up while the service runs). The server runs `aseqdump`

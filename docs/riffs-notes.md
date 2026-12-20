@@ -30,3 +30,4 @@ Moved out of CLAUDE.md on 2026-12-17 (read on demand). How `docs/riffs.html` wor
   Rendering #1 at `pc_synth.sh`'s gain 1.0 peaks ~9 dB over full scale (the script uses
   0.3). The live gain is 1.0 too: a keys riff over a techno beat rendered at it clips 0.01-0.04% of samples
   (2026-11-09, up to max reverb): not the cause of anything heard so far.
+- #19 Song #13 (2026-12-20, three layers read off `songs/2026-12-20-song-13.mid`: held octaves in the bass, one-key Chord + Wide chords Am F C G, a slow tune with Echo; DISCO/MONDAY, in the mood of Smalltown Boy, from Claude's suggestion).
