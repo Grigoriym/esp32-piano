@@ -136,7 +136,7 @@ static void test_play_screen_draws_inside_the_screen(void)
 static void test_chicks_light_on_every_screen(void)
 {
     for (int scr = 0; scr < UI_SCREEN_COUNT; scr++) {
-        if (scr == UI_SCREEN_BEAT) continue; /* nine drums: no room for them */
+        if (scr == UI_SCREEN_BEAT) continue; /* ten drums: no room for them */
         s.screen = (ui_screen_t)scr;
         s.fx = 0;
         ui_render(&c, &s);
@@ -264,11 +264,11 @@ static void test_beat_screen_shows_the_hits_inside_the_screen(void)
 {
     s.screen = UI_SCREEN_BEAT;
     s.grid = (ui_beat_t){.step = -1, .bars = 1, .name = "Breakbeat", .editing = 1, .own = 1};
-    const int y = UI_BEAT_Y + 8 * UI_BEAT_H + 4; /* the last drum, its last step */
+    const int y = UI_BEAT_Y + (UI_BEAT_DRUMS - 1) * UI_BEAT_H + 4; /* the last drum, its last step */
     const int x = UI_BEAT_X + 15 * UI_BEAT_W + 4;
     ui_render(&c, &s);
     uint16_t off = canvas_get(&c, x, y);
-    s.grid.hits[8] = s.grid.loud[8] = 1u << 15;
+    s.grid.hits[UI_BEAT_DRUMS - 1] = s.grid.loud[UI_BEAT_DRUMS - 1] = 1u << 15;
     ui_render(&c, &s);
     TEST_ASSERT_NOT_EQUAL(off, canvas_get(&c, x, y));
     TEST_ASSERT_EQUAL_HEX16(off, canvas_get(&c, x - UI_BEAT_W, y));

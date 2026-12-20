@@ -101,7 +101,7 @@ typedef struct {
 } ui_check_t;
 
 /* The Beat screen's grid. Ints and zero-filled char arrays only: screen.c compares it with memcmp. */
-#define UI_BEAT_DRUMS 9
+#define UI_BEAT_DRUMS 10
 #define UI_BEAT_NOTE  24
 typedef struct {
     uint32_t hits[UI_BEAT_DRUMS], loud[UI_BEAT_DRUMS]; /* bit per step of the bar shown, 0-15 */
@@ -119,7 +119,7 @@ typedef struct {
 #define UI_BEAT_X 78
 #define UI_BEAT_Y 42
 #define UI_BEAT_W 14 /* a step's column */
-#define UI_BEAT_H 18 /* a drum's row */
+#define UI_BEAT_H 17 /* a drum's row */
 
 /* The Spectrum screen: bars, bass to highs (main/midi_link.h MIDI_LINK_SCOPE_N), and where they stand. */
 #define UI_SCOPE_N   32

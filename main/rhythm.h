@@ -15,7 +15,7 @@
  * hit, '.' nothing. Each hit stops when the next step starts. */
 #define RHYTHM_STYLES   8
 #define RHYTHM_LANES    4
-#define RHYTHM_DRUMS    9  /* rhythm_drum_note's: every drum a beat can have */
+#define RHYTHM_DRUMS    10 /* rhythm_drum_note's: every drum a beat can have */
 #define RHYTHM_VELOCITY 70 /* most beats; under the keys and drum pads (100), so they are heard over it */
 #define RHYTHM_ACCENT   90
 
@@ -33,8 +33,8 @@ typedef struct {
 
 /* A beat as bits, one per step, a word per drum (rhythm_drum_note's order): what the user's own beats
  * are (beat_edit.h). loud: the accented ones among hits. It keeps its own tempo, length and loudness
- * wherever it's put (2026-12-20: a beat from the list on any button). Kept in flash as it is
- * (beat_store.c): new fields go at the end. */
+ * wherever it's put (2026-12-20: a beat from the list on any button). Kept in flash as it is: a
+ * change here needs the old layout read in beat_store.c. */
 #define RHYTHM_NAME    16 /* a beat's name, the 0 included */
 #define RHYTHM_BPM_MIN 60
 #define RHYTHM_BPM_MAX 200

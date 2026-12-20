@@ -383,7 +383,8 @@ static void scope_screen(canvas_t *c, const ui_state_t *s)
 static void beat_screen(canvas_t *c, const ui_beat_t *g)
 {
     static const char *const NAME[UI_BEAT_DRUMS] = {
-        "Kick", "Snare", "Clap", "Hat", "Open", "Tom", "Tamb", "Cowbell", "Claves"}; /* rhythm_drum_note's */
+        "Kick", "Snare", "Clap",    "Hat",    "Open",
+        "Tom",  "Tamb",  "Cowbell", "Claves", "Rumble"}; /* rhythm_drum_note's */
     for (int d = 0; d < UI_BEAT_DRUMS; d++) {
         int y = UI_BEAT_Y + d * UI_BEAT_H;
         bool picked = g->editing && d == g->drum;
@@ -422,7 +423,7 @@ void ui_render(canvas_t *c, const ui_state_t *s)
 {
     canvas_fill(c, 0, 0, CANVAS_W, CANVAS_H, UI_BG);
     header(c, s);
-    if (s->screen == UI_SCREEN_BEAT) { /* nine drums: no room for the chicks' row */
+    if (s->screen == UI_SCREEN_BEAT) { /* ten drums: no room for the chicks' row */
         beat_screen(c, &s->grid);
         return;
     }

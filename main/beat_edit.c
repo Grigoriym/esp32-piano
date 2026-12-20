@@ -42,8 +42,8 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
         rhythm_set_own(r, style, &b);
         return BEAT_EDIT_CHANGED;
     }
-    if (key < BEAT_EDIT_KEY_DRUM + RHYTHM_DRUMS) {
-        e->drum = (int)(key - BEAT_EDIT_KEY_DRUM);
+    if (key < BEAT_EDIT_KEY_BAR || key == BEAT_EDIT_KEY_RUMBLE) {
+        e->drum = key == BEAT_EDIT_KEY_RUMBLE ? RHYTHM_DRUMS - 1 : (int)(key - BEAT_EDIT_KEY_DRUM);
         return BEAT_EDIT_PICKED;
     }
     switch (key) {

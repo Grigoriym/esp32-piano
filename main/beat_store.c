@@ -1,7 +1,7 @@
 #include "beat_store.h"
 
-#include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -13,6 +13,32 @@ static bool ready;
 static void key_of(size_t style, char key[8])
 {
     snprintf(key, 8, "beat%u", (unsigned)style);
+}
+
+/* The layout until 2026-12-20's Rumble: nine drums. */
+typedef struct {
+    uint32_t hits[9];
+    uint32_t loud[9];
+    uint8_t bpm, steps, from;
+    char name[RHYTHM_NAME];
+} nine_t;
+
+static bool load(nvs_handle_t h, const char *key, rhythm_beat_t *b)
+{
+    size_t len = sizeof(*b);
+    if (nvs_get_blob(h, key, b, &len) != ESP_OK) return false;
+    if (len == sizeof(*b)) return true;
+    nine_t old;
+    if (len != sizeof(old)) return false;
+    memcpy(&old, b, sizeof(old));
+    memset(b, 0, sizeof(*b));
+    memcpy(b->hits, old.hits, sizeof(old.hits));
+    memcpy(b->loud, old.loud, sizeof(old.loud));
+    b->bpm = old.bpm;
+    b->steps = old.steps;
+    b->from = old.from;
+    memcpy(b->name, old.name, sizeof(old.name));
+    return true;
 }
 
 void beat_store_load(rhythm_t *r)
@@ -33,12 +59,8 @@ void beat_store_load(rhythm_t *r)
         for (size_t s = 0; s < RHYTHM_STYLES; s++) {
             char key[8];
             rhythm_beat_t b;
-            size_t len = sizeof(b);
-            rhythm_beat(r, s,
-                        &b); /* a beat saved before 2026-12-20 is hits and loud only: the style's tempo */
             key_of(s, key);
-            if (nvs_get_blob(h, key, &b, &len) != ESP_OK) continue;
-            if (len != sizeof(b) && len != offsetof(rhythm_beat_t, bpm)) continue;
+            if (!load(h, key, &b)) continue;
             rhythm_set_own(r, s, &b);
             n++;
         }

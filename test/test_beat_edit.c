@@ -121,7 +121,7 @@ static void test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat(void)
 
 static void test_spare_keys_do_nothing(void)
 {
-    for (int k = 28; k <= 29; k++) TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, k));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 29));
     TEST_ASSERT_EQUAL(0, r.own_set);
 }
 
@@ -179,6 +179,18 @@ static void test_a_shorter_beat_while_playing(void)
     }
 }
 
+static void test_key_28_is_the_rumble(void)
+{
+    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(TECHNO, 25));
+    TEST_ASSERT_EQUAL_STRING("claves", rhythm_drum_name((size_t)e.drum));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(TECHNO, 28));
+    TEST_ASSERT_EQUAL_STRING("rumble", rhythm_drum_name((size_t)e.drum));
+    key(TECHNO, 2);
+    rhythm_toggle(&r, TECHNO, 0, midi_rec, &rec);
+    for (int i = 0; i < 2; i++) rhythm_tick(&r, r.next_us, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(1, note_ons(35));
+}
+
 static void test_key_27_keeps(void)
 {
     TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 27));
@@ -197,6 +209,7 @@ int main(void)
     RUN_TEST(test_a_hit_removed_while_it_sounds_is_stopped);
     RUN_TEST(test_a_beat_from_the_list_on_another_button);
     RUN_TEST(test_a_shorter_beat_while_playing);
+    RUN_TEST(test_key_28_is_the_rumble);
     RUN_TEST(test_key_27_keeps);
     return UNITY_END();
 }

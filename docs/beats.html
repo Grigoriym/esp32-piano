@@ -56,7 +56,7 @@ input.name { width:190px; } input.bpm { width:84px; }
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-const DRUM = { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hat', open: 'Open', tom: 'Tom', tamb: 'Tamb', bell: 'Cowbell', claves: 'Claves' };
+const DRUM = { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hat', open: 'Open', tom: 'Tom', tamb: 'Tamb', bell: 'Cowbell', claves: 'Claves', rumble: 'Rumble' };
 let state = null, edit = null, busy = false;
 
 /* ---- the server ---- */

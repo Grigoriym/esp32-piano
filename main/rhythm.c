@@ -6,6 +6,7 @@
 #include "keymap.h"
 
 /* General MIDI drum notes. */
+#define RUMBLE   35 /* the EDM kit's: the low roll between a hard techno's kicks (2026-12-20) */
 #define KICK     36
 #define SNARE    38
 #define CLAP     39
@@ -94,9 +95,9 @@ const char *rhythm_title(size_t style)
 static const struct {
     uint8_t note;
     const char *name;
-} DRUMS[RHYTHM_DRUMS] = {{KICK, "kick"}, {SNARE, "snare"},   {CLAP, "clap"},
-                         {HAT, "hat"},   {OPEN_HAT, "open"}, {HI_TOM, "tom"},
-                         {TAMB, "tamb"}, {COWBELL, "bell"},  {CLAVES, "claves"}};
+} DRUMS[RHYTHM_DRUMS] = {{KICK, "kick"},     {SNARE, "snare"},  {CLAP, "clap"}, {HAT, "hat"},
+                         {OPEN_HAT, "open"}, {HI_TOM, "tom"},   {TAMB, "tamb"}, {COWBELL, "bell"},
+                         {CLAVES, "claves"}, {RUMBLE, "rumble"}};
 
 uint8_t rhythm_drum_note(size_t drum)
 {

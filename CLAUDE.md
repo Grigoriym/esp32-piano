@@ -203,7 +203,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
 - **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
-  RADIO = the keys change the beat (1-16 steps, 17-25 the drum, 26 the other bar of a two-bar beat, 27 save to the PC's list, 30 undo, 31 the
+  RADIO = the keys change the beat (1-16 steps, 17-25 and 28 the drum (28 = Rumble, 2026-12-20), 26 the other bar of a two-bar beat, 27 save to the PC's list, 30 undo, 31 the
   toy's original, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
   a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane

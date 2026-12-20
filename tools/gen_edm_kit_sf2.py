@@ -68,6 +68,23 @@ def sweep(f_start, f_end, sweep_s, dur, vol, wave=math.sin):
     return out
 
 
+def rumble(dur):
+    """The kick's dark echo, as hard techno has between its kicks: A1 (the songs' key) and its octave under
+    dull noise, driven; it swells in, so it rolls instead of hitting, and is gone before the next kick's body."""
+    n = int(dur * RATE)
+    dull, lows = 0.0, []
+    for s in NOISE[:n]:  # one-pole low-pass at ~110 Hz
+        dull += (s - dull) * (1 - math.exp(-2 * math.pi * 110 / RATE))
+        lows.append(dull)
+    out = []
+    for i, low in enumerate(lows):
+        t = i / RATE
+        tone = math.sin(2 * math.pi * 55 * t) + 0.35 * math.sin(2 * math.pi * 110 * t)
+        shape = math.sin(math.pi * min(1.0, t / 0.02) / 2) ** 2 * math.cos(math.pi * t / dur / 2) ** 2
+        out.append(0.32 * math.tanh(1.6 * tone + 5 * low) * shape)
+    return out
+
+
 def mix(*parts):
     n = max(len(p) for p in parts)
     return [sum(p[i] for p in parts if i < len(p)) for i in range(n)]
@@ -79,6 +96,7 @@ def square(p):
 
 # General MIDI drum note: (name, samples). The first four are the page's drums().
 SOUNDS = {
+    35: ("Rumble", rumble(0.19)),  # the beat maker's 10th drum
     36: ("Kick", sweep(150, 45, 0.12, 0.3, 0.9)),
     39: ("Clap", noise(0.15, "bandpass", 1500, 0.5)),
     42: ("Hat", noise(0.04, "highpass", 8000, 0.15)),
