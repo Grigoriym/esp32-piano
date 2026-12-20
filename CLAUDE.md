@@ -134,7 +134,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
     level 1, width 1, the user's pick). Pluck/Glide/Release/Tremolo: see the 2026-11-10 notes in `docs/HISTORY.md`.
     LED bar colours per knob: `leds.c`. An unwired ADC pin floats: wire before flashing.
   - `metronome.c`: a woodblock click (program 115, notes 84/77) on its own channel 9 (`METRO_CH` 8), 150 ms ahead,
-    dry, never recorded; Metro tempo 60-180 bpm, Metro volume = VOLUME +/-. Follows the beat's grid while it plays; on
+    dry, never recorded; its tempo is the beat's, playing or not (`metro_follow`; a loop without a beat keeps its own), Metro volume = VOLUME +/-. Follows the beat's grid while it plays; on
     during a playing loop it starts on the loop's bar line (`metro_align`). Header: `Click N bpm`, a dot flashing per
     click, red on beat 1 (`metro_flash`).
   - `fx.c`: the chicks (current list in Next step). Grid: the beat's, else the metronome's. Bend range 12 (RPN,
@@ -187,12 +187,12 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   pick "E" of 7; disliked: filter-sweep and vowel wobbles). `tools/gen_cat_sf2.py` (cat meows, off the buttons, kept at
   the user's ask). FluidSynth refuses an SF2 whose INFO strings have an odd length. History: `docs/firmware-notes.md`.
 - `docs/riffs.html`: the songs page. Each piece is `PIECES` data at the top of its script (layers of keys as `notes`,
-  `octave: -1`, a layer's `program`, `octave`, `chicks`, `fx` knob levels and the song's `drive`, `beat_level`,
-  `metro_tempo` from `tools/save_song.py`); `compact: true` opens on a one-screen summary; each song is its own view
+  `octave: -1`, a layer's `program`, `octave`, `chicks`, `fx` knob levels and the song's `drive`, `beat_level`
+  from `tools/save_song.py`); `compact: true` opens on a one-screen summary; each song is its own view
   (`#<slug>`) and names its `button` and `beat`. Listen plays "as the toy plays it" (clips from `tools/render_riffs.py`:
   FluidSynth + FluidR3, beat and velocities read from the firmware sources, into gitignored `docs/riffs-audio/`; rerun
   after changing a piece) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
-  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#19 and what each is (layers, keys,
+  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#20 and what each is (layers, keys,
   capture file): `docs/riffs-notes.md`.
 - `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
   http://127.0.0.1:21929/ (started by `pc_synth.sh`, so it's up while the service runs). The server runs `aseqdump`
@@ -210,8 +210,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
   order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
   riffs page and `render_riffs.py` play it. A style's `STYLES` entry changed later doesn't touch a saved own beat.
-  On RADIO the Metro tempo knob sets the beat's tempo (`beat_tempo`, 2026-12-20; a real turn only, not under a playing
-  loop); on TAPE it's the metronome's alone. An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
+  On RADIO the Phaser knob (Beat tempo there) sets the beat's tempo (`beat_tempo`, 2026-12-20; a real turn only, not under a playing
+  loop); on TAPE it's the phaser. An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
   through `rhythm_now()`, not `rhythm_style()`**.
 - **My beats** (2026-12-20, the user's ask): `docs/beats.html` at http://127.0.0.1:21929/beats (while the service runs;
   right-click Chicco Piano in the app menu): what each style button has, the draft, and the saved beats: listen, put on a button,
@@ -457,9 +457,8 @@ use two decks in general, then each control of the Hercules and what it could do
   looper/groove/metronome/dots. The screen says `Button` + plain words (`rhythm_title`, "Synth", "Dubstep bass").
 - **Control names, one set everywhere** (cheat sheet's Names section, Check screen, log, replies; memory
   control-names): plate knobs, rows 3-4-3: Beat, Keys, Filter / Reverb, Pluck, Glide, Release / Tremolo, **Drive**,
-  **Metro tempo**; boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (notes / beat maker), Screen knob. **VOLUME +/- =
-  Metro volume** (8 steps, header `Metro volume N%`). The Drive knob is GPIO2, Metro tempo GPIO1 (swapped in firmware,
-  the user's ask). Older notes saying click / metro / pot N / "Metronome: volume knob" are out of date.
+  **Phaser** (on RADIO: Beat tempo); boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (notes / beat maker), Screen knob. **VOLUME +/- =
+  Metro volume** (8 steps, header `Metro volume N%`). The Drive knob is GPIO2, Phaser GPIO1 (Metro tempo until 2026-12-20). Older notes saying click / metro / pot N / "Metronome: volume knob" are out of date.
 - **Check screen:** the knobs laid out as on the plate (name over level), then VOLUME/TONE/switch, the last press or
   Screen knob move, the I2C chips. **Playing suggestions use the fixed template** (memory suggestion-template): chicks
   ON only, all 10 knobs with a 0-127 number in the plate layout, keys per bar.
@@ -478,14 +477,18 @@ use two decks in general, then each control of the Hercules and what it could do
   speakers: copy the conf with renamed nodes and
   `node.autoconnect = false` on its output, `pw-play --target <sink>`, `pw-record --target <sink>_out`, set controls
   with `pw-cli s <id> Props '{ params = [ ... ] }'` (id from pw-dump; pw-cli ls Node grep missed it).
+- **Phaser (2026-12-20, the user's ask: "the tempo is decided by the rhythm"):** the last plate knob, CC 115 per part in
+  `tools/chicco_synth.c` after Drive (6 all-passes, 250-3500 Hz, 0.27 Hz, right side a quarter sweep behind; at 0 bit for bit
+  the old sound). Kept per layer, moves in a take recorded (`LOOPER_POTS` 5). After RADIO it keeps its level until the knob is
+  turned (`mixer_radio`, `phaser_waits`). Flashed `a6d01dc`; not yet judged by ear. Offered as later effects: Crush, Echo amount.
 - **Clipping:** the user's "harsh, croaking" held chords were the PC's output at +6.3 dB over full scale; FluidSynth's
   `-g` went 1.0 -> 0.4 (`pc_synth.sh`, `LIVE_GAIN` in render_riffs). Measure with `pw-record --format f32 --target
   chicco_tone_out` + `ffmpeg -af astats` (s16 clips the overshoot away). An offline re-render of a mid-session capture
   can't judge levels (no programs/CC7 in it).
 - **Saving songs:** `save_song.py` pairs a press only with a note that key plays (the loop's own notes are logged during
   a take: chords came out 17+19+19), takes Chord's/Sub's/Octave's notes out (`render_riffs.voices()` adds them back),
-  and keeps the song-wide `beat_level`, `metro_tempo`. The riffs page shows all 10 knobs per layer in the
-  plate layout (`PLATE`); older songs show "not saved" for Beat and Metro tempo. Song #11 is four layers now.
+  and keeps the song-wide `beat_level`. The riffs page shows all 10 knobs per layer in the
+  plate layout (`PLATE`); older songs show "not saved" for Beat. Song #11 is four layers now.
 - **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
   in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;
   split it). `looper_tick` and `check_screen` sit near that limit.
@@ -572,6 +575,8 @@ Open items:
   the LED strip's current on the shared 3V3/GND. `tools/pot_watch.py` flags it. Full log: `docs/HISTORY.md`.
 - **"Plays 3 times normally, the 4th time cuts the beginning"** (2026-11-07): MIDI showed nothing wrong; next time
   `tools/loop_check.py record` first, then `pw-record` the sink. Details: `docs/HISTORY.md`.
+- No way to put a saved song back on the toy (asked 2026-12-20, "just asking"): the looper would need to take in a
+  ready-made loop; the beats' way down the cable could carry it.
 - No way to save a loop on the toy: a song is captured on the PC (`songs/README.md`)
   and the capture holds no program changes, so its sounds are assumed.
 - The 1N4148 from the 2026-10-22 test in the `AB0` wire (`docs/wiring.html`,
