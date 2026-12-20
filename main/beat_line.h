@@ -10,7 +10,7 @@
  *   <sum> <style> <bpm> <steps> <from> <hits><loud> <name>
  *
  * sum: 2 hex digits, the 8-bit sum of every character after "<sum> " (the cable can garble, and a beat is
- * kept in flash). style and from: 0-7, the style buttons' order. hits and loud: 8 hex digits a drum. The
+ * kept in flash). style and from: 0-7, the style buttons' order; style 8 the draft. hits and loud: 8 hex digits a drum. The
  * name can have spaces or be empty. "<sum> <style> -" is the toy's own beat again. Pure, host-tested. */
 #define BEAT_LINE_MAX 192
 

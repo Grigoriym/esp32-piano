@@ -20,7 +20,7 @@
 
 /* Style buttons' order. Hand-aligned so a beat's lanes line up step by step. */
 // clang-format off
-static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
+static const rhythm_style_t STYLES[RHYTHM_BEATS] = {
     {"TECHNO", 130, 4, 16, { /* EDM mode too (SLOW ROCK button), 2026-11-05 */
         {KICK,      "X...X...X...X..."},
         {CLAP,      "....X.......X..."},
@@ -70,6 +70,9 @@ static const rhythm_style_t STYLES[RHYTHM_STYLES] = {
         {TAMB,      "..x...x...x...x."},
         {HAT,       "x.xx.xx.x.xx.xx."}},
         95, 120},
+    {"DRAFT", 130, 4, 16, { /* RHYTHM_DRAFT: nothing yet */
+        {KICK,      "................"}},
+        110, 127},
 };
 // clang-format on
 
@@ -86,10 +89,11 @@ int rhythm_bar_steps(const rhythm_style_t *s)
 const char *rhythm_title(size_t style)
 {
     /* The screen's words for the beats, STYLES order (2026-12-17: "BREAKS" told the user nothing). */
-    static const char *const TITLES[RHYTHM_STYLES] = {
-        "Techno", "Dubstep", "Breakbeat", "Eighties", "Industrial", "Broken toms", "Detroit", "Minimal",
+    static const char *const TITLES[RHYTHM_BEATS] = {
+        "Techno",      "Dubstep", "Breakbeat", "Eighties", "Industrial",
+        "Broken toms", "Detroit", "Minimal",   "New beat",
     };
-    return style < RHYTHM_STYLES ? TITLES[style] : "?";
+    return style < RHYTHM_BEATS ? TITLES[style] : "?";
 }
 
 static const struct {
@@ -123,7 +127,7 @@ static void toys_beat(size_t style, rhythm_beat_t *out)
     memset(out, 0, sizeof(*out));
     out->bpm = s->bpm;
     out->steps = s->steps;
-    out->from = (uint8_t)style;
+    out->from = style < RHYTHM_STYLES ? (uint8_t)style : 0;
     for (size_t l = 0; l < RHYTHM_LANES; l++) {
         size_t d = drum_of(s->lane[l].note);
         if (d == RHYTHM_DRUMS) continue;
@@ -160,10 +164,10 @@ void rhythm_set_own(rhythm_t *r, size_t style, const rhythm_beat_t *beat)
     rhythm_beat_t toys;
     toys_beat(style, &toys);
     if (!beat || same_beat(beat, &toys)) {
-        r->own_set &= (uint8_t)~(1u << style);
+        r->own_set &= (uint16_t)~(1u << style);
     } else {
         r->own[style] = *beat;
-        r->own_set |= (uint8_t)(1u << style);
+        r->own_set |= (uint16_t)(1u << style);
     }
     /* A shorter one put under the beat that plays: on at the same place in its bar. */
     if (r->on && r->style == style) r->step %= rhythm_now(r, style).steps;
@@ -247,6 +251,13 @@ void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send,
     } else {
         send(NULL, 0, "beat stop", ctx);
     }
+}
+
+void rhythm_switch(rhythm_t *r, size_t style)
+{
+    if (!r->on) return;
+    r->style = style;
+    r->step %= rhythm_now(r, style).steps;
 }
 
 void rhythm_tick(rhythm_t *r, int64_t now_us, midi_send_fn send, void *ctx)

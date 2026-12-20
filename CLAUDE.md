@@ -203,8 +203,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
 - **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
-  RADIO = the keys change the beat (1-16 steps, 17-25 and 28 the drum (28 = Rumble, 2026-12-20), 26 the other bar of a two-bar beat, 27 save to the PC's list, 30 undo, 31 the
-  toy's original, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
+  RADIO = the keys make **the draft** (`RHYTHM_DRAFT`, a ninth beat on no button, since 2026-12-20: the user, "saved beats better
+  not to be assigned to any beat button"; a button changes only from the page) (1-16 steps, 17-25 and 28 the drum (28 = Rumble, 2026-12-20), 26 the other bar of a two-bar beat, 27 save to the PC's list, 30 undo, 31 copies the
+  style button's beat, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
   a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
   order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
@@ -213,7 +214,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   loop); on TAPE it's the metronome's alone. An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
   through `rhythm_now()`, not `rhythm_style()`**.
 - **My beats** (2026-12-20, the user's ask): `docs/beats.html` at http://127.0.0.1:21929/beats (while the service runs;
-  right-click Chicco Piano in the app menu): what each style button has, and the saved beats: listen, put on a button,
+  right-click Chicco Piano in the app menu): what each style button has, the draft, and the saved beats: listen, put on a button,
   edit, duplicate, delete. The list is `docs/beats.json` (commit it when it changed), `tools/beats.py` behind
   `live_server.py`. PC -> toy: `BEAT <line>` / `BEAT ?` / `KEPT <text>` datagrams to the bridge's port 21930, down the
   cable (`main/beat_line.h`, with a checksum); toy -> PC: `OWN   y|n <line>` and `KEEP  <line>` in its log. The bridge passes

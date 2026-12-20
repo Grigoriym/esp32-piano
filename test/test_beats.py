@@ -34,7 +34,7 @@ def toy_run():
     while True:
         line = toy.recv(400).decode()
         if line == "BEAT ?":
-            for b in range(8):
+            for b in range(9):
                 log(f"OWN   n {B.to_line(b, TOYS)}")
         elif line.startswith("KEPT "):
             kept.append(line)
@@ -69,6 +69,7 @@ assert B.from_line(line.replace("128", "129")) is None and B.from_line("") is No
 # On a button (said twice: the first was lost), and the toy's own again.
 assert s.put(4, BEAT) and s.buttons[4] == {"own": True, "beat": BEAT}
 assert s.put(4, None) and not s.buttons[4]["own"]
+assert s.put(B.DRAFT, BEAT) and s.state()["draft"]["own"] and len(s.state()["buttons"]) == 8
 
 # Key 27, pressed twice: once in the list.
 log(f"KEEP  {B.to_line(0, BEAT)}")

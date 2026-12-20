@@ -1,0 +1,14 @@
+{
+  "next": 2,
+  "beats": [
+    {
+      "id": 1,
+      "made": "2026-12-20",
+      "name": "Beat 1",
+      "bpm": 140,
+      "steps": 16,
+      "from": 7,
+      "drums": {}
+    }
+  ]
+}

@@ -56,7 +56,7 @@ void beat_store_load(rhythm_t *r)
     int n = 0;
     nvs_handle_t h;
     if (nvs_open(SPACE, NVS_READONLY, &h) == ESP_OK) { /* fails until the first save */
-        for (size_t s = 0; s < RHYTHM_STYLES; s++) {
+        for (size_t s = 0; s < RHYTHM_BEATS; s++) {
             char key[8];
             rhythm_beat_t b;
             key_of(s, key);

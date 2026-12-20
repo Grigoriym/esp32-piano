@@ -25,9 +25,20 @@ static beat_edit_result_t undo(beat_edit_t *e, rhythm_t *r, size_t style)
     return BEAT_EDIT_CHANGED;
 }
 
+/* The draft starts from the style button's beat. */
+static beat_edit_result_t copy_button(beat_edit_t *e, rhythm_t *r)
+{
+    rhythm_beat_t b;
+    rhythm_beat(r, e->button, &b);
+    b.name[0] = 0; /* it won't stay that beat */
+    remember(e, r, RHYTHM_DRAFT);
+    rhythm_set_own(r, RHYTHM_DRAFT, &b);
+    return BEAT_EDIT_CHANGED;
+}
+
 beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size_t key)
 {
-    if (style >= RHYTHM_STYLES) return BEAT_EDIT_NONE;
+    if (style >= RHYTHM_BEATS) return BEAT_EDIT_NONE;
     if (key < BEAT_EDIT_STEPS) {
         uint32_t bit = 1ul << (key + (size_t)beat_edit_bar(e, r, style) * BEAT_EDIT_STEPS);
         rhythm_beat_t b;
@@ -54,6 +65,7 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
         case BEAT_EDIT_KEY_KEEP: return BEAT_EDIT_KEEP;
         case BEAT_EDIT_KEY_UNDO: return undo(e, r, style);
         case BEAT_EDIT_KEY_ORIGINAL:
+            if (style == RHYTHM_DRAFT) return copy_button(e, r);
             if (!rhythm_is_own(r, style)) return BEAT_EDIT_NONE;
             remember(e, r, style);
             rhythm_set_own(r, style, NULL);
@@ -73,14 +85,14 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
 
 void beat_edit_put(beat_edit_t *e, rhythm_t *r, size_t style, const rhythm_beat_t *beat)
 {
-    if (style >= RHYTHM_STYLES) return;
+    if (style >= RHYTHM_BEATS) return;
     remember(e, r, style);
     rhythm_set_own(r, style, beat);
 }
 
 bool beat_edit_tempo(beat_edit_t *e, rhythm_t *r, size_t style, int bpm, bool again)
 {
-    if (style >= RHYTHM_STYLES) return false;
+    if (style >= RHYTHM_BEATS) return false;
     if (bpm < RHYTHM_BPM_MIN) bpm = RHYTHM_BPM_MIN;
     if (bpm > RHYTHM_BPM_MAX) bpm = RHYTHM_BPM_MAX;
     rhythm_beat_t b;

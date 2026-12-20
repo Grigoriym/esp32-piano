@@ -5,7 +5,7 @@ tools/live_server.py serves the page and calls this. A beat goes to the toy as a
 (main/beat_line.h) in a datagram to the bridge, which passes it down the cable; the toy answers in its
 log (build-host/toy-serial.log, written by the bridge), which this follows:
 
-    OWN   y|n <beat line>   what a style button has (y: the user's own)
+    OWN   y|n <beat line>   what a style button has (y: the user's own); 8 = the draft, on no button
     KEEP  <beat line>       key 27: put it in the list; answered with "KEPT <what the toy's screen says>"
 
 In the file a beat's drums are rows of steps: X loud, x soft, . nothing.
@@ -34,6 +34,7 @@ VELOCITY = [(110, 127), (110, 127), (110, 127), (105, 127), (105, 127), (110, 12
 DRUMS = ["kick", "snare", "clap", "hat", "open", "tom", "tamb", "bell", "claves", "rumble"]
 NOTES = [36, 38, 39, 42, 46, 48, 54, 56, 75, 35]
 NAME_MAX = 15
+DRAFT = len(BUTTONS)  # main/rhythm.h RHYTHM_DRAFT: the beat being made on the keys, on no button
 BPM = (60, 200)
 TOY_QUIET_S = 25  # the toy logs STATS every 10 s: quiet this long, it's off or unplugged
 
@@ -89,7 +90,7 @@ def from_line(line):
         drums = {d: "".join("X" if loud[i] >> s & 1 else "x" if hits[i] >> s & 1 else "." for s in range(int(steps)))
                  for i, d in enumerate(DRUMS)}
         button = int(button)
-        if not 0 <= button < len(BUTTONS):
+        if not 0 <= button <= DRAFT:
             return None
         return button, clean({"name": name, "bpm": bpm, "steps": steps, "from": frm, "drums": drums})
     except (ValueError, IndexError):
@@ -100,7 +101,7 @@ class Beats:
     def __init__(self):
         self.lock = threading.RLock()
         self.told = threading.Condition(self.lock)
-        self.buttons = [None] * len(BUTTONS)  # each {"own": bool, "beat": beat}, as the toy told
+        self.buttons = [None] * (DRAFT + 1)  # the draft last; each {"own": bool, "beat": beat}, as the toy told
         self.heard = 0.0
         self.talks = False  # it has told a beat since the bridge started: before, the bridge passes nothing down
         self.version = 1
@@ -172,7 +173,7 @@ class Beats:
 
     def put(self, button, beat):
         """Beat (None: the toy's own) on a style button. True once the toy says it has it."""
-        if not 0 <= button < len(BUTTONS):
+        if not 0 <= button <= DRAFT:
             raise BadBeat("no such button")
         if beat is not None:
             beat = clean(beat)
@@ -247,7 +248,7 @@ class Beats:
             return {"version": self.version, "toy": self.connected(), "beats": self.load()["beats"],
                     "buttons": [{"name": n, "title": t, **(b or {"own": False, "beat": None})}
                                 for n, t, b in zip(BUTTONS, TITLES, self.buttons)],
-                    "drums": DRUMS, "velocity": VELOCITY, "slot": KIT_SLOT_S}
+                    "draft": self.buttons[DRAFT] or {"own": False, "beat": None}, "drums": DRUMS, "velocity": VELOCITY, "slot": KIT_SLOT_S}
 
 
 def kit_wav():

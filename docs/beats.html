@@ -48,8 +48,10 @@ input.name { width:190px; } input.bpm { width:84px; }
 <section id="editor" class="card editor" hidden></section>
 <h2>On the buttons</h2>
 <div id="buttons" class="tiles"></div>
+<h2>Being made on the piano</h2>
+<div id="draft" class="list"></div>
 <div class="row between" style="margin-top:28px"><h2 style="margin:0">Saved beats</h2><button id="new">New beat</button></div>
-<p class="muted small" style="margin:4px 0 10px">On the toy, with the switch on RADIO: key 27 saves the beat here.</p>
+<p class="muted small" style="margin:4px 0 10px">Saving never changes a button: a beat goes on one only with Put on…</p>
 <div id="list" class="list"></div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -96,11 +98,13 @@ const same = (a, b) => KEYS.every(k => a[k] === b[k]) && state.drums.every(d => 
 const copy = b => ({ name: b.name, bpm: b.bpm, steps: b.steps, from: b.from, drums: { ...b.drums } });
 const saved = b => state.beats.find(e => same(e, b));
 const buttonsWith = b => state.buttons.map((x, i) => i).filter(i => state.buttons[i].own && same(state.buttons[i].beat, b));
+const DRAFT = 8; /* main/rhythm.h RHYTHM_DRAFT */
+const slot = i => i === DRAFT ? { name: 'the piano', ...state.draft } : state.buttons[i];
 const canPut = () => state.toy && !busy;
 async function put(i, beat, quiet) {
-  const before = state.buttons[i];
+  const before = slot(i);
   const r = await ask({ do: 'put', button: i, beat: beat && copy(beat) });
-  if (r.ok && !quiet) toast(beat ? `${beat.name || 'The beat'} is on ${before.name}` : `${before.name} has its original beat again`,
+  if (r.ok && !quiet) toast(i === DRAFT ? 'It\'s on the piano now: switch to RADIO to change it' : beat ? `${beat.name || 'The beat'} is on ${before.name}` : `${before.name} has its original beat again`,
     before.beat && (() => put(i, before.own ? before.beat : null)));
   return r.ok;
 }
@@ -220,12 +224,28 @@ function buttonTile(x, i) {
   card.append(row);
   return card;
 }
+function draftCard() {
+  const b = state.draft.beat, card = el('div', { className: 'card' });
+  card.dataset.play = 'draft';
+  if (!b || !Object.keys(b.drums).length) {
+    card.append(el('div', { className: 'muted', textContent: b ? 'Nothing yet. Switch the toy to RADIO, pick a drum (keys 17-25, 28) and press its steps (keys 1-16).' : 'Not known: the toy is off' }));
+    return card;
+  }
+  const inList = saved(b);
+  const row = el('div', { className: 'row' }, listenButton('draft', () => state.draft.beat));
+  if (!inList) row.append(el('button', { textContent: 'Save to list', disabled: busy, onclick: async () => {
+    const r = await ask({ do: 'add', beat: { ...copy(b), name: '' } });
+    if (r.ok) toast(`Saved as ${r.beat.name}`);
+  } }));
+  card.append(el('h3', { textContent: inList ? inList.name : 'Not saved yet (key 27 saves it)' }), el('div', { className: 'muted small', textContent: facts(b) }), mini(b), row);
+  return card;
+}
 function savedCard(b) {
   const card = el('div', { className: 'card' });
   card.dataset.play = `s${b.id}`;
   const on = buttonsWith(b).map(i => state.buttons[i].name);
   const pick = el('select', { disabled: !canPut(), ariaLabel: `Put ${b.name} on a button` }, el('option', { value: '', textContent: 'Put on…' }),
-    ...state.buttons.map((x, i) => el('option', { value: i, textContent: x.name })));
+    ...state.buttons.map((x, i) => el('option', { value: i, textContent: x.name })), el('option', { value: DRAFT, textContent: 'The piano, to change it' }));
   pick.onchange = () => { if (pick.value !== '') put(+pick.value, b); };
   card.append(el('div', { className: 'row between' }, el('h3', { textContent: b.name }), el('span', { className: 'label', textContent: on.length ? `on ${on.join(', ')}` : '' })),
     el('div', { className: 'muted small', textContent: facts(b) }), mini(b),
@@ -246,6 +266,7 @@ function render() {
   const held = document.activeElement?.tagName === 'SELECT' && !busy; /* an open menu isn't pulled away */
   if (!held) {
     $('buttons').replaceChildren(...state.buttons.map(buttonTile));
+    $('draft').replaceChildren(draftCard());
     $('list').replaceChildren(...(state.beats.length ? state.beats.map(savedCard) : [el('p', { className: 'muted', textContent: 'No saved beats yet.' })]));
   }
   editorButtons();
@@ -320,9 +341,8 @@ function editorButtons() {
   };
   const bar = $('editbar');
   bar.replaceChildren(listenButton('edit', () => edit?.beat),
-    ...(on.length ? [el('button', { className: 'main', textContent: `Save, also on ${on.map(i => state.buttons[i].name).join(', ')}`, disabled: !canPut(), onclick: () => save(on) }),
-      el('button', { textContent: 'Save in the list only', disabled: busy, onclick: () => save([]) })]
-      : [el('button', { className: 'main', textContent: 'Save', disabled: busy, onclick: () => save([]) })]),
+    el('button', { className: 'main', textContent: 'Save', disabled: busy, onclick: () => save([]) }),
+    ...(on.length ? [el('button', { textContent: `Save, also on ${on.map(i => state.buttons[i].name).join(', ')}`, disabled: !canPut(), onclick: () => save(on) })] : []),
     el('button', { textContent: 'Cancel', onclick: () => {
       const e = edit, changed = isChanged();
       close();

@@ -219,6 +219,44 @@ static void test_the_tempo_changes_while_it_plays(void)
     TEST_ASSERT_EQUAL_INT64(next + 150000, r.next_us);
 }
 
+/* The draft: made, copied from a button and undone, with every button's beat as it was. */
+static void test_the_draft_leaves_the_buttons_alone(void)
+{
+    e.button = MONDAY;
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) TEST_ASSERT_EQUAL(0, hits(RHYTHM_DRAFT, d));
+    key(RHYTHM_DRAFT, 1);
+    TEST_ASSERT_EQUAL_HEX32(1, hits(RHYTHM_DRAFT, KICK));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_CHANGED, key(RHYTHM_DRAFT, 31));
+    TEST_ASSERT_EQUAL_HEX32(hits(MONDAY, KICK), hits(RHYTHM_DRAFT, KICK));
+    TEST_ASSERT_EQUAL(32, rhythm_now(&r, RHYTHM_DRAFT).steps);
+    key(RHYTHM_DRAFT, 2);
+    TEST_ASSERT_NOT_EQUAL(hits(MONDAY, KICK), hits(RHYTHM_DRAFT, KICK));
+    beat_edit_tempo(&e, &r, RHYTHM_DRAFT, 99, false);
+    TEST_ASSERT_EQUAL(130, rhythm_now(&r, MONDAY).bpm);
+    for (size_t i = 0; i < RHYTHM_STYLES; i++) TEST_ASSERT_FALSE(rhythm_is_own(&r, i));
+    key(RHYTHM_DRAFT, 32);
+    TEST_ASSERT_EQUAL(0, hits(RHYTHM_DRAFT, KICK));
+}
+
+/* RADIO while a two-bar beat plays its second bar: the draft goes on in the same place, every hit stopped. */
+static void test_the_draft_takes_over_in_time(void)
+{
+    key(RHYTHM_DRAFT, 5);
+    rhythm_toggle(&r, MONDAY, 0, midi_rec, &rec);
+    for (int i = 0; i < 20; i++) rhythm_tick(&r, r.next_us, midi_rec, &rec);
+    int64_t next = r.next_us;
+    rhythm_switch(&r, RHYTHM_DRAFT);
+    TEST_ASSERT_EQUAL(4, r.step);
+    memset(&rec, 0, sizeof(rec));
+    rhythm_tick(&r, next, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(1, note_ons(36));
+    rhythm_tick(&r, r.next_us, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(0, r.sounding);
+    rhythm_toggle(&r, RHYTHM_DRAFT, 0, midi_rec, &rec);
+    rhythm_switch(&r, TECHNO); /* stopped: nothing */
+    TEST_ASSERT_EQUAL(RHYTHM_DRAFT, r.style);
+}
+
 static void test_key_27_keeps(void)
 {
     TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 27));
@@ -240,6 +278,8 @@ int main(void)
     RUN_TEST(test_key_28_is_the_rumble);
     RUN_TEST(test_the_tempo_knob);
     RUN_TEST(test_the_tempo_changes_while_it_plays);
+    RUN_TEST(test_the_draft_leaves_the_buttons_alone);
+    RUN_TEST(test_the_draft_takes_over_in_time);
     RUN_TEST(test_key_27_keeps);
     return UNITY_END();
 }

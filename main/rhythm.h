@@ -13,7 +13,11 @@
  *
  * A beat is one bar of steps, a lane per drum: 'x' a hit, 'X' an accented
  * hit, '.' nothing. Each hit stops when the next step starts. */
-#define RHYTHM_STYLES   8
+#define RHYTHM_STYLES 8
+#define RHYTHM_DRAFT \
+    8 /* a ninth, on no button: the beat being made on the keys (the user, 2026-12-20: making
+                           * one mustn't change a button's). Empty until then. */
+#define RHYTHM_BEATS    9 /* the buttons' and the draft */
 #define RHYTHM_LANES    4
 #define RHYTHM_DRUMS    10 /* rhythm_drum_note's: every drum a beat can have */
 #define RHYTHM_VELOCITY 70 /* most beats; under the keys and drum pads (100), so they are heard over it */
@@ -49,12 +53,12 @@ typedef struct {
 
 typedef struct {
     bool on;
-    size_t style;                     /* the beat playing, RHYTHM_STYLES order (style buttons EF0-EF7) */
-    size_t step;                      /* next step, 0..steps-1 */
-    int64_t next_us;                  /* when it starts */
-    uint16_t sounding;                /* bit per drum: hit not stopped yet */
-    uint8_t own_set;                  /* bit per style: own has the user's beat for it */
-    rhythm_beat_t own[RHYTHM_STYLES]; /* the user's beats, instead of the toy's */
+    size_t style;                    /* the beat playing, RHYTHM_STYLES order (style buttons EF0-EF7) */
+    size_t step;                     /* next step, 0..steps-1 */
+    int64_t next_us;                 /* when it starts */
+    uint16_t sounding;               /* bit per drum: hit not stopped yet */
+    uint16_t own_set;                /* bit per style and the draft: own has the user's beat for it */
+    rhythm_beat_t own[RHYTHM_BEATS]; /* the user's beats, instead of the toy's */
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
@@ -87,6 +91,9 @@ int64_t rhythm_step_us(const rhythm_style_t *s);
 
 /* Starts style's beat, or stops the beat when it's playing. */
 void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send, void *ctx);
+
+/* Style's beat instead of the one playing, on at the same place in the bar; nothing when none plays. */
+void rhythm_switch(rhythm_t *r, size_t style);
 
 /* Call often (every scan): sends what is due by now_us. */
 void rhythm_tick(rhythm_t *r, int64_t now_us, midi_send_fn send, void *ctx);

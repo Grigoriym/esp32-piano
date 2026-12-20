@@ -90,7 +90,7 @@ beat_line_t beat_line_read(const char *line, size_t *style, rhythm_beat_t *beat)
     if (!hex(&p, 2, &sum) || *p != ' ') return BEAT_LINE_BAD;
     p++;
     if (sum_of(p) != sum) return BEAT_LINE_BAD;
-    if (!number(&p, &v[0]) || v[0] >= RHYTHM_STYLES) return BEAT_LINE_BAD;
+    if (!number(&p, &v[0]) || v[0] >= RHYTHM_BEATS) return BEAT_LINE_BAD;
     *style = v[0];
     if (strcmp(p, "-") == 0) return BEAT_LINE_ORIGINAL;
     for (int i = 1; i < 4; i++) {

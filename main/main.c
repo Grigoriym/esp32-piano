@@ -637,10 +637,31 @@ static void check_state(ui_check_t *k)
     k->knob_last = knob_at > press_at;
 }
 
-/* The beat the Beat screen shows and the keys change: the one playing, else the next SELECT's. */
+static void log_beat(size_t style);
+
+/* The beat the Beat screen shows: on RADIO the draft, which the keys change; else the one playing or the next
+ * SELECT's. */
 static size_t shown_beat(void)
 {
+    if (box_radio == 1) return RHYTHM_DRAFT;
     return rhythm.on ? rhythm.style : keymap.style;
+}
+
+/* The drum channel's kit for a beat: the draft has every drum the EDM kit has, after RESET too. */
+static void send_kit(size_t style)
+{
+    uint8_t kit[2] = {0xc0 | DRUM_CH, style == RHYTHM_DRAFT ? EDM_KIT : keymap_kit(style)};
+    send_midi(kit, 2, "drum kit", NULL);
+}
+
+/* RADIO while a beat plays: the draft plays on in its place, to be heard as it's made; back on TAPE it stays,
+ * to play over, until SELECT. Under a playing loop the song's beat stays. */
+static void beat_mode_play(void)
+{
+    if (!rhythm.on || rhythm.style == RHYTHM_DRAFT || looper.state != LOOPER_IDLE) return;
+    send_kit(RHYTHM_DRAFT);
+    rhythm_switch(&rhythm, RHYTHM_DRAFT);
+    log_beat(RHYTHM_DRAFT);
 }
 
 /* RADIO brings the Beat screen up, TAPE the screen before it. The knob still turns to any other. */
@@ -654,6 +675,7 @@ static void beat_mode_screen(void)
     if (radio) {
         before = screen_shown;
         screen_shown = UI_SCREEN_BEAT;
+        beat_mode_play();
     } else if (screen_shown == UI_SCREEN_BEAT) {
         screen_shown = before;
     }
@@ -669,12 +691,20 @@ static void beat_say(const char *text, int64_t for_us)
     beat_note_until = esp_timer_get_time() + for_us;
 }
 
+static bool beat_empty(const rhythm_beat_t *b)
+{
+    uint32_t any = 0;
+    for (size_t d = 0; d < RHYTHM_DRUMS; d++) any |= b->hits[d];
+    return !any;
+}
+
 static void beat_state(ui_beat_t *g)
 {
     _Static_assert(UI_BEAT_DRUMS == RHYTHM_DRUMS, "a row per drum");
     size_t style = shown_beat();
     int steps = rhythm_now(&rhythm, style).steps;
-    int step = rhythm_step_at(&rhythm, esp_timer_get_time());
+    bool plays = rhythm.on && rhythm.style == style;
+    int step = plays ? rhythm_step_at(&rhythm, esp_timer_get_time()) : -1;
     rhythm_beat_t b;
     rhythm_beat(&rhythm, style, &b);
     g->editing = box_radio == 1;
@@ -692,7 +722,14 @@ static void beat_state(ui_beat_t *g)
     _Static_assert(sizeof(g->name) >= RHYTHM_NAME, "a beat's name fits");
     g->named = g->own && b.name[0];
     strncpy(g->name, g->named ? b.name : rhythm_title(style), sizeof(g->name) - 1);
-    if (beat_note_until > esp_timer_get_time()) strncpy(g->note, beat_note, sizeof(g->note) - 1);
+    if (style == RHYTHM_DRAFT) g->named = 1; /* "New beat", not "My New beat" */
+    if (beat_note_until > esp_timer_get_time()) {
+        strncpy(g->note, beat_note, sizeof(g->note) - 1);
+    } else if (g->editing && rhythm.on && !plays) { /* a song's beat plays, not this one */
+        strncpy(g->note, "SELECT twice: hear it", sizeof(g->note) - 1);
+    } else if (g->editing && beat_empty(&b)) {
+        snprintf(g->note, sizeof(g->note), "key 31: copy %s", keymap_button_name(keymap.style));
+    }
 }
 
 /* What the screen shows, from the state of every part. */
@@ -851,20 +888,21 @@ static void log_beat(size_t style)
 /* Changed beats are saved (and logged) once the keys have been quiet this long: a flash write
  * stops both cores for some milliseconds. */
 #define BEAT_SAVE_US 2000000
-static uint8_t beats_unsaved; /* bit per style */
+static uint16_t beats_unsaved; /* bit per style and the draft */
 static int64_t beat_changed_at;
 
 /* The PC's list of beats (docs/beats.html, tools/beats.py reads the log): "OWN   y|n <beat_line.h>" is what a
  * style button has (y: the user's own), told at link-up, on a change and when the PC asks. */
-static uint8_t beats_untold; /* bit per style */
-static int64_t keep_asked;   /* key 27 waits for the PC's answer since; 0: no */
+static uint16_t beats_untold; /* bit per style and the draft */
+#define BEATS_ALL ((1u << RHYTHM_BEATS) - 1)
+static int64_t keep_asked; /* key 27 waits for the PC's answer since; 0: no */
 #define KEEP_WAIT_US 3000000
 #define BEAT_NOTE_US 4000000
 
 static void beat_changed(size_t style, int64_t now)
 {
-    beats_unsaved |= (uint8_t)(1u << style);
-    beats_untold |= (uint8_t)(1u << style);
+    beats_unsaved |= (uint16_t)(1u << style);
+    beats_untold |= (uint16_t)(1u << style);
     beat_changed_at = now;
 }
 
@@ -895,7 +933,7 @@ static void beat_tempo(int64_t now)
     last = now;
     last_style = style;
     if (beat_edit_tempo(&beat_edit, &rhythm, style, metro_bpm_for(mixer.metro), again)) {
-        beats_unsaved |= (uint8_t)(1u << style); /* the PC hears of it once it's saved, not at every step */
+        beats_unsaved |= (uint16_t)(1u << style); /* the PC hears of it once it's saved, not at every step */
         beat_changed_at = now;
     }
     char text[UI_BEAT_NOTE];
@@ -906,6 +944,12 @@ static void beat_tempo(int64_t now)
 /* Key 27: the PC puts the beat in the list and answers "KEPT <what to show>". */
 static void beat_keep(size_t style, int64_t now)
 {
+    rhythm_beat_t b;
+    rhythm_beat(&rhythm, style, &b);
+    if (beat_empty(&b)) {
+        beat_say("empty: not saved", BEAT_NOTE_US);
+        return;
+    }
     if (!midi_link_connected()) {
         beat_say("not saved: PC off", BEAT_NOTE_US);
         return;
@@ -920,7 +964,7 @@ static void beats_link(int64_t now)
 {
     static bool was;
     bool connected = midi_link_connected();
-    if (connected && !was) beats_untold = 0xff;
+    if (connected && !was) beats_untold = BEATS_ALL;
     was = connected;
     char line[MIDI_LINK_LINE];
     while (midi_link_beat(line)) {
@@ -932,7 +976,7 @@ static void beats_link(int64_t now)
             continue;
         }
         if (strcmp(line, "BEAT ?") == 0) {
-            beats_untold = 0xff;
+            beats_untold = BEATS_ALL;
             continue;
         }
         beat_line_t got = beat_line_read(line + 5, &style, &b);
@@ -940,16 +984,21 @@ static void beats_link(int64_t now)
             printf("beats: a garbled line from the PC\n");
             continue;
         }
-        beat_edit_put(&beat_edit, &rhythm, style, got == BEAT_LINE_BEAT ? &b : NULL);
+        const rhythm_beat_t *put = got == BEAT_LINE_BEAT ? &b : NULL;
+        if (style == RHYTHM_DRAFT) {
+            beat_edit_put(&beat_edit, &rhythm, style, put);
+        } else {
+            rhythm_set_own(&rhythm, style, put); /* the undo key is the draft's; the page has its own */
+        }
         beat_changed(style, now);
     }
     if (keep_asked && now - keep_asked > KEEP_WAIT_US) {
         keep_asked = 0;
         beat_say("not saved: no answer", BEAT_NOTE_US);
     }
-    for (size_t i = 0; connected && i < RHYTHM_STYLES; i++) {
+    for (size_t i = 0; connected && i < RHYTHM_BEATS; i++) {
         if (!(beats_untold & (1u << i))) continue;
-        beats_untold &= (uint8_t)~(1u << i);
+        beats_untold &= (uint16_t)~(1u << i);
         beat_tell(rhythm_is_own(&rhythm, i) ? "OWN   y" : "OWN   n", i);
         return;
     }
@@ -958,10 +1007,10 @@ static void beats_link(int64_t now)
 static void beats_save(int64_t now)
 {
     if (!beats_unsaved || now - beat_changed_at < BEAT_SAVE_US) return;
-    for (size_t i = 0; i < RHYTHM_STYLES; i++) {
+    for (size_t i = 0; i < RHYTHM_BEATS; i++) {
         if (!(beats_unsaved & (1u << i))) continue;
-        beats_unsaved &= (uint8_t)~(1u << i);
-        beats_untold |= (uint8_t)(1u << i);
+        beats_unsaved &= (uint16_t)~(1u << i);
+        beats_untold |= (uint16_t)(1u << i);
         log_beat(i);
         beat_store_save(&rhythm, i);
         return; /* one a pass */
@@ -972,8 +1021,7 @@ static void beats_save(int64_t now)
 static void play_drum(int drum)
 {
     if (!rhythm.on) { /* after RESET the drum channel has another kit until SELECT */
-        uint8_t kit[2] = {0xc0 | DRUM_CH, keymap_kit(keymap.style)};
-        send_midi(kit, 2, NULL, NULL);
+        send_kit(RHYTHM_DRAFT);
     }
     uint8_t note = rhythm_drum_note((size_t)drum);
     const uint8_t on[3] = {0x90 | DRUM_CH, note, VELOCITY};
@@ -997,6 +1045,7 @@ static bool beat_key(size_t key, bool down, int64_t now)
     if (box_radio != 1) return false;
     taken |= bit;
     size_t style = shown_beat();
+    beat_edit.button = keymap.style;
     switch (beat_edit_key(&beat_edit, &rhythm, style, key)) {
         case BEAT_EDIT_PICKED: play_drum(beat_edit.drum); break;
         case BEAT_EDIT_CHANGED: beat_changed(style, now); break;
@@ -1022,10 +1071,9 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
         case KEYMAP_REPLAY: looper_replay(&looper, now, send_at, &at); break;
         case KEYMAP_SELECT:
             if (!rhythm.on) { /* the last style's kit: a style button doesn't send it while a beat plays */
-                uint8_t kit[2] = {0xc0 | DRUM_CH, keymap_kit(keymap.style)};
-                send_midi(kit, 2, "drum kit", NULL);
+                send_kit(shown_beat());
             }
-            rhythm_toggle(&rhythm, keymap.style, now, send_at, &at);
+            rhythm_toggle(&rhythm, shown_beat(), now, send_at, &at);
             if (rhythm.on) log_beat(rhythm.style);
             break;
         case KEYMAP_STYLE: break; /* the keys' sound only: a playing beat stays as it is */
