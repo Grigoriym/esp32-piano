@@ -228,7 +228,7 @@ function draftCard() {
   const b = state.draft.beat, card = el('div', { className: 'card' });
   card.dataset.play = 'draft';
   if (!b || !Object.keys(b.drums).length) {
-    card.append(el('div', { className: 'muted', textContent: b ? 'Nothing yet. Switch the toy to RADIO, pick a drum (keys 17-25, 28) and press its steps (keys 1-16).' : 'Not known: the toy is off' }));
+    card.append(el('div', { className: 'muted', textContent: b ? 'Nothing yet. Switch the toy to RADIO, pick a drum (keys 17-26) and press its steps (keys 1-16).' : 'Not known: the toy is off' }));
     return card;
   }
   const inList = saved(b);
@@ -237,7 +237,7 @@ function draftCard() {
     const r = await ask({ do: 'add', beat: { ...copy(b), name: '' } });
     if (r.ok) toast(`Saved as ${r.beat.name}`);
   } }));
-  card.append(el('h3', { textContent: inList ? inList.name : 'Not saved yet (key 27 saves it)' }), el('div', { className: 'muted small', textContent: facts(b) }), mini(b), row);
+  card.append(el('h3', { textContent: inList ? inList.name : 'Not saved yet (key 28 saves it)' }), el('div', { className: 'muted small', textContent: facts(b) }), mini(b), row);
   return card;
 }
 function savedCard(b) {

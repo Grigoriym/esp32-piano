@@ -71,7 +71,7 @@ assert s.put(4, BEAT) and s.buttons[4] == {"own": True, "beat": BEAT}
 assert s.put(4, None) and not s.buttons[4]["own"]
 assert s.put(B.DRAFT, BEAT) and s.state()["draft"]["own"] and len(s.state()["buttons"]) == 8
 
-# Key 27, pressed twice: once in the list.
+# Key 28, pressed twice: once in the list.
 log(f"KEEP  {B.to_line(0, BEAT)}")
 wait(lambda: len(kept) == 1)
 log(f"KEEP  {B.to_line(3, BEAT)}")

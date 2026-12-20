@@ -6,15 +6,14 @@
 
 /* Making a beat on the keys (2026-12-19, the user's ask; tried first in docs/beat-maker.html, layout B):
  * with the TAPE/RADIO switch on RADIO, keys 1-16 switch the picked drum's 16 steps on and off and
- * keys 17-25 pick the drum. Timing doesn't matter: the beat plays the steps. Pure, host-tested.
+ * keys 17-26 pick the drum. Timing doesn't matter: the beat plays the steps. Pure, host-tested.
  *
  * It changes RHYTHM_DRAFT, a beat of its own on no button (until 2026-12-20 the style button's): a beat goes
  * on a button only from the PC's page. main.c keeps them all over a power-off (beat_store.h). One step back with the undo key, pressed again forward. */
 #define BEAT_EDIT_STEPS        16 /* keys 1-16 (0-15 here) */
-#define BEAT_EDIT_KEY_DRUM     16 /* keys 17-25: rhythm_drum_t order */
-#define BEAT_EDIT_KEY_BAR      25 /* key 26: the other bar of a two-bar beat */
-#define BEAT_EDIT_KEY_KEEP     26 /* key 27: into the PC's list (docs/beats.html) */
-#define BEAT_EDIT_KEY_RUMBLE   27 /* key 28: the 10th drum; key 26 was taken when it came */
+#define BEAT_EDIT_KEY_DRUM     16 /* keys 17-26: rhythm_drum_note's order */
+#define BEAT_EDIT_KEY_BAR      26 /* key 27: the other bar of a two-bar beat */
+#define BEAT_EDIT_KEY_KEEP     27 /* key 28: into the PC's list (docs/beats.html) */
 #define BEAT_EDIT_KEY_UNDO     29 /* key 30 */
 #define BEAT_EDIT_KEY_ORIGINAL 30 /* key 31: the draft from the style button's beat */
 #define BEAT_EDIT_KEY_EMPTY    31 /* key 32 */

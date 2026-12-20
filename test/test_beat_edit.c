@@ -106,11 +106,11 @@ static void test_the_original_comes_back_and_can_be_undone(void)
 
 static void test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat(void)
 {
-    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 26)); /* one bar */
+    TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, 27)); /* one bar */
     uint32_t was = hits(MONDAY, KICK);
     key(MONDAY, 2);
     TEST_ASSERT_EQUAL_HEX32(was | 1u << 1, hits(MONDAY, KICK));
-    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(MONDAY, 26));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(MONDAY, 27));
     TEST_ASSERT_EQUAL(1, beat_edit_bar(&e, &r, MONDAY));
     key(MONDAY, 2);
     TEST_ASSERT_EQUAL_HEX32(was | 1u << 1 | 1u << 17, hits(MONDAY, KICK));
@@ -151,7 +151,7 @@ static void test_a_beat_from_the_list_on_another_button(void)
     TEST_ASSERT_EQUAL(32, now.steps);
     TEST_ASSERT_EQUAL(rhythm_style(MONDAY)->velocity, now.velocity);
     TEST_ASSERT_EQUAL_STRING("TECHNO", now.name);
-    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(TECHNO, 26)); /* two bars now */
+    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(TECHNO, 27)); /* two bars now */
     TEST_ASSERT_EQUAL(BEAT_EDIT_CHANGED, key(TECHNO, 32));
     TEST_ASSERT_EQUAL(100, rhythm_now(&r, TECHNO).bpm); /* empty, but still its tempo */
     beat_edit_put(&e, &r, TECHNO, &b);
@@ -179,11 +179,11 @@ static void test_a_shorter_beat_while_playing(void)
     }
 }
 
-static void test_key_28_is_the_rumble(void)
+static void test_key_26_is_the_rumble(void)
 {
     TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(TECHNO, 25));
     TEST_ASSERT_EQUAL_STRING("claves", rhythm_drum_name((size_t)e.drum));
-    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(TECHNO, 28));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_PICKED, key(TECHNO, 26));
     TEST_ASSERT_EQUAL_STRING("rumble", rhythm_drum_name((size_t)e.drum));
     key(TECHNO, 2);
     rhythm_toggle(&r, TECHNO, 0, midi_rec, &rec);
@@ -257,9 +257,9 @@ static void test_the_draft_takes_over_in_time(void)
     TEST_ASSERT_EQUAL(RHYTHM_DRAFT, r.style);
 }
 
-static void test_key_27_keeps(void)
+static void test_key_28_keeps(void)
 {
-    TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 27));
+    TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 28));
     TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO));
 }
 
@@ -275,11 +275,11 @@ int main(void)
     RUN_TEST(test_a_hit_removed_while_it_sounds_is_stopped);
     RUN_TEST(test_a_beat_from_the_list_on_another_button);
     RUN_TEST(test_a_shorter_beat_while_playing);
-    RUN_TEST(test_key_28_is_the_rumble);
+    RUN_TEST(test_key_26_is_the_rumble);
     RUN_TEST(test_the_tempo_knob);
     RUN_TEST(test_the_tempo_changes_while_it_plays);
     RUN_TEST(test_the_draft_leaves_the_buttons_alone);
     RUN_TEST(test_the_draft_takes_over_in_time);
-    RUN_TEST(test_key_27_keeps);
+    RUN_TEST(test_key_28_keeps);
     return UNITY_END();
 }

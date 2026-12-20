@@ -112,7 +112,7 @@ typedef struct {
     int own;                                           /* the user's own, not the toy's */
     int named;                                         /* name is the beat's own, from the PC's list */
     char name[16];                                     /* "Breakbeat" */
-    char note[UI_BEAT_NOTE];                           /* about key 27, instead of the hint; "": none */
+    char note[UI_BEAT_NOTE];                           /* about key 28, instead of the hint; "": none */
 } ui_beat_t;
 
 /* Where the grid sits, for the tests. */
