@@ -191,6 +191,34 @@ static void test_key_28_is_the_rumble(void)
     TEST_ASSERT_EQUAL(1, note_ons(35));
 }
 
+/* One turn of the knob is many steps: undo takes the whole turn back. */
+static void test_the_tempo_knob(void)
+{
+    TEST_ASSERT_TRUE(beat_edit_tempo(&e, &r, TECHNO, 140, false));
+    TEST_ASSERT_TRUE(beat_edit_tempo(&e, &r, TECHNO, 141, true));
+    TEST_ASSERT_TRUE(beat_edit_tempo(&e, &r, TECHNO, 150, true));
+    TEST_ASSERT_FALSE(beat_edit_tempo(&e, &r, TECHNO, 150, true));
+    TEST_ASSERT_EQUAL(150, rhythm_now(&r, TECHNO).bpm);
+    TEST_ASSERT_EQUAL_HEX32(0x1111, hits(TECHNO, KICK)); /* the steps stay */
+    key(TECHNO, 30);
+    TEST_ASSERT_EQUAL(130, rhythm_now(&r, TECHNO).bpm);
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO));
+    beat_edit_tempo(&e, &r, TECHNO, 1000, false);
+    TEST_ASSERT_EQUAL(RHYTHM_BPM_MAX, rhythm_now(&r, TECHNO).bpm);
+}
+
+/* Turned while it plays: the next step comes at its time, the one after at the new tempo. */
+static void test_the_tempo_changes_while_it_plays(void)
+{
+    rhythm_toggle(&r, TECHNO, 0, midi_rec, &rec);
+    rhythm_tick(&r, 0, midi_rec, &rec);
+    int64_t next = r.next_us;
+    beat_edit_tempo(&e, &r, TECHNO, 100, false);
+    TEST_ASSERT_EQUAL_INT64(next, r.next_us);
+    rhythm_tick(&r, next, midi_rec, &rec);
+    TEST_ASSERT_EQUAL_INT64(next + 150000, r.next_us);
+}
+
 static void test_key_27_keeps(void)
 {
     TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 27));
@@ -210,6 +238,8 @@ int main(void)
     RUN_TEST(test_a_beat_from_the_list_on_another_button);
     RUN_TEST(test_a_shorter_beat_while_playing);
     RUN_TEST(test_key_28_is_the_rumble);
+    RUN_TEST(test_the_tempo_knob);
+    RUN_TEST(test_the_tempo_changes_while_it_plays);
     RUN_TEST(test_key_27_keeps);
     return UNITY_END();
 }

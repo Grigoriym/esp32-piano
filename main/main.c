@@ -475,12 +475,20 @@ static void bbox_read(void)
     }
 }
 
+#define TEMPO_TURN_US 1000000 /* a knob still this long after its last turn: the next is a new turn */
+static bool tempo_turned;     /* the Metro tempo knob, by hand: beat_tempo() */
+
 static void pot_reading(size_t i, int raw, int64_t now)
 {
     if (!mixer_feed(&mixer, (mixer_pot_t)i, raw, now)) return;
     printf("POT   %s %u\n", POT_NAME[i], (unsigned)mixer.pot[i]);
     if (i != MIXER_BEAT && i != MIXER_METRO) fx_due[i] = true;
-    if (i == MIXER_METRO) metro_set_bpm(&metro, metro_bpm_for(mixer.metro));
+    if (i == MIXER_METRO) {
+        metro_set_bpm(&metro, metro_bpm_for(mixer.metro));
+        /* A turn, not the first reading after boot or a one-level hop: those mustn't touch a beat. */
+        int64_t turned = mixer.moved_us[MIXER_METRO];
+        tempo_turned = turned && now - turned < TEMPO_TURN_US;
+    }
 }
 
 /* The ADS1115 pots: one step of each board. */
@@ -869,6 +877,32 @@ static void beat_tell(const char *what, size_t style)
     printf("%s %s\n", what, line);
 }
 
+/* On RADIO the Metro tempo knob is the tempo of the beat being made (the user, 2026-12-20). Not under a
+ * playing loop: its length is fixed, the beat would run away from it. */
+static void beat_tempo(int64_t now)
+{
+    static int64_t last;
+    static size_t last_style;
+    if (!tempo_turned) return;
+    tempo_turned = false;
+    if (box_radio != 1) return;
+    if (looper.state == LOOPER_PLAYING || looper.state == LOOPER_RECORDING) {
+        beat_say("tempo: stop the loop", BEAT_NOTE_US);
+        return;
+    }
+    size_t style = shown_beat();
+    bool again = last && now - last < TEMPO_TURN_US && style == last_style;
+    last = now;
+    last_style = style;
+    if (beat_edit_tempo(&beat_edit, &rhythm, style, metro_bpm_for(mixer.metro), again)) {
+        beats_unsaved |= (uint8_t)(1u << style); /* the PC hears of it once it's saved, not at every step */
+        beat_changed_at = now;
+    }
+    char text[UI_BEAT_NOTE];
+    snprintf(text, sizeof(text), "tempo %d bpm", rhythm_now(&rhythm, style).bpm);
+    beat_say(text, BEAT_NOTE_US / 2);
+}
+
 /* Key 27: the PC puts the beat in the list and answers "KEPT <what to show>". */
 static void beat_keep(size_t style, int64_t now)
 {
@@ -927,6 +961,7 @@ static void beats_save(int64_t now)
     for (size_t i = 0; i < RHYTHM_STYLES; i++) {
         if (!(beats_unsaved & (1u << i))) continue;
         beats_unsaved &= (uint8_t)~(1u << i);
+        beats_untold |= (uint8_t)(1u << i);
         log_beat(i);
         beat_store_save(&rhythm, i);
         return; /* one a pass */
@@ -1259,6 +1294,7 @@ void app_main(void)
             log_layer(frozen);
         }
         layers_pump(t);
+        beat_tempo(t);
         beats_link(t);
         beats_save(t);
         dots_run(t);

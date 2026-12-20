@@ -209,7 +209,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
   order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
   riffs page and `render_riffs.py` play it. A style's `STYLES` entry changed later doesn't touch a saved own beat.
-  An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
+  On RADIO the Metro tempo knob sets the beat's tempo (`beat_tempo`, 2026-12-20; a real turn only, not under a playing
+  loop); on TAPE it's the metronome's alone. An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
   through `rhythm_now()`, not `rhythm_style()`**.
 - **My beats** (2026-12-20, the user's ask): `docs/beats.html` at http://127.0.0.1:21929/beats (while the service runs;
   right-click Chicco Piano in the app menu): what each style button has, and the saved beats: listen, put on a button,

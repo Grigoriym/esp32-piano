@@ -42,5 +42,9 @@ int beat_edit_bar(const beat_edit_t *e, const rhythm_t *r, size_t style);
 /* Key 0-31 pressed, for style's beat in r. */
 beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size_t key);
 
+/* The Metro tempo knob on RADIO: style's beat at bpm (held within the range). again: the same turn of the
+ * knob goes on, so the undo key takes the whole turn back. False: it had that tempo. */
+bool beat_edit_tempo(beat_edit_t *e, rhythm_t *r, size_t style, int bpm, bool again);
+
 /* A beat from the PC's list for style (NULL: the toy's own again); the undo key takes it back. */
 void beat_edit_put(beat_edit_t *e, rhythm_t *r, size_t style, const rhythm_beat_t *beat);

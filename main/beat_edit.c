@@ -77,3 +77,17 @@ void beat_edit_put(beat_edit_t *e, rhythm_t *r, size_t style, const rhythm_beat_
     remember(e, r, style);
     rhythm_set_own(r, style, beat);
 }
+
+bool beat_edit_tempo(beat_edit_t *e, rhythm_t *r, size_t style, int bpm, bool again)
+{
+    if (style >= RHYTHM_STYLES) return false;
+    if (bpm < RHYTHM_BPM_MIN) bpm = RHYTHM_BPM_MIN;
+    if (bpm > RHYTHM_BPM_MAX) bpm = RHYTHM_BPM_MAX;
+    rhythm_beat_t b;
+    rhythm_beat(r, style, &b);
+    if (b.bpm == bpm) return false;
+    if (!again || !e->can_undo || e->undo_style != style) remember(e, r, style);
+    b.bpm = (uint8_t)bpm;
+    rhythm_set_own(r, style, &b);
+    return true;
+}
