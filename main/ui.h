@@ -88,7 +88,7 @@ typedef struct {
 #define UI_CHECK_POTS 10
 typedef struct {
     int pot[UI_CHECK_POTS];   /* 0..127, in the plate's order: beat keys filter, reverb pluck glide release,
-                               tremolo, metro tempo, metro volume */
+                               tremolo drive phaser (beat tempo on RADIO) */
     int pot_hot;              /* bit per pot: changed just now */
     int box_volume, box_tone; /* 0..100; -1: not read yet */
     int box_radio;            /* 1 radio, 0 tape, -1 not read yet */

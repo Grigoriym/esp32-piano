@@ -26,7 +26,7 @@
  *   GHOST? <names>  the pressed set contains a rectangle; one of them may be fake
  *   MIDI  <what>   what was sent (or "(not connected)")
  *   KNOB  CW / CCW / PRESS
- *   POT   beat|click|keys|filter|reverb|metro|pluck|glide|release|tremolo <level>   a pot turned (0-127)
+ *   POT   beat|drive|keys|filter|reverb|phaser|pluck|glide|release|tremolo <level>   a pot turned (0-127; phaser on RADIO: beat tempo)
  *   BBOX  volume|tone <percent> / switch tape|radio   the boom box's own sliders and switch (volume = the master, tone = tools/tone.py)
  * Changes are reported after DEBOUNCE equal scans in a row.
  *
@@ -108,15 +108,15 @@
 #define FX_PERIOD_US    30000 /* the filter and reverb are sent at most this often */
 #define LEDS_PERIOD_US  20000 /* the strip is redrawn this often (when it changed) */
 
-/* The metronome's two pots on ADC1 (ADC2 doesn't work with WiFi on); the rest on the ADS1115s
+/* Two pots on ADC1 (ADC2 doesn't work with WiFi on); the rest on the ADS1115s
  * (2026-11-09: D32, D34, D35 and VP are free since). */
 #define ADC_POTS 2
 static const struct {
     mixer_pot_t pot;
     adc_channel_t ch;
 } ADC_POT[ADC_POTS] = {
-    {MIXER_METRO, ADC_CHANNEL_0}, /* GPIO1: the bottom row's last knob */
-    {MIXER_DRIVE, ADC_CHANNEL_1}, /* GPIO2: the bottom row's middle (the user swapped them, 2026-12-17) */
+    {MIXER_PHASER, ADC_CHANNEL_0}, /* GPIO1: the bottom row's last knob */
+    {MIXER_DRIVE, ADC_CHANNEL_1},  /* GPIO2: the bottom row's middle (the user swapped them, 2026-12-17) */
 };
 /* Each ADS1115's A0-A3. */
 static const mixer_pot_t ADS_POT[ADS_N][4] = {
@@ -124,8 +124,8 @@ static const mixer_pot_t ADS_POT[ADS_N][4] = {
     {MIXER_BEAT, MIXER_KEYS, MIXER_FILTER, MIXER_REVERB},
 };
 /* The knobs' names, the same everywhere: cheat sheet, Check screen, this log (2026-12-17, the user's ask). */
-static const char *const POT_NAME[MIXER_POTS] = {"beat",        "drive", "keys",  "filter",  "reverb",
-                                                 "metro tempo", "pluck", "glide", "release", "tremolo"};
+static const char *const POT_NAME[MIXER_POTS] = {"beat",   "drive", "keys",  "filter",  "reverb",
+                                                 "phaser", "pluck", "glide", "release", "tremolo"};
 
 static keymap_t keymap;
 static demo_t demo;
@@ -471,22 +471,23 @@ static void bbox_read(void)
         shown = level;
         printf("BBOX  switch %s\n", level ? "radio" : "tape");
         box_radio = level;
+        mixer_radio(&mixer, level);
         box_at[2] = esp_timer_get_time();
     }
 }
 
 #define TEMPO_TURN_US 1000000 /* a knob still this long after its last turn: the next is a new turn */
-static bool tempo_turned;     /* the Metro tempo knob, by hand: beat_tempo() */
+static bool tempo_turned;     /* the Phaser knob on RADIO, by hand: beat_tempo() */
 
 static void pot_reading(size_t i, int raw, int64_t now)
 {
     if (!mixer_feed(&mixer, (mixer_pot_t)i, raw, now)) return;
-    printf("POT   %s %u\n", POT_NAME[i], (unsigned)mixer.pot[i]);
-    if (i != MIXER_BEAT && i != MIXER_METRO) fx_due[i] = true;
-    if (i == MIXER_METRO) {
-        metro_set_bpm(&metro, metro_bpm_for(mixer.metro));
+    bool tempo = i == MIXER_PHASER && box_radio == 1;
+    printf("POT   %s %u\n", tempo ? "beat tempo" : POT_NAME[i], (unsigned)mixer.pot[i]);
+    if (i != MIXER_BEAT && !tempo) fx_due[i] = true;
+    if (tempo) {
         /* A turn, not the first reading after boot or a one-level hop: those mustn't touch a beat. */
-        int64_t turned = mixer.moved_us[MIXER_METRO];
+        int64_t turned = mixer.moved_us[MIXER_PHASER];
         tempo_turned = turned && now - turned < TEMPO_TURN_US;
     }
 }
@@ -521,7 +522,7 @@ static void pots_read(int64_t now)
     static bool was_connected;
     bool connected = midi_link_connected();
     if (connected && !was_connected) {
-        for (size_t i = 0; i < MIXER_POTS; i++) fx_due[i] = i != MIXER_BEAT && i != MIXER_METRO;
+        for (size_t i = 0; i < MIXER_POTS; i++) fx_due[i] = i != MIXER_BEAT;
         mixer.shape_sent = -1; /* the pluck's envelope too */
         if (metro.on) metro_setup(send_midi, NULL);
         mixer_send_click(&mixer, send_midi, NULL);
@@ -542,7 +543,8 @@ static void pots_read(int64_t now)
         fx_due[i] = false;
         fx_sent = now;
         mixer_send_fx(&mixer, (mixer_pot_t)i, send_midi, NULL);
-        looper_pot(&looper, now, (int)i, mixer.pot[i]); /* a layer being recorded keeps the move */
+        looper_pot(&looper, now, (int)i,
+                   mixer_level(&mixer, (mixer_pot_t)i)); /* a layer being recorded keeps the move */
     }
 }
 
@@ -615,10 +617,10 @@ static void check_state(ui_check_t *k)
     /* The plate's order: rows 3-4-3, each from the left (the user, 2026-12-14). */
     static const mixer_pot_t ORDER[UI_CHECK_POTS] = {MIXER_BEAT,  MIXER_KEYS,  MIXER_FILTER,  MIXER_REVERB,
                                                      MIXER_PLUCK, MIXER_GLIDE, MIXER_RELEASE, MIXER_TREMOLO,
-                                                     MIXER_DRIVE, MIXER_METRO};
+                                                     MIXER_DRIVE, MIXER_PHASER};
     int64_t now = esp_timer_get_time();
     for (int i = 0; i < UI_CHECK_POTS; i++) {
-        k->pot[i] = mixer.pot[ORDER[i]];
+        k->pot[i] = box_radio == 1 ? mixer.pot[ORDER[i]] : mixer_level(&mixer, ORDER[i]);
         int64_t t = mixer.changed_us[ORDER[i]];
         if (t && now - t < CHECK_HOT_US) k->pot_hot |= 1 << i;
     }
@@ -915,7 +917,15 @@ static void beat_tell(const char *what, size_t style)
     printf("%s %s\n", what, line);
 }
 
-/* On RADIO the Metro tempo knob is the tempo of the beat being made (the user, 2026-12-20). Not under a
+/* The metronome's own tempo (no beat plays) is the beat's that SELECT would start; its knob became the Phaser
+ * (the user, 2026-12-20). A loop keeps the tempo it was recorded at. */
+static void metro_follow(void)
+{
+    if (!rhythm.on && (looper.state != LOOPER_IDLE || looper.n_layers > 0)) return;
+    metro_set_bpm(&metro, rhythm_now(&rhythm, rhythm.on ? rhythm.style : shown_beat()).bpm);
+}
+
+/* On RADIO the Phaser knob is the tempo of the beat being made (the user, 2026-12-20). Not under a
  * playing loop: its length is fixed, the beat would run away from it. */
 static void beat_tempo(int64_t now)
 {
@@ -932,7 +942,7 @@ static void beat_tempo(int64_t now)
     bool again = last && now - last < TEMPO_TURN_US && style == last_style;
     last = now;
     last_style = style;
-    if (beat_edit_tempo(&beat_edit, &rhythm, style, metro_bpm_for(mixer.metro), again)) {
+    if (beat_edit_tempo(&beat_edit, &rhythm, style, metro_bpm_for(mixer.pot[MIXER_PHASER]), again)) {
         beats_unsaved |= (uint16_t)(1u << style); /* the PC hears of it once it's saved, not at every step */
         beat_changed_at = now;
     }
@@ -1311,7 +1321,7 @@ void app_main(void)
         looper_tick(&looper, ahead, send_at, &looper.due_us);
         pass_mark(t, ahead);
         rhythm_tick(&rhythm, ahead, send_beat, &beat_due);
-        /* The metronome: on the beat's grid while it plays, else its own at pot 6's tempo. */
+        /* The metronome: on the beat's grid while it plays, else its own (metro_follow). */
         if (rhythm.on) {
             const rhythm_style_t st = rhythm_now(&rhythm, rhythm.style);
             int64_t step = rhythm_step_us(&st);
@@ -1343,6 +1353,7 @@ void app_main(void)
         }
         layers_pump(t);
         beat_tempo(t);
+        metro_follow();
         beats_link(t);
         beats_save(t);
         dots_run(t);

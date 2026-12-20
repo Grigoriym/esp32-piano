@@ -4,7 +4,7 @@
  *
  * A woodblock on its own channel (METRO_CH), so the looper never records it and
  * the beat pot doesn't touch it; dry: no reverb, no filter (the user). The first
- * beat of a bar clicks higher. Pot 6 sets its tempo, METRO_MIN_BPM to
+ * beat of a bar clicks higher. Its tempo is the chosen beat's, METRO_MIN_BPM to
  * METRO_MAX_BPM, pot 2 its volume (the user, 2026-11-06). While the
  * beat plays it follows the beat's grid instead, which main.c gives it every scan. Sent MIDI_LINK_LEAD_US ahead like the beat: ctx points to
  * due_us, set before each message.
@@ -35,7 +35,7 @@ typedef struct {
     int64_t prev_us;   /* the one before */
     bool prev_bar;
     int64_t due_us; /* when the message being sent should sound */
-    int bpm;        /* its own tempo (pot 6); 0: not read yet, 120 */
+    int bpm;        /* its own tempo; 0: not set yet, 120 */
 } metro_t;
 
 /* Turns it on (its own grid starts at at_us) or off. */
@@ -45,10 +45,10 @@ void metro_toggle(metro_t *m, int64_t at_us, midi_send_fn send, void *ctx);
  * when the PC link comes up. */
 void metro_setup(midi_send_fn send, void *ctx);
 
-/* A pot level (0-127) as a tempo. */
+/* A pot level (0-127) as a tempo (a beat's, on RADIO). */
 int metro_bpm_for(int level);
 
-/* Pot 6 moved: a running metronome carries on from its last click at the new tempo,
+/* Another tempo: a running metronome carries on from its last click at the new tempo,
  * the bar counting on. */
 void metro_set_bpm(metro_t *m, int bpm);
 

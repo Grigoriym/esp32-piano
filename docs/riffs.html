@@ -763,7 +763,6 @@ const PIECES = [
     metronome: true,
     drive: 44,
     beat_level: 125,
-    metro_tempo: 127,
     about: 'Your own loop (2026-12-17) on DISCO, the eighties drum machine at 130 bpm with the metronome, played again and built up to four layers: the Arp octave bass, a melody of single keys with Arp, Echo and Pump, then (Claude\'s suggestion) a high hook with Echo and Octave and a pumping pad with Chord and Pump. Saved from what the toy played (songs/2026-12-17-song-11.mid, two passes; the first two-layer capture is in git). "As the toy plays it" has the knobs, Drive, Arp, Echo, Octave and Chord; not the Pump.',
     bpm: 130,
     bars: 4,
@@ -885,7 +884,6 @@ const PIECES = [
     button: 'DISCO',
     beat: 'MONDAY',
     metronome: true,
-    metro_tempo: 127,
     about: 'Your own loop (2026-12-20) on DISCO, the Eighties beat at 130 bpm with the metronome: three layers in the mood of Bronski Beat\'s Smalltown Boy, not its notes. Held octaves in the bass, one-key chords, a slow high tune with Echo. Saved from what the toy played (songs/2026-12-20-song-13.mid). The tune and chords follow Claude\'s suggestion; the suggested bass hopped low-high, you held both keys, and that is what is saved. Wide is not recorded by the looper, so the chords loop back thinner than they were played.',
     bpm: 130,
     bars: 4,
@@ -927,6 +925,34 @@ const PIECES = [
       ['Bass', 'No chicks, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
       ['Cold chords', 'Chicks 2 and 8 on, knobs as in its layer. RECORD, hold 8, 6, 10, 7, a bar each, RECORD.'],
       ['Lonely tune', 'Chick 1 on, knobs as in its layer. RECORD, play the tune, RECORD.'],
+    ],
+  },
+  {
+    name: '#20 Song #14',
+    compact: true,
+    button: 'DISCO',
+    beat: 'MONDAY',
+    metronome: true,
+    beat_level: 127,
+    about: 'Your own loop (2026-12-20) on DISCO, the Eighties beat at 130 bpm with the metronome: one layer, a held-note bass with Echo and Pump, some Pluck and Drive. Saved from what the toy played (songs/2026-12-20-song-14.mid). "As the toy plays it" has the knobs, Drive and Echo; not the Pump.',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'Am', 'Am', 'Am'],
+    layers: [
+      {
+        name: 'Bass',
+        color: 'bass',
+        hand: 'one finger, keys 1 to 7',
+        program: 81,
+        chicks: ['Echo', 'Pump'],
+        fx: { keys: 127, filter: 95, reverb: 0, pluck: 76, release: 44, tremolo: 0, glide: 0, drive: 55 },
+        tip: 'Chicks 1 (Echo) and 5 (Pump) on. Bar 1: key 1 held. Bar 2: key 7 held. Bar 3: key 4, key 5 on beat 3. Bar 4: key 3, key 6 on beat 3, key 5 on beat 4.',
+        notes: '0:1/16 16:7/16 32:4/9 40:5/8 48:3/8 56:6/5 60:5/4',
+      },
+    ],
+    plan: [
+      ['Start', 'DISCO, SELECT for the Eighties beat, FROG for the metronome.'],
+      ['Bass', 'Chicks 1 and 5 on, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
     ],
   },
 ];
@@ -1144,24 +1170,26 @@ const CHICK_NUM = { Echo: 1, Chord: 2, Octave: 3, Arp: 4, Pump: 5, Gate: 6, Sub:
   Hold: 2, Rise: 5, Tape: 6, Stutter: 7 }; /* the second row: those chicks until 2026-12-17, in older songs */
 /* The 10 knobs as they sit on the boom box plate, rows of 3, 4, 3 (docs/cheatsheet.html, the toy's Check
  * screen; the user, 2026-12-17: "we have a structure", "all pots should be visible"), in the toy's 0-127.
- * Beat and Metro tempo act on the whole song: the piece's beat_level, metro_tempo; the others each
+ * Beat acts on the whole song: the piece's beat_level; the others each
  * layer's own (its fx). Drive was on the whole song until 2026-12-19: those songs have the piece's drive. NEUTRAL: where the knob does nothing (drawn faint). */
 const PLATE = [
   [['beat', 'Beat'], ['keys', 'Keys'], ['filter', 'Filter']],
   [['reverb', 'Reverb'], ['pluck', 'Pluck'], ['glide', 'Glide'], ['release', 'Release']],
-  [['tremolo', 'Tremolo'], ['drive', 'Drive'], ['metro', 'Metro tempo']],
+  [['tremolo', 'Tremolo'], ['drive', 'Drive'], ['phaser', 'Phaser']],
 ];
-const SONG_KNOBS = { beat: 'beat_level', metro: 'metro_tempo' };
-const NEUTRAL = { keys: 127, filter: 127, pluck: 0, glide: 0, release: 64, tremolo: 0, drive: 0 };
-/* A knob's level for a layer of a piece; null: not saved (older songs). Drive was added 2026-12-17: 0 before. */
+const SONG_KNOBS = { beat: 'beat_level' };
+const NEUTRAL = { keys: 127, filter: 127, pluck: 0, glide: 0, release: 64, tremolo: 0, drive: 0, phaser: 0 };
+/* A knob's level for a layer of a piece; null: not saved (older songs). Drive was added 2026-12-17, Phaser 2026-12-20
+ * (its knob was the metronome's tempo, which the beat sets): 0 before. */
 function knobLevel(key, layer, piece) {
   if (key === 'drive') return layer.fx?.drive ?? piece.drive ?? 0;
+  if (key === 'phaser') return layer.fx?.phaser ?? 0;
   if (SONG_KNOBS[key]) return piece[SONG_KNOBS[key]] ?? null;
   return layer.fx ? (layer.fx[key] ?? null) : null;
 }
 /* Under a knob: its position in words, or why there is no number. */
 function knobNote(key, v, piece) {
-  if (v == null) return key === 'metro' && piece.beat ? `the beat sets it: ${piece.bpm} bpm` : 'not saved';
+  if (v == null) return 'not saved';
   return knobWord(v) + (SONG_KNOBS[key] || (key === 'drive' && piece.drive) ? ', whole song' : '');
 }
 function knobWord(v) {

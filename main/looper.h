@@ -43,13 +43,13 @@
  * back, at the next bar line while the beat or the metronome runs, else at once: the layer stays in
  * the loop, only its notes aren't sent. Muting stops its notes still sounding (its drums ring out).
  *
- * Pot moves (drive, keys fader, filter, reverb: looper_pot) made while recording a layer are
+ * Pot moves (drive, keys fader, filter, reverb, phaser: looper_pot) made while recording a layer are
  * part of it (the user, 2026-11-07: a reverb turned during a take was lost): stored as
  * CC LOOPER_POT_CC + the pot, played back as what that pot sends, on the layer's channel.
  * The first move in a take also stores where the pot was at the take's start, so the
  * layer goes back to it each time round. */
 #define LOOPER_POT_CC     102  /* + mixer_pot_t: an undefined CC, never sent as is */
-#define LOOPER_POTS       4    /* drive, keys fader, filter, reverb: mixer_pot_t 1-4 */
+#define LOOPER_POTS       5    /* drive, keys fader, filter, reverb, phaser: mixer_pot_t 1-5 */
 #define LOOPER_MAX_EVENTS 4096 /* was 1024: Arp + Echo make ~500 a pass */
 #define LOOPER_LAYERS     LOOP_CHANNELS
 #define LOOPER_DUB_EVENTS 2048 /* the layer being added, until closed (512 cut one) */

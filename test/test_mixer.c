@@ -74,14 +74,14 @@ static void test_turning_is_followed(void)
 
 static void test_a_pot_left_alone_holds_against_a_one_level_hop(void)
 {
-    turn(MIXER_METRO, 74, 10);
-    TEST_ASSERT_EQUAL(74, m.pot[MIXER_METRO]);
-    turn(MIXER_METRO, 75, 10 + MIXER_SETTLE_US); /* left alone, then a hop: held */
-    TEST_ASSERT_EQUAL(74, m.pot[MIXER_METRO]);
-    turn(MIXER_METRO, 76, 20 + MIXER_SETTLE_US); /* turned: it moves */
-    TEST_ASSERT_EQUAL(76, m.pot[MIXER_METRO]);
-    turn(MIXER_METRO, 75, 30 + MIXER_SETTLE_US); /* and follows every level while turned */
-    TEST_ASSERT_EQUAL(75, m.pot[MIXER_METRO]);
+    turn(MIXER_PHASER, 74, 10);
+    TEST_ASSERT_EQUAL(74, m.pot[MIXER_PHASER]);
+    turn(MIXER_PHASER, 75, 10 + MIXER_SETTLE_US); /* left alone, then a hop: held */
+    TEST_ASSERT_EQUAL(74, m.pot[MIXER_PHASER]);
+    turn(MIXER_PHASER, 76, 20 + MIXER_SETTLE_US); /* turned: it moves */
+    TEST_ASSERT_EQUAL(76, m.pot[MIXER_PHASER]);
+    turn(MIXER_PHASER, 75, 30 + MIXER_SETTLE_US); /* and follows every level while turned */
+    TEST_ASSERT_EQUAL(75, m.pot[MIXER_PHASER]);
 }
 
 static void test_a_one_level_hop_is_not_a_turn(void)
@@ -225,14 +225,15 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     m.reverb = 127;
     m.keys = 30; /* pot 3, the live keys' fader */
     m.drive = 70;
+    m.phaser = 50;
     mixer_freeze_layer(&m, 1, midi_rec, &r);
-    /* the fader, the pluck's envelope (5 NRPNs), filter, pluck, release, tremolo, glide (3 CCs), drive, reverb,
+    /* the fader, the pluck's envelope (5 NRPNs), filter, pluck, release, tremolo, glide (3 CCs), drive, phaser, reverb,
      * on the layer's own channel, then the same on its echo channel */
-    TEST_ASSERT_EQUAL(90, r.n);
-    for (size_t i = 0; i < 45; i++) {
-        TEST_ASSERT_EQUAL_HEX8((r.e[i].msg[0] & 0xf0) | LOOP_ECHO_CH(1), r.e[45 + i].msg[0]);
-        TEST_ASSERT_EQUAL(r.e[i].msg[1], r.e[45 + i].msg[1]);
-        TEST_ASSERT_EQUAL(r.e[i].msg[2], r.e[45 + i].msg[2]);
+    TEST_ASSERT_EQUAL(92, r.n);
+    for (size_t i = 0; i < 46; i++) {
+        TEST_ASSERT_EQUAL_HEX8((r.e[i].msg[0] & 0xf0) | LOOP_ECHO_CH(1), r.e[46 + i].msg[0]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[1], r.e[46 + i].msg[1]);
+        TEST_ASSERT_EQUAL(r.e[i].msg[2], r.e[46 + i].msg[2]);
     }
     TEST_ASSERT_EQUAL_HEX8(0xb0 | (LOOP_CH + 1), r.e[0].msg[0]);
     TEST_ASSERT_EQUAL(11, r.e[0].msg[1]);
@@ -246,9 +247,11 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     TEST_ASSERT_EQUAL(65, r.e[39].msg[1]);
     TEST_ASSERT_EQUAL(MIXER_DRIVE_CC, r.e[40].msg[1]);
     TEST_ASSERT_EQUAL(70, r.e[40].msg[2]);
-    TEST_ASSERT_EQUAL(16, r.e[42].msg[2]);
-    TEST_ASSERT_EQUAL(8192 + MIXER_REVERB_SEND, r.e[44].msg[2] << 7 | r.e[43].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[89].what, 44));
+    TEST_ASSERT_EQUAL(MIXER_PHASER_CC, r.e[41].msg[1]);
+    TEST_ASSERT_EQUAL(50, r.e[41].msg[2]);
+    TEST_ASSERT_EQUAL(16, r.e[43].msg[2]);
+    TEST_ASSERT_EQUAL(8192 + MIXER_REVERB_SEND, r.e[45].msg[2] << 7 | r.e[44].msg[2]);
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[91].what, 44));
 
     /* The pots move on: the live channels change, the layer doesn't. */
     memset(&r, 0, sizeof(r));
@@ -261,7 +264,7 @@ static void test_a_layer_keeps_the_effects_it_was_recorded_with(void)
     turn(MIXER_KEYS, 127, 1);
     mixer_send_layer_fx(&m, 1, midi_rec, &r); /* again, after a reconnect */
     TEST_ASSERT_EQUAL(30, r.e[0].msg[2]);
-    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[89].what, 44));
+    TEST_ASSERT_EQUAL(0, strncmp("layer 2 keeps keys 30, filter 40, reverb 127", r.e[91].what, 44));
 }
 
 static void test_keys_pot_is_cc11_on_the_keys_channel(void)
@@ -276,13 +279,38 @@ static void test_keys_pot_is_cc11_on_the_keys_channel(void)
     TEST_ASSERT_EQUAL_STRING("keys 50", r.e[0].what);
 }
 
-static void test_metronome_pot_only_keeps_its_level(void)
+static void test_phaser_pot_is_cc115_on_the_live_channels(void)
 {
     midi_rec_t r = {0};
-    turn(MIXER_METRO, 33, 1);
-    TEST_ASSERT_EQUAL(33, m.metro);
-    mixer_send_fx(&m, MIXER_METRO, midi_rec, &r); /* its tempo is main's (metronome.h) */
-    TEST_ASSERT_EQUAL(0, r.n);
+    TEST_ASSERT_EQUAL(0, m.phaser); /* off at boot */
+    turn(MIXER_PHASER, 33, 1);
+    TEST_ASSERT_EQUAL(33, m.phaser);
+    mixer_send_fx(&m, MIXER_PHASER, midi_rec, &r);
+    TEST_ASSERT_EQUAL(MIXER_FX_LIVE, r.n);
+    for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++) {
+        TEST_ASSERT_EQUAL_HEX8(0xb0 | ch, r.e[ch].msg[0]);
+        TEST_ASSERT_EQUAL(MIXER_PHASER_CC, r.e[ch].msg[1]);
+        TEST_ASSERT_EQUAL(33, r.e[ch].msg[2]);
+    }
+    TEST_ASSERT_EQUAL_STRING("phaser 33", r.e[0].what);
+}
+
+/* On RADIO its pot is the beat's tempo: the phaser stays, also back on TAPE until the pot is turned. */
+static void test_radio_takes_the_phasers_pot(void)
+{
+    turn(MIXER_PHASER, 30, 10);
+    mixer_radio(&m, true);
+    turn(MIXER_PHASER, 90, 20);
+    TEST_ASSERT_EQUAL(90, m.pot[MIXER_PHASER]);
+    TEST_ASSERT_EQUAL(30, m.phaser);
+    TEST_ASSERT_EQUAL(30, mixer_level(&m, MIXER_PHASER));
+    mixer_radio(&m, false);
+    turn(MIXER_PHASER, 91, 30); /* a hop, not a turn */
+    TEST_ASSERT_EQUAL(30, m.phaser);
+    turn(MIXER_PHASER, 100, 40);
+    TEST_ASSERT_EQUAL(100, m.phaser);
+    turn(MIXER_PHASER, 101, 50); /* followed level by level again */
+    TEST_ASSERT_EQUAL(101, m.phaser);
 }
 
 /* The last NRPN on a channel: its generator (98) and its 14-bit offset from 8192. */
@@ -418,7 +446,8 @@ int main(void)
     RUN_TEST(test_filter_is_an_nrpn_cutoff_offset);
     RUN_TEST(test_other_pots_send_no_effects);
     RUN_TEST(test_keys_pot_is_cc11_on_the_keys_channel);
-    RUN_TEST(test_metronome_pot_only_keeps_its_level);
+    RUN_TEST(test_phaser_pot_is_cc115_on_the_live_channels);
+    RUN_TEST(test_radio_takes_the_phasers_pot);
     RUN_TEST(test_a_layer_keeps_the_effects_it_was_recorded_with);
     RUN_TEST(test_ads_pots_are_nrpn_offsets_on_their_generators);
     RUN_TEST(test_pluck_lowers_the_cutoff_and_opens_it_back_with_the_envelope);

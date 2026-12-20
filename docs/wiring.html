@@ -101,9 +101,9 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <div class="box"><svg id="pot3" viewBox="0 30 760 145" role="img" aria-label="A1, Volume: keys: ends to the rails, wiper to ADS1115 #2 A1"></svg></div>
     <div class="box"><svg id="pot4" viewBox="0 30 760 145" role="img" aria-label="A2, Effects: filter: ends to the rails, wiper to ADS1115 #2 A2"></svg></div>
     <div class="box"><svg id="pot5" viewBox="0 30 760 145" role="img" aria-label="A3, Effects: reverb: ends to the rails, wiper to ADS1115 #2 A3"></svg></div>
-    <h2>Drive and Metro tempo pots, on the S3</h2>
+    <h2>Drive and Phaser pots, on the S3</h2>
     <div class="box"><svg id="pot6" viewBox="0 30 760 145" role="img" aria-label="Drive: ends to the rails, wiper to pin 2"></svg></div>
-    <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Metro tempo: ends to the rails, wiper to pin 1"></svg></div>
+    <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Phaser: ends to the rails, wiper to pin 1"></svg></div>
     <h2>Boom box sliders and TAPE/RADIO switch, on the S3</h2>
     <p class="muted">The boom box's own controls, drawn as you see them with the lugs facing you, as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16). Not in the firmware yet: their jobs are open.</p>
     <div class="box"><svg id="bbfront" viewBox="0 0 760 200" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to pin 8, lug 3 to 3V3, lug 4 empty"></svg></div>
@@ -228,13 +228,13 @@ header("knob", [["CLK", "16", "knob"], ["DT", "17", "knob"], ["SW", "18", "knob"
 
 // The pots, pins facing you, legs down: end, wiper, end. Left end to GND and right
 // end to 3V3 should make clockwise louder; if it's the other way, swap the two ends.
-[["pot1", "#2 A0", "beat"], ["pot2", "1", "Metro tempo"], ["pot3", "#2 A1", "the live keys"], ["pot4", "#2 A2", "the filter"], ["pot5", "#2 A3", "the reverb"], ["pot6", "2", "Drive"]].forEach(([id, pin, what]) =>
+[["pot1", "#2 A0", "beat"], ["pot2", "1", "Phaser"], ["pot3", "#2 A1", "the live keys"], ["pot4", "#2 A2", "the filter"], ["pot5", "#2 A3", "the reverb"], ["pot6", "2", "Drive"]].forEach(([id, pin, what]) =>
   header(id, [["left end", "−rail", "gnd"], ["wiper", pin, "pot"], ["right end", "+rail", "power"]],
-    [{ pot1: "A0: Volume: beat.", pot2: "Metro tempo (the bottom row's last knob).", pot3: "A1: Volume: keys.", pot4: "A2: Effects: filter.", pot5: "A3: Effects: reverb.", pot6: "Drive (the bottom row's middle knob)." }[id],
+    [{ pot1: "A0: Volume: beat.", pot2: "Phaser (the bottom row's last knob).", pot3: "A1: Volume: keys.", pot4: "A2: Effects: filter.", pot5: "A3: Effects: reverb.", pot6: "Drive (the bottom row's middle knob)." }[id],
      id === "pot4" ? "The filter: clockwise brighter, fully left dark (keys, DEMO and the loop, not the drums). Use a B10K."
      : id === "pot5" ? "The reverb: fully left dry, the middle the sound's own, clockwise more (keys, DEMO and the loop, not the drums). Use a B10K."
      : id === "pot6" ? "Drive: grit on the keys, kept per loop layer since 2026-12-19 (2026-12-17; the metronome's tempo before, swapped by the user with the last knob in the firmware, no rewiring). Use a B10K."
-     : id === "pot2" ? "Metro tempo, 60-180 bpm (2026-12-17; before, the metronome's volume, which is VOLUME +/- now)."
+     : id === "pot2" ? "Phaser since 2026-12-20; on RADIO the tempo of the beat being made (before, the metronome's tempo)."
      : id === "pot3" ? "The live keys' fader: held notes follow it too (not the loop or the beat)."
      : `Sets the loudness of ${what}.`, "Clockwise the wrong way? Swap the two ends."]));
 

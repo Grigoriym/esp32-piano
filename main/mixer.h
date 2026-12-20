@@ -4,10 +4,7 @@
  * Pot 1 sets the beat's loudness: it scales its note-on velocities (0-127, 127 =
  * as played). Pot 3 is the live keys' fader: CC11 (expression) on the keys'
  * channel, so a held note follows it too (2026-11-06, the user's ask; it also
- * works on ROCK's growl, which ignores velocity). Pot 2 is the metronome's
- * volume the same way (CC11 on METRO_CH; until 2026-11-06 it set the newest loop
- * layer's level, the user: "too much, I can rerecord"; loop layers play as
- * recorded). Pot 6 is the metronome's tempo (main/metronome.h): only its level here.
+ * works on ROCK's growl, which ignores velocity). Pot 2 is Drive, pot 6 the Phaser.
  * VOLUME +/- stays the master volume on top.
  *
  * Pot 4 is a filter (127 open, 0 dark), pot 5 the reverb (0 dry), on the live
@@ -69,7 +66,7 @@ typedef enum {
     MIXER_KEYS,
     MIXER_FILTER,
     MIXER_REVERB,
-    MIXER_METRO,
+    MIXER_PHASER, /* on RADIO the tempo of the beat being made (mixer_radio); the metronome's until 2026-12-20 */
     MIXER_PLUCK, /* ADS1115 A0 */
     MIXER_GLIDE,
     MIXER_RELEASE,
@@ -83,13 +80,15 @@ typedef struct {
     int64_t moved_us[MIXER_POTS];   /* when it was last turned; 0: not since boot */
     int64_t changed_us[MIXER_POTS]; /* when its level last changed */
     uint8_t rest[MIXER_POTS];       /* level at the last turn: moved_us needs MIXER_TURN from it */
-    uint8_t beat, drive, keys, filter, reverb, metro, pluck, glide, release, tremolo;
+    uint8_t beat, drive, keys, filter, reverb, phaser, pluck, glide, release, tremolo;
+    bool radio;        /* the switch is on RADIO: the phaser's pot is the beat's tempo */
+    bool phaser_waits; /* back on TAPE: the phaser keeps its level until its pot is turned */
     uint8_t click;     /* the metronome's volume: VOLUME +/- (mixer_click_step), not a pot */
     int8_t shape_sent; /* the live channels' pluck envelope: 1 on, 0 off, -1 unknown (resend) */
     uint8_t layer_filter[LOOPER_LAYERS], layer_reverb[LOOPER_LAYERS]; /* frozen when added */
     uint8_t layer_keys[LOOPER_LAYERS];                                /* pot 3's fader, frozen the same way */
     uint8_t layer_pluck[LOOPER_LAYERS], layer_release[LOOPER_LAYERS], layer_tremolo[LOOPER_LAYERS],
-        layer_glide[LOOPER_LAYERS], layer_drive[LOOPER_LAYERS];
+        layer_glide[LOOPER_LAYERS], layer_drive[LOOPER_LAYERS], layer_phaser[LOOPER_LAYERS];
 } mixer_t;
 
 void mixer_init(mixer_t *m);
@@ -111,6 +110,16 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx);
  * tools/chicco_synth.c on the PC (until 2026-12-19 on the whole mix). Frozen onto a layer, and its
  * moves during a take recorded, like the filter. The drums stay clean. */
 #define MIXER_DRIVE_CC 116
+
+/* The Phaser knob (2026-12-20, the user's ask: the metronome's tempo, which it was, is the beat's anyway):
+ * a slow sweep, CC MIXER_PHASER_CC, the same way as Drive and after it. */
+#define MIXER_PHASER_CC 115
+
+/* The TAPE/RADIO switch: on RADIO the phaser's pot leaves the phaser alone. */
+void mixer_radio(mixer_t *m, bool on);
+
+/* A pot's setting (0-127): where the pot is, but the phaser's own while RADIO has its pot. */
+uint8_t mixer_level(const mixer_t *m, mixer_pot_t pot);
 
 /* VOLUME + / - (2026-12-17): the metronome's volume a step up or down (dir +1 / -1), and sends it. */
 #define MIXER_CLICK_STEP 16

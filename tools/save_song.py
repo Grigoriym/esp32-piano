@@ -34,7 +34,7 @@ ECHO_MAX_REPEATS = 8
 
 def parse_log(path):
     st = {"program": 0, "octave": 0, "chicks": set(), "button": None, "beat": None, "bpm": None, "metro": False,
-          "beat_level": None, "metro_tempo": None}
+          "beat_level": None}
     layers, take, song = [], None, {}
     own = {}  # the user's own beats (beat_edit.h): beat name -> {drum: steps}
     own_from = {}  # the toy's beat each was made from (its loudness)
@@ -65,9 +65,9 @@ def parse_log(path):
             else:
                 own.setdefault(m[1], {})[m[5]] = m[6]
             continue
-        pot = re.match(r"POT   (beat|metro tempo) (\d+)$", line)  # song-wide knobs, as they end up
+        pot = re.match(r"POT   beat (\d+)$", line)  # the song-wide knob, as it ends up
         if pot:
-            st["beat_level" if pot[1] == "beat" else "metro_tempo"] = int(pot[2])
+            st["beat_level"] = int(pot[1])
             continue
         m = re.match(r"MIDI  (.*)", line)
         if not m:
@@ -122,7 +122,7 @@ def parse_log(path):
             if int(n[1]) <= len(layers):
                 layers[int(n[1]) - 1]["fx"] = {k: int(v) for k, v in re.findall(r"(\w+) (\d+)", n[2])}
     return {**st, **song, "own_beat": own.get(song.get("beat", st["beat"])),
-            "own_from": own_from.get(song.get("beat", st["beat"])), "beat_level": st["beat_level"], "metro_tempo": st["metro_tempo"]}, layers  # as they are at the log's end: while the capture ran
+            "own_from": own_from.get(song.get("beat", st["beat"])), "beat_level": st["beat_level"]}, layers  # as it is at the log's end: while the capture ran
 
 
 def note_key(note, octave, edm):
@@ -238,7 +238,7 @@ def main():
     piece = {
         "name": f"#{n_piece} Song #{n_song}", "compact": True, "button": st["button"] or "TODO", "beat": st["beat"] or "TODO",
         **({"own_beat": st["own_beat"], "own_from": st["own_from"]} if st["own_beat"] is not None else {}), "metronome": st["metro"],
-        **{k: st[k] for k in ("beat_level", "metro_tempo") if st[k] is not None}, "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
+        **({"beat_level": st["beat_level"]} if st["beat_level"] is not None else {}), "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
         "chords": ["Am"] * 4, "layers": out_layers, "plan": [["TODO", "TODO"]],
     }
     lines = ["  {"]

@@ -11,12 +11,13 @@
 void mixer_init(mixer_t *m)
 {
     memset(m, 0, sizeof(*m));
-    m->beat = m->click = m->keys = m->filter = m->metro = MIXER_LEVEL;
+    m->beat = m->click = m->keys = m->filter = MIXER_LEVEL;
     m->drive = 0;
     for (size_t i = 0; i < LOOPER_LAYERS; i++) m->layer_filter[i] = m->layer_keys[i] = MIXER_LEVEL;
     for (size_t i = 0; i < MIXER_POTS; i++) m->pot[i] = m->rest[i] = MIXER_LEVEL;
     m->pot[MIXER_REVERB] = m->rest[MIXER_REVERB] = 0;
     m->pot[MIXER_PLUCK] = m->rest[MIXER_PLUCK] = 0;
+    m->pot[MIXER_PHASER] = m->rest[MIXER_PHASER] = 0;
     m->shape_sent = -1;
     m->pot[MIXER_TREMOLO] = m->rest[MIXER_TREMOLO] = 0;
     m->pot[MIXER_GLIDE] = m->rest[MIXER_GLIDE] = 0;
@@ -32,7 +33,27 @@ static int32_t span(int raw)
     return (int32_t)(raw - DEAD) * MIXER_RAW / (MIXER_RAW - 2 * DEAD);
 }
 
-static void apply(mixer_t *m, mixer_pot_t pot)
+/* turned: by hand (or its first reading), not a hop of a level. */
+static void apply_phaser(mixer_t *m, bool turned)
+{
+    if (m->radio || (m->phaser_waits && !turned)) return;
+    m->phaser_waits = false;
+    m->phaser = m->pot[MIXER_PHASER];
+}
+
+void mixer_radio(mixer_t *m, bool on)
+{
+    m->radio = on;
+    if (on) m->phaser_waits = true;
+    m->rest[MIXER_PHASER] = m->pot[MIXER_PHASER]; /* a turn counts from here */
+}
+
+uint8_t mixer_level(const mixer_t *m, mixer_pot_t pot)
+{
+    return pot == MIXER_PHASER ? m->phaser : m->pot[pot];
+}
+
+static void apply(mixer_t *m, mixer_pot_t pot, bool turned)
 {
     uint8_t v = m->pot[pot];
     switch (pot) {
@@ -40,7 +61,7 @@ static void apply(mixer_t *m, mixer_pot_t pot)
         case MIXER_KEYS: m->keys = v; break;
         case MIXER_FILTER: m->filter = v; break;
         case MIXER_REVERB: m->reverb = v; break;
-        case MIXER_METRO: m->metro = v; break;
+        case MIXER_PHASER: apply_phaser(m, turned); break;
         case MIXER_DRIVE: m->drive = v; break;
         case MIXER_PLUCK: m->pluck = v; break;
         case MIXER_GLIDE: m->glide = v; break;
@@ -76,13 +97,14 @@ bool mixer_feed(mixer_t *m, mixer_pot_t pot, int raw, int64_t now_us)
     /* A turn (shows the LED bar): MIXER_TURN levels from the last one, or an end.
      * A key press or a WiFi send can tip a resting pot a level (2026-11-05). */
     int from = level - m->rest[pot];
+    bool turned = fresh || from >= MIXER_TURN || from <= -MIXER_TURN || (end && from != 0);
     if (fresh) {
         m->rest[pot] = (uint8_t)level;
-    } else if (from >= MIXER_TURN || from <= -MIXER_TURN || (end && from != 0)) {
+    } else if (turned) {
         m->rest[pot] = (uint8_t)level;
         m->moved_us[pot] = now_us ? now_us : 1;
     }
-    apply(m, pot);
+    apply(m, pot, turned);
     return true;
 }
 
@@ -204,8 +226,9 @@ void mixer_send_filter_to(uint8_t ch, uint8_t level, uint8_t pluck, midi_send_fn
 void mixer_send_pot_to(uint8_t ch, mixer_pot_t pot, uint8_t level, uint8_t pluck, midi_send_fn send,
                        void *ctx)
 {
-    if (pot == MIXER_KEYS || pot == MIXER_DRIVE) {
-        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), pot == MIXER_KEYS ? 11 : MIXER_DRIVE_CC, level};
+    if (pot == MIXER_KEYS || pot == MIXER_DRIVE || pot == MIXER_PHASER) {
+        uint8_t num = pot == MIXER_KEYS ? 11 : pot == MIXER_DRIVE ? MIXER_DRIVE_CC : MIXER_PHASER_CC;
+        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), num, level};
         send(cc, 3, NULL, ctx);
         return;
     }
@@ -216,6 +239,19 @@ void mixer_send_pot_to(uint8_t ch, mixer_pot_t pot, uint8_t level, uint8_t pluck
     uint8_t gen;
     int offset;
     if (nrpn_of(pot, level, &gen, &offset)) send_nrpn(ch, gen, offset, NULL, send, ctx);
+}
+
+/* Drive and Phaser on the live channels: a CC each, tools/chicco_synth.c does the rest. */
+static void send_part_cc(const mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
+{
+    bool drive = pot == MIXER_DRIVE;
+    uint8_t level = drive ? m->drive : m->phaser;
+    char what[16];
+    snprintf(what, sizeof(what), "%s %u", drive ? "drive" : "phaser", (unsigned)level);
+    for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++) {
+        uint8_t cc[3] = {(uint8_t)(0xb0 | ch), drive ? MIXER_DRIVE_CC : MIXER_PHASER_CC, level};
+        send(cc, 3, ch == 0 ? what : NULL, ctx);
+    }
 }
 
 void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
@@ -260,12 +296,8 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx)
         uint8_t cc[3] = {(uint8_t)(0xb0 | KEY_CH), 11, m->keys};
         send(cc, 3, what, ctx);
         return;
-    } else if (pot == MIXER_DRIVE) {
-        snprintf(what, sizeof(what), "drive %u", (unsigned)m->drive);
-        for (uint8_t ch = 0; ch < MIXER_FX_LIVE; ch++) {
-            uint8_t cc[3] = {(uint8_t)(0xb0 | ch), MIXER_DRIVE_CC, m->drive};
-            send(cc, 3, ch == 0 ? what : NULL, ctx);
-        }
+    } else if (pot == MIXER_DRIVE || pot == MIXER_PHASER) {
+        send_part_cc(m, pot, send, ctx);
         return;
     } else {
         return;
@@ -292,14 +324,15 @@ void mixer_click_step(mixer_t *m, int dir, midi_send_fn send, void *ctx)
 void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void *ctx)
 {
     if (layer >= LOOPER_LAYERS) return;
-    char what[112];
+    char what[128];
     snprintf(what, sizeof(what),
              "layer %u keeps keys %u, filter %u, reverb %u, pluck %u, release %u, tremolo %u, glide %u, "
-             "drive %u",
+             "drive %u, phaser %u",
              (unsigned)layer + 1, (unsigned)m->layer_keys[layer], (unsigned)m->layer_filter[layer],
              (unsigned)m->layer_reverb[layer], (unsigned)m->layer_pluck[layer],
              (unsigned)m->layer_release[layer], (unsigned)m->layer_tremolo[layer],
-             (unsigned)m->layer_glide[layer], (unsigned)m->layer_drive[layer]);
+             (unsigned)m->layer_glide[layer], (unsigned)m->layer_drive[layer],
+             (unsigned)m->layer_phaser[layer]);
     uint8_t pluck = m->layer_pluck[layer];
     const uint8_t chans[2] = {(uint8_t)(LOOP_CH + layer), LOOP_ECHO_CH(layer)}; /* its keys and its echoes */
     for (int i = 0; i < 2; i++) {
@@ -314,6 +347,7 @@ void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void
         send_nrpn(ch, GEN_TREMOLO, tremolo_offset(m->layer_tremolo[layer]), NULL, send, ctx);
         send_glide(ch, m->layer_glide[layer], NULL, send, ctx);
         mixer_send_pot_to(ch, MIXER_DRIVE, m->layer_drive[layer], pluck, send, ctx);
+        mixer_send_pot_to(ch, MIXER_PHASER, m->layer_phaser[layer], pluck, send, ctx);
         send_nrpn(ch, GEN_REVERB, reverb_offset(m->layer_reverb[layer]), i ? what : NULL, send, ctx);
     }
 }
@@ -329,5 +363,6 @@ void mixer_freeze_layer(mixer_t *m, size_t layer, midi_send_fn send, void *ctx)
     m->layer_tremolo[layer] = m->tremolo;
     m->layer_glide[layer] = m->glide;
     m->layer_drive[layer] = m->drive;
+    m->layer_phaser[layer] = m->phaser;
     mixer_send_layer_fx(m, layer, send, ctx);
 }

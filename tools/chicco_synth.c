@@ -9,7 +9,7 @@
  * channel apart (dry and reverb), so here each part (bus) is summed, driven, then mixed: the live
  * keys with their chicks' channels, DEMO, each loop layer with its echoes. The drums and the
  * metronome stay clean. Drive is CC MIXER_DRIVE_CC on the part's own channel: 0 leaves the sound
- * untouched, 127 is a hard tanh.
+ * untouched, 127 is a hard tanh. Phaser (2026-12-20) is CC MIXER_PHASER_CC the same way, after Drive.
  *
  * Drive works on the sound as if the part's volume (CC7) and fader (CC11) were full, and they act
  * after it: a tanh evens out levels, so a driven layer would hardly follow its fader or Pump.
@@ -59,13 +59,21 @@ int fluid_player_play(fluid_player_t *p);
 int fluid_player_get_status(fluid_player_t *p);
 void pw_init(int *argc, char ***argv);
 
-#define CHANNELS   16
-#define BLOCK      64 /* FluidSynth's own block */
-#define RATE       44100
-#define FX_BUFS    4     /* per channel: reverb left, right, chorus left, right */
-#define DRIVE_GAIN 24.0f /* the tanh's input gain at the top: 1 + this */
-#define DRIVE_WET  0.5f  /* the driven sound's level at the top: tanh's output sits near full scale */
-#define LEVEL_MIN  0.01f /* a part quieter than this is driven as if it were this loud */
+#define CHANNELS        16
+#define BLOCK           64 /* FluidSynth's own block */
+#define RATE            44100
+#define FX_BUFS         4     /* per channel: reverb left, right, chorus left, right */
+#define DRIVE_GAIN      24.0f /* the tanh's input gain at the top: 1 + this */
+#define DRIVE_WET       0.5f  /* the driven sound's level at the top: tanh's output sits near full scale */
+#define PHASER_STAGES   6     /* all-pass filters in a row: three notches */
+#define PHASER_HZ       0.27f /* the sweep: there and back in ~3.7 s, two bars at 130 bpm */
+#define PHASER_LOW      250.0f
+#define PHASER_HIGH     3500.0f
+#define PHASER_WET      0.5f /* at the top: as much swept as dry sound, the deepest notches */
+#define PHASER_FEEDBACK 0.55f
+#define PHASER_MAKEUP   0.2f /* louder by this much at the top: the notches cost ~2 dB */
+#define PI              3.14159265f
+#define LEVEL_MIN       0.01f /* a part quieter than this is driven as if it were this loud */
 
 typedef enum { BUS_CLEAN, BUS_LIVE, BUS_DEMO, BUS_LAYER, BUSES = BUS_LAYER + LOOP_CHANNELS } bus_t;
 
@@ -73,11 +81,20 @@ typedef struct {
     float gain, dry, wet, level;
 } drive_t;
 
+typedef struct {
+    float amount; /* 0-1, as the last block ended */
+    float a[2];   /* each side's all-pass coefficient, as the last block ended */
+    float last[2];
+    float z[2][PHASER_STAGES];
+} phaser_t;
+
 static fluid_synth_t *synth;
-static _Atomic uint8_t cc_drive[CHANNELS], cc_volume[CHANNELS], cc_fader[CHANNELS];
+static _Atomic uint8_t cc_drive[CHANNELS], cc_phaser[CHANNELS], cc_volume[CHANNELS], cc_fader[CHANNELS];
 static int bus_of[CHANNELS]; /* each MIDI channel's part */
 static int lead_of[BUSES];   /* the channel whose CCs count for the part */
 static drive_t drive_now[BUSES];
+static phaser_t phaser_now[BUSES];
+static float phaser_lfo; /* 0-1, one sweep for every part */
 static float out_level = 1;
 static volatile sig_atomic_t quit;
 static bool to_file; /* rendering: no log */
@@ -127,6 +144,48 @@ static void drive_block(int bus, float *left, float *right, int len)
     }
 }
 
+/* The all-pass coefficient where a side's sweep is now; the right side a quarter sweep behind the left. */
+static float phaser_coef(int side)
+{
+    float x = 0.5f - 0.5f * cosf(2 * PI * (phaser_lfo + 0.25f * (float)side));
+    float t = tanf(PI * PHASER_LOW * powf(PHASER_HIGH / PHASER_LOW, x) / RATE);
+    return (t - 1) / (t + 1);
+}
+
+/* Phases one part in place: the sound plus itself through the all-passes, gliding like drive_block. */
+static void phaser_block(int bus, float *sides[2], int len)
+{
+    phaser_t *p = &phaser_now[bus];
+    float from = p->amount;
+    float to = cc_phaser[lead_of[bus]] / 127.0f;
+    if (from == 0 && to == 0) return; /* bit for bit the sound without it */
+    if (from == 0) *p = (phaser_t){.a = {phaser_coef(0), phaser_coef(1)}};
+    p->amount = to;
+    for (int side = 0; side < 2; side++) {
+        float a0 = p->a[side];
+        float a1 = phaser_coef(side);
+        float last = p->last[side];
+        float *z = p->z[side];
+        for (int i = 0; i < len; i++) {
+            float t = (float)(i + 1) / (float)len;
+            float a = a0 + (a1 - a0) * t;
+            float amount = from + (to - from) * t;
+            float wet = PHASER_WET * amount;
+            float y =
+                sides[side][i] + PHASER_FEEDBACK * amount * last + 1e-20f; /* no denormals in a fading tail */
+            for (int s = 0; s < PHASER_STAGES; s++) {
+                float out = a * y + z[s];
+                z[s] = y - a * out;
+                y = out;
+            }
+            last = y;
+            sides[side][i] = (1 + PHASER_MAKEUP * amount) * ((1 - wet) * sides[side][i] + wet * y);
+        }
+        p->a[side] = a1;
+        p->last[side] = last;
+    }
+}
+
 /* One block (at most BLOCK frames), added up into left and right. */
 static void render_block(float *left, float *right, int len)
 {
@@ -152,12 +211,17 @@ static void render_block(float *left, float *right, int len)
     memset(left, 0, (size_t)len * sizeof(float));
     memset(right, 0, (size_t)len * sizeof(float));
     for (int b = 0; b < BUSES; b++) {
-        if (b != BUS_CLEAN) drive_block(b, bus_buf[b][0], bus_buf[b][1], len);
+        if (b != BUS_CLEAN) {
+            drive_block(b, bus_buf[b][0], bus_buf[b][1], len);
+            phaser_block(b, (float *[2]){bus_buf[b][0], bus_buf[b][1]}, len);
+        }
         for (int i = 0; i < len; i++) {
             left[i] += out_level * bus_buf[b][0][i];
             right[i] += out_level * bus_buf[b][1][i];
         }
     }
+    phaser_lfo += PHASER_HZ * (float)len / RATE;
+    if (phaser_lfo >= 1) phaser_lfo -= 1;
 }
 
 static int on_audio(void *data, int len, int nfx, float *fx[], int nout, float *out[])
@@ -185,6 +249,7 @@ static int on_midi(void *data, fluid_midi_event_t *e)
                     printf("drive %d on channel %d\n", v, ch + 1);
                 cc_drive[ch] = v;
                 return 0;
+            case MIXER_PHASER_CC: cc_phaser[ch] = v; return 0;
             default: break;
         }
     }

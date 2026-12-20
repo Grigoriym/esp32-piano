@@ -116,7 +116,7 @@ def consts(path, names):
 
 
 MIX = consts("main/mixer.h", ["MIXER_FILTER_CENTS", "MIXER_REVERB_SEND", "MIXER_PLUCK_CENTS", "MIXER_RELEASE_TC",
-                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS", "MIXER_DRIVE_CC"])
+                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS", "MIXER_DRIVE_CC", "MIXER_PHASER_CC"])
 FX = consts("main/fx.h", ["FX_ECHO_MAX", "FX_ECHO_LEVEL", "FX_ECHO_STEPS"])
 PLUCK_SHAPE = [-6000, -6000, -6000, 4607, 1000]  # main/mixer.c send_shape: generators 25-29
 
@@ -143,6 +143,7 @@ def layer_fx(ch, fx):
     out += [bytes([0xB0 | ch, 5, glide_ms >> 7]), bytes([0xB0 | ch, 37, glide_ms & 0x7F]),
             bytes([0xB0 | ch, 65, 127 if lv("glide", 0) else 0])]
     out.append(bytes([0xB0 | ch, MIX["MIXER_DRIVE_CC"], lv("drive", 0)]))
+    out.append(bytes([0xB0 | ch, MIX["MIXER_PHASER_CC"], lv("phaser", 0)]))
     out += nrpn(ch, 16, cdiv((2 * lv("reverb", 0) - 127) * MIX["MIXER_REVERB_SEND"], 127))
     return out
 

@@ -197,7 +197,7 @@ static void check_knobs(canvas_t *c, const ui_check_t *k)
 {
     /* The knobs' names as on the cheat sheet (2026-12-17: "click" and "metro" told the user nothing). */
     static const char *const NAME[UI_CHECK_POTS] = {"Beat",  "Keys",    "Filter",  "Reverb", "Pluck",
-                                                    "Glide", "Release", "Tremolo", "Drive",  "Metro tempo"};
+                                                    "Glide", "Release", "Tremolo", "Drive",  "Phaser"};
     char v[12];
     static const int ROW_START[3] = {0, 3, 7};
     static const int ROW_N[3] = {3, 4, 3};
@@ -208,15 +208,16 @@ static void check_knobs(canvas_t *c, const ui_check_t *k)
         int prev_right = LEFT - 10;
         for (int j = 0; j < ROW_N[r]; j++) {
             int i = ROW_START[r] + j;
-            int w = font_text_width(&FONT_TEXT, NAME[i]);
+            const char *name = i == UI_CHECK_POTS - 1 && k->box_radio == 1 ? "Beat tempo" : NAME[i];
+            int w = font_text_width(&FONT_TEXT, name);
             int x = first + j * pitch - w / 2;
-            if (x < prev_right + 10) x = prev_right + 10; /* a long name ("Metro tempo") moves over */
+            if (x < prev_right + 10) x = prev_right + 10; /* a long name ("Beat tempo") moves over */
             if (x + w > RIGHT) x = RIGHT - w;
             prev_right = x + w;
             int cx = x + w / 2;
             bool hot = k->pot_hot & (1 << i);
             int level = k->pot[i] < 0 ? 0 : k->pot[i] > 127 ? 127 : k->pot[i];
-            text_at(c, &FONT_TEXT, cx, y, NAME[i], hot ? ACCENT : MUTED);
+            text_at(c, &FONT_TEXT, cx, y, name, hot ? ACCENT : MUTED);
             snprintf(v, sizeof(v), "%d", level);
             text_at(c, &FONT_TEXT, cx, y + 17, v, hot ? ACCENT : INK);
         }
