@@ -17,7 +17,7 @@ The loop lives only in the toy's RAM, and the facts about how it was made live o
 
 ```bash
 cp build-host/toy-serial.log songs/<date>-song-<m>.log.tmp
-timeout -s INT 40 arecordmidi -p 128:0 -b 60 -t 1000 songs/<date>-song-<m>.mid
+timeout -s INT 40 arecordmidi -p "Chicco Piano" -b 60 -t 1000 songs/<date>-song-<m>.mid
 ```
 
 - The service must be running and the loop playing (ask the user to let it play; muted layers
@@ -37,11 +37,15 @@ It prints the piece (JavaScript) and on stderr the layer count, bars, bpm and pa
   add them back from `chicks`). A `?N` in `notes` is a note no logged key press named: look at
   the take in the log (`DOWN  key k` then `MIDI  note on n`).
 - Each layer's `program`, `octave`, `chicks` and `fx` (keys, filter, reverb, pluck, glide,
-  release, tremolo, 0-127) come from the log: the `LAYER N: program P, octave O, chicks ...`
+  release, tremolo, drive, 0-127) come from the log: the `LAYER N: program P, octave O, chicks ...`
   line (firmware since 2026-11-10) and `layer N keeps ...`. Never guess one; if the log lacks it,
   say so in the piece's `about`.
 - Echo's level (its pot became Detune, then Glide) is fixed at `FX_ECHO_LEVEL`; Hold, Arp and
   Stutter are already in the notes; Wide, Rise and Tape aren't recorded by the looper at all.
+
+- `own_beat`: there when the user made the beat on the keys (the log's `BEAT` lines); leave it as it is.
+- A layer silent for whole bars every pass: ask before saving it so. On 2026-12-19 that was a looper bug and the
+  song was meant as the half that plays.
 
 Then `--insert` adds it to the end of `PIECES`, and fill in every `TODO` by hand:
 - `name`: keep `#n Song #m` (the user's naming); layer `name`s by role (Bass, Pad, Hook...).

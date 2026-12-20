@@ -23,7 +23,7 @@ DevKit's port (`/dev/ttyUSB0`, CP2102); on the S3 it is `/dev/ttyACM0`, CH343, a
   key. Found key 5 that way (2026-10-22); key 1 is at the end away from
   `9105B` (`docs/MATRIX.md`).
   aseqdump shows order, not timing. Timing as the PC gets it: `timeout -s INT 40
-  arecordmidi -p 128:0 -b 60 -t 1000 out.mid` (1 tick = 1 ms), then the drum
+  arecordmidi -p "Chicco Piano" -b 60 -t 1000 out.mid` (1 tick = 1 ms), then the drum
   note-ons' distance from the step grid (2026-11-03; a style switch mid-capture
   changes the tempo, cut it off before fitting).
 

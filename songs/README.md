@@ -6,7 +6,7 @@ from it with the toy's sounds (FluidSynth, FluidR3 + `build-host/cat.sf2` +
 
 How a song is captured, while its loop plays (service running):
 
-    timeout -s INT 40 arecordmidi -p 128:0 -b 60 -t 1000 out.mid
+    timeout -s INT 40 arecordmidi -p "Chicco Piano" -b 60 -t 1000 out.mid
 
 The capture doesn't hold the sounds: the toy sends them when a loop starts or a
 style button is pressed, before the capture. They are in the toy's log

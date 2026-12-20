@@ -127,7 +127,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   - `mixer.c`: the 10 plate knobs (2 on ADC1, 8 on the two ADS1115s), smoothed, mean of 8, `MIXER_WAKE` (a knob left
     alone 0.5 s needs 2 levels to move), `MIXER_TURN` (LED bar only for a 3-level move). Beat scales the drums'
     velocity; Keys is CC11 on channel 1 (held notes follow). A loop layer keeps the knob levels it was recorded with
-    (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Keys/Filter/Reverb moves during
+    (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Drive/Keys/Filter/Reverb moves during
     its take (`looper_pot`, CC 102+knob). Sent at most every 30 ms and at link-up. **FluidSynth 2.3.4 ignores CC74 and
     CC91 is inaudible**: Filter is the SF2 NRPN (99=120, 98=8 initialFilterFc, LSB 38 before MSB 6), 0 to -4800 cents;
     Reverb the same NRPN on gen 16 (reverbEffectsSend), -100%..+100%. `chicco_synth.c` sets the room (size 1.0, damp 0,
@@ -266,7 +266,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   the user fixed a wire there. Unplug the newest branch first to split the bus.
 - **Matrix reacts but no sound = check the audio sink first** (2026-11-09): the synth got every note, PipeWire sent
   FluidSynth to the G733 headset (the default sink) and that sink wasn't running. `pw-top -b -n 2` (FluidSynth's sink at
-  rate 0 = nothing plays), `pw-link -l | grep -A2 -i fluid`, then `timeout 20 aseqdump -p 128:0` for what arrives.
+  rate 0 = nothing plays), `pw-link -l | grep -A2 -i fluid`, then `timeout 20 aseqdump -p "Chicco Piano"` (the client number changes at a service start) for what arrives.
 - **Page animations: test in Brave, or fake an early first frame** (2026-11-09): Chromium's first
   `requestAnimationFrame` time can be before a `performance.now()` taken at load; the matrix pages computed step -1,
   crashed on `PLAN[-1]` and never asked for another frame (one still picture, new on every reload). Firefox headless
@@ -335,7 +335,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   octave). Line a layer up against the pass start (layer 1's first note) and check it against the beat-1 clicks too:
   2026-11-06 they differed by 86 ms (a style switch had moved the beat). **A service restart (and so every flash)
   truncates `toy-serial.log`**: 2026-11-08 Song #2's style button and layer programs were gone that way and had to
-  be assumed; copy the log before restarting if a loop may be saved. **Flashing erases the loop on the toy**
+  be assumed; copy the log before restarting if a loop may be saved. Waiting for a line after a restart can match the old
+  log (2026-12-19: it showed the previous build): wait for `App version` with the new hash. **Flashing erases the loop on the toy**
   (RAM only): capture it first if the user may want it.
 - **Working on the key board or testing keys/chords** (toy open, a dead key, a ghost, a diode, meter readings on
   the board): read `docs/key-board-notes.md` first. Its traps: open back shell = flaky chords, recheck every key after
@@ -423,12 +424,13 @@ of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
 loaded every session; it was 127 KB before the 2026-12-17 split).
 
-**State 2026-12-17, night (next session starts here).** All flashed (`dac22e7`); the PC side (service, riffs page,
-save/clip tools) is newer, nothing more to flash. **Not yet heard or judged by the user:** the five new beats, the new
-chicks (Chord, Gate, Sub; Pump only on Song #11), Drive by ear, FluidSynth gain 0.4 against the clipping rasp (the
-VOLUME slider was at 0 when it changed). The DJ-desk topic is still open: **the user wants to learn how DJs use a
-two-deck controller** (two tracks, mixing and switching between them) **and what that could mean for the piano**:
-explain it simply first (a local page if it gets visual), then propose.
+**State 2026-12-20 (next session starts here).** All flashed (`10aeb53`), committed and pushed. Done 2026-12-19: Drive
+per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song #12 saved (with
+a Pad and a Hook I suggested, not played yet), the beat maker. **Not yet tried by the user:** the beat maker on the real
+keys (RADIO, making a beat, whether it's there after a power-off: no beat has ever been saved on the toy yet), the undo
+fix, and by ear the five new beats. Held chords no longer croak (the user, "seems fine"). **The DJ desk topic waits for
+the user** ("I will notify about DJ"): how DJs use two decks in general, then each control of the Hercules and what it
+could do for the piano; simply first, a local page.
 - **Style buttons (every one EDM mode: synth, A minor, EDM kit; `k->edm` set by a style button, cleared by RESET,
   which gives the chromatic piano):** SLOW ROCK techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124 (was
   MARCH's), DISCO `MONDAY` "Eighties" 130 (the user's "something like Blue Monday", pick A of `build-host/audition/monday/`),
@@ -470,8 +472,7 @@ explain it simply first (a local page if it gets visual), then propose.
 - **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
   in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;
   split it). `looper_tick` and `check_screen` sit near that limit.
-**Open from 2026-12-17 (the DJ desk day):** the cheat sheet lacks the desk, the boom
-box sliders and the Spectrum screen; DEMO's channel (MIDI 2) is not under the master volume (`send_volume` skips it);
+**Open from 2026-12-17 (the DJ desk day):** the cheat sheet lacks the desk; DEMO's channel (MIDI 2) is not under the master volume (`send_volume` skips it);
 the desk's LEDs are dark (OUT endpoint 0x03, not tried); the desk's CUE, SYNC, right pad 2, BASS knobs and crossfader
 not tried by the user; a layer longer than the loop growing it (`2c22831`) not yet tried by the user.
 **Hardware now (2026-12-17; full detail in `docs/HISTORY.md`):**

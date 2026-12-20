@@ -4,6 +4,13 @@ Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read
 
 ## 2026-12-14 to 2026-12-17 (full detail)
 
+**State 2026-12-17, night.** All flashed (`dac22e7`); the PC side (service, riffs page,
+save/clip tools) is newer, nothing more to flash. **Not yet heard or judged by the user:** the five new beats, the new
+chicks (Chord, Gate, Sub; Pump only on Song #11), Drive by ear, FluidSynth gain 0.4 against the clipping rasp (the
+VOLUME slider was at 0 when it changed). The DJ-desk topic is still open: **the user wants to learn how DJs use a
+two-deck controller** (two tracks, mixing and switching between them) **and what that could mean for the piano**:
+explain it simply first (a local page if it gets visual), then propose.
+
 **State 2026-12-17 (next session starts here):** the Hercules DJ desk works (layout below, the user tried beat, RECORD,
 layer 1's fader, a mute pad, the jog), the boom box's VOLUME is the master (metronome included) and TONE a DJ filter on
 the PC, both sliders straightened, a Spectrum knob screen, a take holds 2048 events (the real "eaten up" layer cause),
