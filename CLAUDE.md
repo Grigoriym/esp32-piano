@@ -311,6 +311,9 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   read junk until a `systemctl --user restart chicco-piano` (no board reset needed). Again 2026-11-08 (junk from the
   service start, WiFi carried everything and lost RESET's tail, see the burst trap); a flash + service start fixed it. Check
   `build-host/toy-serial.log` is readable text.
+- **Nothing at all from the toy after a flash (`toy-serial.log` 0 bytes) = the chip isn't running the app** (2026-12-20, after
+  an extra `esptool chip-id` right after the flash; likely left in flashing mode, not proven): stop the service, reset it with
+  `tools/serial_log.py`, start the service. `idf.py flash` already resets: no esptool call after it.
 - **The service holds the toy's serial port (exclusive) since 2026-11-03: stop it to
   flash or capture** (`systemctl --user stop chicco-piano`, then start it again).
   esptool then fails with a busy port instead of garbage. The bridge opens the port
