@@ -203,12 +203,21 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
 - **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
-  RADIO = the keys change the beat (1-16 steps, 17-25 the drum, 26 the other bar of a two-bar beat, 30 undo, 31 the
+  RADIO = the keys change the beat (1-16 steps, 17-25 the drum, 26 the other bar of a two-bar beat, 27 save to the PC's list, 30 undo, 31 the
   toy's original, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
   a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
   order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
   riffs page and `render_riffs.py` play it. A style's `STYLES` entry changed later doesn't touch a saved own beat.
+  An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
+  through `rhythm_now()`, not `rhythm_style()`**.
+- **My beats** (2026-12-20, the user's ask): `docs/beats.html` at http://127.0.0.1:21929/beats (while the service runs;
+  right-click Chicco Piano in the app menu): what each style button has, and the saved beats: listen, put on a button,
+  edit, duplicate, delete. The list is `docs/beats.json` (commit it when it changed), `tools/beats.py` behind
+  `live_server.py`. PC -> toy: `BEAT <line>` / `BEAT ?` / `KEPT <text>` datagrams to the bridge's port 21930, down the
+  cable (`main/beat_line.h`, with a checksum); toy -> PC: `OWN   y|n <line>` and `KEEP  <line>` in its log. The bridge passes
+  nothing down in its first 3.5 s. `test/test_beats.py` runs it against a fake toy (in `tools/test.sh`). Listen plays the
+  kit's sounds in the browser, rendered once into `build-host/beat_kit.wav`.
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
   bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
@@ -424,10 +433,12 @@ of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
 loaded every session; it was 127 KB before the 2026-12-17 split).
 
-**State 2026-12-20 (next session starts here).** All flashed (`10aeb53`), committed and pushed. Done 2026-12-19: Drive
+**State 2026-12-20 (next session starts here).** All flashed (`fe334c7`), committed and pushed. Today: My beats (the
+list of beats and its page); on the real toy checked: put, kept over a restart, original back. Not yet tried by the user,
+and key 27 only against a fake toy. Done 2026-12-19: Drive
 per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song #12 saved (with
 a Pad and a Hook I suggested, not played yet), the beat maker. **Not yet tried by the user:** the beat maker on the real
-keys (RADIO, making a beat, whether it's there after a power-off: no beat has ever been saved on the toy yet), the undo
+keys (RADIO, making a beat), the undo
 fix, and by ear the five new beats. Held chords no longer croak (the user, "seems fine"). **The DJ desk topic waits for
 the user** ("I will notify about DJ"): how DJs use two decks in general, then each control of the Hercules and what it
 could do for the piano; simply first, a local page.

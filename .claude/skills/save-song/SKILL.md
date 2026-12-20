@@ -43,7 +43,8 @@ It prints the piece (JavaScript) and on stderr the layer count, bars, bpm and pa
 - Echo's level (its pot became Detune, then Glide) is fixed at `FX_ECHO_LEVEL`; Hold, Arp and
   Stutter are already in the notes; Wide, Rise and Tape aren't recorded by the looper at all.
 
-- `own_beat`: there when the user made the beat on the keys (the log's `BEAT` lines); leave it as it is.
+- `own_beat`, `own_from`: there when the beat is the user's own (the log's `BEAT` lines; `own_from` is the toy's
+  beat it was made from, for its loudness); leave them as they are. `bpm` is then the own beat's.
 - A layer silent for whole bars every pass: ask before saving it so. On 2026-12-19 that was a looper bug and the
   song was meant as the half that plays.
 

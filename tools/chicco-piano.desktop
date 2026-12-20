@@ -9,7 +9,11 @@ Exec=/home/gregory/proj/grappim/esp32-piano/tools/chicco-piano-launch.sh
 Icon=audio-x-generic
 Terminal=false
 Categories=Audio;AudioVideo;
-Actions=stop;
+Actions=beats;stop;
+
+[Desktop Action beats]
+Name=My beats
+Exec=xdg-open http://127.0.0.1:21929/beats
 
 [Desktop Action stop]
 Name=Stop

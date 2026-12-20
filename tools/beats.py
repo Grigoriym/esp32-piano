@@ -102,6 +102,7 @@ class Beats:
         self.told = threading.Condition(self.lock)
         self.buttons = [None] * len(BUTTONS)  # each {"own": bool, "beat": beat}, as the toy told
         self.heard = 0.0
+        self.talks = False  # it has told a beat since the bridge started: before, the bridge passes nothing down
         self.version = 1
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
@@ -191,7 +192,7 @@ class Beats:
             return False
 
     def connected(self):
-        return time.monotonic() - self.heard < TOY_QUIET_S
+        return self.talks and time.monotonic() - self.heard < TOY_QUIET_S
 
     def line(self, line):
         """A line of the toy's log."""
@@ -200,6 +201,7 @@ class Beats:
             got = from_line(line[8:])
             if got:
                 with self.told:
+                    self.talks = True
                     now = {"own": line[6] == "y", "beat": got[1]}
                     if now != self.buttons[got[0]]:
                         self.buttons[got[0]] = now
@@ -223,6 +225,8 @@ class Beats:
                 size = LOG.stat().st_size
                 if size < pos:
                     pos, rest = 0, b""
+                    self.talks = False
+                    self.send("BEAT ?")  # only emptied for its size: the toy answers at once
                 if size > pos:
                     with open(LOG, "rb") as f:
                         f.seek(pos)
