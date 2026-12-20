@@ -220,6 +220,8 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   cable (`main/beat_line.h`, with a checksum); toy -> PC: `OWN   y|n <line>` and `KEEP  <line>` in its log. The bridge passes
   nothing down in its first 3.5 s. `test/test_beats.py` runs it against a fake toy (in `tools/test.sh`). Listen plays the
   kit's sounds in the browser, rendered once into `build-host/beat_kit.wav`.
+  `test/beats_page/run.sh` clicks through the page in headless Firefox against a fake toy (run it after changing the page).
+  **A new drum changes `rhythm_beat_t`, so the beats in flash**: read the old layout too (`beat_store.c` `nine_t`).
 - `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
 - **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
   bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
@@ -438,15 +440,14 @@ of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
 loaded every session; it was 127 KB before the 2026-12-17 split).
 
-**State 2026-12-20 (next session starts here).** All flashed (`e71972f`), committed and pushed. Today: My beats (the
-list of beats and its page), Rumble (key 26, not heard by the user yet); on the real toy checked: put, kept over a restart, original back. Not yet tried by the user,
-and key 29 (save) only against a fake toy. Done 2026-12-19: Drive
-per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song #12 saved (with
-a Pad and a Hook I suggested, not played yet), the beat maker. **Not yet tried by the user:** the beat maker on the real
-keys (RADIO, making a beat), the undo
-fix, and by ear the five new beats. Held chords no longer croak (the user, "seems fine"). **The DJ desk topic waits for
-the user** ("I will notify about DJ"): how DJs use two decks in general, then each control of the Hercules and what it
-could do for the piano; simply first, a local page.
+**State 2026-12-20, noon (next session starts here).** All flashed (`e71972f`), committed and pushed; the user pauses here
+and will return to it. Done today: the My beats page and its list, Rumble, the Metro tempo knob for the beat being made, RADIO making a beat
+of its own (the draft), the keys regrouped with a gap. The user made and saved their first beat on the keys. **Not yet
+judged by the user:** Rumble by ear, the tempo knob, putting a beat on a button, key 31. **Offered, not answered:** a lesson page that builds
+up one beat step by step with sound (the user: making beats "is a huge topic which I don't know"; explain steps as boxes
+in a row, "all 16" and "between the kicks" weren't clear). **Still from before:** the undo fix (BLUE BIRD), the five new beats
+by ear, Song #12's suggested Pad and Hook. **The DJ desk topic waits for the user** ("I will notify about DJ"): how DJs
+use two decks in general, then each control of the Hercules and what it could do for the piano; simply first, a local page.
 - **Style buttons (every one EDM mode: synth, A minor, EDM kit; `k->edm` set by a style button, cleared by RESET,
   which gives the chromatic piano):** SLOW ROCK techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124 (was
   MARCH's), DISCO `MONDAY` "Eighties" 130 (the user's "something like Blue Monday", pick A of `build-host/audition/monday/`),
@@ -542,6 +543,9 @@ Future improvements:
   key board, what's on the domes' underside.
 
 Open items:
+- **FluidSynth's file player runs ~0.13 s ahead after a song's first event** (2026-12-20, measured in the beat kit's clip:
+  hits at 1.37, 2.87 s instead of 1.5, 3.0). The riffs clips come from the same renderer, so after their first hit they
+  may be 0.13 s off the page's playhead: not checked, not fixed. Sliced clips: leave room before each hit.
 - Riffs clips don't play Pump (render_riffs); TONE isn't saved with a song. Pump sends CC11 in steps every 25 ms: if the
   user hears a zipper, smooth it (smaller steps or a faster rate). `save_song.py` drops a pressed note that happens to be
   another pressed note's Chord 3rd/5th at the same instant (heuristic). The cheat sheet still lacks the Hercules desk.

@@ -2,6 +2,14 @@
 
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
 
+## 2026-12-19 and 2026-12-20
+
+2026-12-19: Drive per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song
+#12 saved (with a suggested Pad and Hook), the beat maker; held chords no longer croak (the user, "seems fine").
+2026-12-20: the beat maker's keys changed a style button's own beat until the user asked that making or saving one never
+touches the buttons: RADIO got the draft. Its keys moved twice the same day: first save on 27 and Rumble on 28 ("puzzling"),
+then drums 17-26, a gap on 27, 28-32 the rest. Beat 1 in the list was saved empty (key 32, then save): the toy now refuses that.
+
 ## 2026-12-14 to 2026-12-17 (full detail)
 
 **State 2026-12-17, night.** All flashed (`dac22e7`); the PC side (service, riffs page,
