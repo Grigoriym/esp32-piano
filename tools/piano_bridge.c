@@ -24,7 +24,8 @@
  * message goes down the cable as a line "DESK ss dd dd" (hex); the toy acts on it (main/desk.c).
  *
  * The Scope screen's wave (tools/scope.py, 2026-12-17) comes as "SCOPE ..." datagrams on
- * 127.0.0.1:SCOPE_PORT and goes down the cable as a line too.
+ * 127.0.0.1:SCOPE_PORT and goes down the cable as a line too; so do the list of beats' lines
+ * ("BEAT ...", "KEPT ...", tools/beats.py, 2026-12-20).
  *
  * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
@@ -284,7 +285,11 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
             if (p->log) {
                 fprintf(p->log, "%.*s\n", p->line_n, p->line);
                 fflush(p->log);
-                if (ftell(p->log) > SERIAL_LOG_MAX) rewind(p->log);
+                if (ftell(p->log)
+                    > SERIAL_LOG_MAX) { /* from the start, for tools/beats.py too, which follows it */
+                    rewind(p->log);
+                    if (ftruncate(fileno(p->log), 0) != 0) printf("log: not emptied\n");
+                }
             }
             p->line_n = 0;
         } else if (c != '\r') {

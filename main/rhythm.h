@@ -32,10 +32,19 @@ typedef struct {
 } rhythm_style_t;
 
 /* A beat as bits, one per step, a word per drum (rhythm_drum_note's order): what the user's own beats
- * are (beat_edit.h). loud: the accented ones among hits. */
+ * are (beat_edit.h). loud: the accented ones among hits. It keeps its own tempo, length and loudness
+ * wherever it's put (2026-12-20: a beat from the list on any button). Kept in flash as it is
+ * (beat_store.c): new fields go at the end. */
+#define RHYTHM_NAME    16 /* a beat's name, the 0 included */
+#define RHYTHM_BPM_MIN 60
+#define RHYTHM_BPM_MAX 200
 typedef struct {
     uint32_t hits[RHYTHM_DRUMS];
     uint32_t loud[RHYTHM_DRUMS];
+    uint8_t bpm;
+    uint8_t steps;          /* 16 or 32 */
+    uint8_t from;           /* the style it was made from: its loudness and the order its hits go out */
+    char name[RHYTHM_NAME]; /* in the PC's list (docs/beats.html); "": none */
 } rhythm_beat_t;
 
 typedef struct {
@@ -49,6 +58,9 @@ typedef struct {
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
+
+/* The style as it plays: the tempo, length, loudness and lanes' order are the user's own beat's when it has one. */
+rhythm_style_t rhythm_now(const rhythm_t *r, size_t style);
 
 /* A bar's steps (every beat is 4/4): the looper, metronome and LEDs count bars, not patterns. */
 int rhythm_bar_steps(const rhythm_style_t *s);

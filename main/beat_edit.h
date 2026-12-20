@@ -13,6 +13,7 @@
 #define BEAT_EDIT_STEPS        16 /* keys 1-16 (0-15 here) */
 #define BEAT_EDIT_KEY_DRUM     16 /* keys 17-25: rhythm_drum_t order */
 #define BEAT_EDIT_KEY_BAR      25 /* key 26: the other bar of a two-bar beat */
+#define BEAT_EDIT_KEY_KEEP     26 /* key 27: into the PC's list (docs/beats.html) */
 #define BEAT_EDIT_KEY_UNDO     29 /* key 30 */
 #define BEAT_EDIT_KEY_ORIGINAL 30 /* key 31: the toy's own beat again */
 #define BEAT_EDIT_KEY_EMPTY    31 /* key 32 */
@@ -31,10 +32,14 @@ typedef enum {
     BEAT_EDIT_PICKED,  /* a drum: play it once */
     BEAT_EDIT_BAR,     /* the other bar */
     BEAT_EDIT_CHANGED, /* style's beat is different now */
+    BEAT_EDIT_KEEP,    /* the PC should keep style's beat */
 } beat_edit_result_t;
 
 /* The bar the step keys are for style's beat (0 for a one-bar beat). */
-int beat_edit_bar(const beat_edit_t *e, size_t style);
+int beat_edit_bar(const beat_edit_t *e, const rhythm_t *r, size_t style);
 
 /* Key 0-31 pressed, for style's beat in r. */
 beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size_t key);
+
+/* A beat from the PC's list for style (NULL: the toy's own again); the undo key takes it back. */
+void beat_edit_put(beat_edit_t *e, rhythm_t *r, size_t style, const rhythm_beat_t *beat);

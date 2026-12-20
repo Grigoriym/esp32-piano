@@ -111,17 +111,17 @@ static void test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat(void)
     key(MONDAY, 2);
     TEST_ASSERT_EQUAL_HEX32(was | 1u << 1, hits(MONDAY, KICK));
     TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(MONDAY, 26));
-    TEST_ASSERT_EQUAL(1, beat_edit_bar(&e, MONDAY));
+    TEST_ASSERT_EQUAL(1, beat_edit_bar(&e, &r, MONDAY));
     key(MONDAY, 2);
     TEST_ASSERT_EQUAL_HEX32(was | 1u << 1 | 1u << 17, hits(MONDAY, KICK));
-    TEST_ASSERT_EQUAL(0, beat_edit_bar(&e, BREAKS)); /* a one-bar beat stays on its bar */
+    TEST_ASSERT_EQUAL(0, beat_edit_bar(&e, &r, BREAKS)); /* a one-bar beat stays on its bar */
     key(BREAKS, 16);
     TEST_ASSERT_EQUAL_HEX32(1u << 15, hits(BREAKS, KICK) & 0xffff8000);
 }
 
 static void test_spare_keys_do_nothing(void)
 {
-    for (int k = 27; k <= 29; k++) TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, k));
+    for (int k = 28; k <= 29; k++) TEST_ASSERT_EQUAL(BEAT_EDIT_NONE, key(BREAKS, k));
     TEST_ASSERT_EQUAL(0, r.own_set);
 }
 
@@ -138,6 +138,53 @@ static void test_a_hit_removed_while_it_sounds_is_stopped(void)
     TEST_ASSERT_EQUAL(1, offs);
 }
 
+/* A beat from the PC's list keeps its tempo, length and loudness on another button, and undo takes it back. */
+static void test_a_beat_from_the_list_on_another_button(void)
+{
+    rhythm_beat_t b;
+    rhythm_beat(&r, MONDAY, &b);
+    b.bpm = 100;
+    strcpy(b.name, "Beat 1");
+    beat_edit_put(&e, &r, TECHNO, &b);
+    rhythm_style_t now = rhythm_now(&r, TECHNO);
+    TEST_ASSERT_EQUAL(100, now.bpm);
+    TEST_ASSERT_EQUAL(32, now.steps);
+    TEST_ASSERT_EQUAL(rhythm_style(MONDAY)->velocity, now.velocity);
+    TEST_ASSERT_EQUAL_STRING("TECHNO", now.name);
+    TEST_ASSERT_EQUAL(BEAT_EDIT_BAR, key(TECHNO, 26)); /* two bars now */
+    TEST_ASSERT_EQUAL(BEAT_EDIT_CHANGED, key(TECHNO, 32));
+    TEST_ASSERT_EQUAL(100, rhythm_now(&r, TECHNO).bpm); /* empty, but still its tempo */
+    beat_edit_put(&e, &r, TECHNO, &b);
+    key(TECHNO, 30);
+    TEST_ASSERT_EQUAL(0, hits(TECHNO, KICK));
+    beat_edit_put(&e, &r, TECHNO, NULL);
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO));
+    TEST_ASSERT_EQUAL(130, rhythm_now(&r, TECHNO).bpm);
+}
+
+/* A one-bar beat put under a two-bar one while its second bar plays. */
+static void test_a_shorter_beat_while_playing(void)
+{
+    rhythm_beat_t b;
+    rhythm_beat(&r, TECHNO, &b);
+    rhythm_toggle(&r, MONDAY, 0, midi_rec, &rec);
+    for (int i = 0; i < 20; i++) rhythm_tick(&r, r.next_us, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(20, r.step);
+    beat_edit_put(&e, &r, MONDAY, &b);
+    TEST_ASSERT_EQUAL(4, r.step);
+    for (int i = 0; i < 40; i++) {
+        memset(&rec, 0, sizeof(rec));
+        rhythm_tick(&r, r.next_us, midi_rec, &rec);
+        TEST_ASSERT_LESS_THAN(16, r.step);
+    }
+}
+
+static void test_key_27_keeps(void)
+{
+    TEST_ASSERT_EQUAL(BEAT_EDIT_KEEP, key(TECHNO, 27));
+    TEST_ASSERT_FALSE(rhythm_is_own(&r, TECHNO));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -148,5 +195,8 @@ int main(void)
     RUN_TEST(test_the_bar_key_reaches_the_second_bar_of_a_two_bar_beat);
     RUN_TEST(test_spare_keys_do_nothing);
     RUN_TEST(test_a_hit_removed_while_it_sounds_is_stopped);
+    RUN_TEST(test_a_beat_from_the_list_on_another_button);
+    RUN_TEST(test_a_shorter_beat_while_playing);
+    RUN_TEST(test_key_27_keeps);
     return UNITY_END();
 }

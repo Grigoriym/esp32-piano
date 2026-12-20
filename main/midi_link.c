@@ -35,6 +35,7 @@ typedef struct {
 static QueueHandle_t wifi_queue;     /* the scan never waits on WiFi: a stall there held up the beat */
 static uint32_t wifi_dropped;        /* packets the full queue turned away */
 static int64_t last_serial_hello_us; /* 0: never; the bridge on the USB cable */
+static QueueHandle_t beat_queue;     /* the beat list's lines, MIDI_LINK_LINE each */
 static QueueHandle_t desk_queue;     /* the desk's messages from the cable, 3 bytes each */
 
 #define SERIAL_UART UART_NUM_0 /* the console: frames go between the log lines */
@@ -95,10 +96,34 @@ bool midi_link_desk(uint8_t msg[3])
     return desk_queue && xQueueReceive(desk_queue, msg, 0) == pdTRUE;
 }
 
-/* "HELLO", "DESK" and "SCOPE" lines from the bridge on the USB cable. */
+bool midi_link_beat(char line[MIDI_LINK_LINE])
+{
+    return beat_queue && xQueueReceive(beat_queue, line, 0) == pdTRUE;
+}
+
+/* A whole line from the cable, n characters, room for one more. */
+static void got_line(char *line, size_t n)
+{
+    if (n == 5 && memcmp(line, "HELLO", 5) == 0) {
+        bool was = recent(last_serial_hello_us);
+        taskENTER_CRITICAL(&lock);
+        last_serial_hello_us = esp_timer_get_time();
+        taskEXIT_CRITICAL(&lock);
+        if (!was) ESP_LOGI(TAG, "PC bridge on the USB cable");
+    } else if (n > 5 && (memcmp(line, "BEAT ", 5) == 0 || memcmp(line, "KEPT ", 5) == 0)) {
+        line[n] = 0;
+        if (beat_queue) xQueueSend(beat_queue, line, 0); /* full: dropped, the PC asks again */
+    } else if (n > 0 && line[0] == 'S') {
+        scope_line(line, n);
+    } else {
+        desk_line(line, n);
+    }
+}
+
+/* "HELLO", "DESK", "SCOPE" and the beat list's lines from the bridge on the USB cable. */
 static void serial_hello_task(void *param)
 {
-    static char line[8 + MIDI_LINK_SCOPE_N];
+    static char line[MIDI_LINK_LINE];
     size_t n = 0;
     while (true) {
         uint8_t chunk[64];
@@ -106,19 +131,9 @@ static void serial_hello_task(void *param)
         for (int k = 0; k < got; k++) {
             uint8_t c = chunk[k];
             if (c == '\n' || c == '\r') {
-                if (n == 5 && memcmp(line, "HELLO", 5) == 0) {
-                    bool was = recent(last_serial_hello_us);
-                    taskENTER_CRITICAL(&lock);
-                    last_serial_hello_us = esp_timer_get_time();
-                    taskEXIT_CRITICAL(&lock);
-                    if (!was) ESP_LOGI(TAG, "PC bridge on the USB cable");
-                } else if (n > 0 && line[0] == 'S') {
-                    scope_line(line, n);
-                } else {
-                    desk_line(line, n);
-                }
+                got_line(line, n);
                 n = 0;
-            } else if (n < sizeof(line)) {
+            } else if (n < sizeof(line) - 1) {
                 line[n++] = (char)c;
             }
         }
@@ -135,6 +150,7 @@ static void serial_init(void)
     }
     uart_vfs_dev_use_driver(SERIAL_UART);
     desk_queue = xQueueCreate(64, 3);
+    beat_queue = xQueueCreate(8, MIDI_LINK_LINE);
     xTaskCreate(serial_hello_task, "midi_serial", 2560, NULL, 5, NULL);
 }
 

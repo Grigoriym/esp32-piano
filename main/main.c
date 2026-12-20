@@ -38,6 +38,7 @@
 #include <string.h>
 
 #include "beat_edit.h"
+#include "beat_line.h"
 #include "beat_store.h"
 #include "demo.h"
 #include "dots.h"
@@ -544,11 +545,11 @@ static void dots_run(int64_t now)
     int beat = -1;
     int beats = 0;
     if (rhythm.on) {
-        const rhythm_style_t *st = rhythm_style(rhythm.style);
+        const rhythm_style_t st = rhythm_now(&rhythm, rhythm.style);
         int step = groove_step(&groove, now);
         if (step >= 0) {
-            beat = step / st->steps_per_beat;
-            beats = rhythm_bar_steps(st) / st->steps_per_beat;
+            beat = step / st.steps_per_beat;
+            beats = rhythm_bar_steps(&st) / st.steps_per_beat;
         }
     } else if (metro.on && now >= metro.origin_us && metro_beat_us(&metro) > 0) {
         beat = (int)((now - metro.origin_us) / metro_beat_us(&metro) % METRO_BEATS);
@@ -650,18 +651,28 @@ static void beat_mode_screen(void)
     }
 }
 
+/* What the Beat screen says about key 27 (the PC's list) for a while. */
+static char beat_note[UI_BEAT_NOTE];
+static int64_t beat_note_until;
+
+static void beat_say(const char *text, int64_t for_us)
+{
+    snprintf(beat_note, sizeof(beat_note), "%s", text);
+    beat_note_until = esp_timer_get_time() + for_us;
+}
+
 static void beat_state(ui_beat_t *g)
 {
     _Static_assert(UI_BEAT_DRUMS == RHYTHM_DRUMS, "a row per drum");
     size_t style = shown_beat();
-    int steps = rhythm_style(style)->steps;
+    int steps = rhythm_now(&rhythm, style).steps;
     int step = rhythm_step_at(&rhythm, esp_timer_get_time());
     rhythm_beat_t b;
     rhythm_beat(&rhythm, style, &b);
     g->editing = box_radio == 1;
     g->bars = steps / 16;
     /* The bar the keys change; only looking: the one playing. */
-    g->bar = g->editing || step < 0 ? beat_edit_bar(&beat_edit, style) : step / 16;
+    g->bar = g->editing || step < 0 ? beat_edit_bar(&beat_edit, &rhythm, style) : step / 16;
     g->step = step >= 0 && step / 16 == g->bar ? step % 16 : -1;
     for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
         g->hits[d] = b.hits[d] >> (g->bar * 16) & 0xffff;
@@ -669,7 +680,11 @@ static void beat_state(ui_beat_t *g)
     }
     g->drum = beat_edit.drum;
     g->own = rhythm_is_own(&rhythm, style);
-    g->name = rhythm_title(style);
+    /* Copied with their zeros: screen.c compares the whole grid. */
+    _Static_assert(sizeof(g->name) >= RHYTHM_NAME, "a beat's name fits");
+    g->named = g->own && b.name[0];
+    strncpy(g->name, g->named ? b.name : rhythm_title(style), sizeof(g->name) - 1);
+    if (beat_note_until > esp_timer_get_time()) strncpy(g->note, beat_note, sizeof(g->note) - 1);
 }
 
 /* What the screen shows, from the state of every part. */
@@ -680,7 +695,7 @@ static void show(const matrix_t *m)
         [LOOPER_RECORDING] = UI_LOOP_RECORDING,
         [LOOPER_PLAYING] = UI_LOOP_PLAYING,
     };
-    const rhythm_style_t *beat = rhythm.on ? rhythm_style(rhythm.style) : NULL;
+    const int beat_bpm = rhythm.on ? rhythm_now(&rhythm, rhythm.style).bpm : 0;
     ui_state_t s;
     memset(&s, 0, sizeof(s));
     s.pc = midi_link_connected();
@@ -689,10 +704,12 @@ static void show(const matrix_t *m)
     s.sound = keymap_program_name(keymap.program);
     s.volume = keymap.volume;
     s.octave = keymap.octave;
-    s.beat = beat ? rhythm_title(rhythm.style) : NULL;
-    s.beat_bpm = beat ? beat->bpm : 0;
+    s.beat = !rhythm.on                             ? NULL
+             : rhythm_is_own(&rhythm, rhythm.style) ? "My beat"
+                                                    : rhythm_title(rhythm.style);
+    s.beat_bpm = beat_bpm;
     s.metro_on = metro.on;
-    s.metro_bpm = beat ? beat->bpm : metro.bpm > 0 ? metro.bpm : 120;
+    s.metro_bpm = rhythm.on ? beat_bpm : metro.bpm > 0 ? metro.bpm : 120;
     s.metro_vol_on = click_shown_at && esp_timer_get_time() - click_shown_at < CLICK_SHOWN_US;
     s.metro_vol = mixer.click * 100 / 127;
     s.metro_flash = metro_flash(&metro, esp_timer_get_time());
@@ -812,11 +829,11 @@ static void log_beat(size_t style)
     }
     rhythm_beat_t b;
     rhythm_beat(&rhythm, style, &b);
-    printf("BEAT  %s own\n", name);
+    printf("BEAT  %s own from %s\n", name, rhythm_style(b.from)->name);
     for (size_t d = 0; d < RHYTHM_DRUMS; d++) {
         if (!b.hits[d]) continue;
         char row[33];
-        size_t steps = rhythm_style(style)->steps;
+        size_t steps = b.steps;
         for (size_t i = 0; i < steps; i++) row[i] = b.loud[d] >> i & 1 ? 'X' : b.hits[d] >> i & 1 ? 'x' : '.';
         row[steps] = 0;
         printf("BEAT  %s %s %s\n", name, rhythm_drum_name(d), row);
@@ -828,6 +845,81 @@ static void log_beat(size_t style)
 #define BEAT_SAVE_US 2000000
 static uint8_t beats_unsaved; /* bit per style */
 static int64_t beat_changed_at;
+
+/* The PC's list of beats (docs/beats.html, tools/beats.py reads the log): "OWN   y|n <beat_line.h>" is what a
+ * style button has (y: the user's own), told at link-up, on a change and when the PC asks. */
+static uint8_t beats_untold; /* bit per style */
+static int64_t keep_asked;   /* key 27 waits for the PC's answer since; 0: no */
+#define KEEP_WAIT_US 3000000
+#define BEAT_NOTE_US 4000000
+
+static void beat_changed(size_t style, int64_t now)
+{
+    beats_unsaved |= (uint8_t)(1u << style);
+    beats_untold |= (uint8_t)(1u << style);
+    beat_changed_at = now;
+}
+
+static void beat_tell(const char *what, size_t style)
+{
+    char line[BEAT_LINE_MAX];
+    rhythm_beat_t b;
+    rhythm_beat(&rhythm, style, &b);
+    beat_line_write(line, style, &b);
+    printf("%s %s\n", what, line);
+}
+
+/* Key 27: the PC puts the beat in the list and answers "KEPT <what to show>". */
+static void beat_keep(size_t style, int64_t now)
+{
+    if (!midi_link_connected()) {
+        beat_say("not saved: PC off", BEAT_NOTE_US);
+        return;
+    }
+    beat_tell("KEEP ", style);
+    keep_asked = now;
+    beat_say("saving...", BEAT_NOTE_US);
+}
+
+/* What the PC's list sent, and what it should know: one thing told a pass. */
+static void beats_link(int64_t now)
+{
+    static bool was;
+    bool connected = midi_link_connected();
+    if (connected && !was) beats_untold = 0xff;
+    was = connected;
+    char line[MIDI_LINK_LINE];
+    while (midi_link_beat(line)) {
+        size_t style;
+        rhythm_beat_t b;
+        if (strncmp(line, "KEPT ", 5) == 0) {
+            keep_asked = 0;
+            beat_say(line + 5, BEAT_NOTE_US);
+            continue;
+        }
+        if (strcmp(line, "BEAT ?") == 0) {
+            beats_untold = 0xff;
+            continue;
+        }
+        beat_line_t got = beat_line_read(line + 5, &style, &b);
+        if (got == BEAT_LINE_BAD) {
+            printf("beats: a garbled line from the PC\n");
+            continue;
+        }
+        beat_edit_put(&beat_edit, &rhythm, style, got == BEAT_LINE_BEAT ? &b : NULL);
+        beat_changed(style, now);
+    }
+    if (keep_asked && now - keep_asked > KEEP_WAIT_US) {
+        keep_asked = 0;
+        beat_say("not saved: no answer", BEAT_NOTE_US);
+    }
+    for (size_t i = 0; connected && i < RHYTHM_STYLES; i++) {
+        if (!(beats_untold & (1u << i))) continue;
+        beats_untold &= (uint8_t)~(1u << i);
+        beat_tell(rhythm_is_own(&rhythm, i) ? "OWN   y" : "OWN   n", i);
+        return;
+    }
+}
 
 static void beats_save(int64_t now)
 {
@@ -872,10 +964,8 @@ static bool beat_key(size_t key, bool down, int64_t now)
     size_t style = shown_beat();
     switch (beat_edit_key(&beat_edit, &rhythm, style, key)) {
         case BEAT_EDIT_PICKED: play_drum(beat_edit.drum); break;
-        case BEAT_EDIT_CHANGED:
-            beats_unsaved |= (uint8_t)(1u << style);
-            beat_changed_at = now;
-            break;
+        case BEAT_EDIT_CHANGED: beat_changed(style, now); break;
+        case BEAT_EDIT_KEEP: beat_keep(style, now); break;
         case BEAT_EDIT_BAR:
         case BEAT_EDIT_NONE: break;
     }
@@ -1108,11 +1198,11 @@ void app_main(void)
         desk_poll(pass);
         /* The beat's bar lines, for a loop in time with it. */
         if (rhythm.on) {
-            const rhythm_style_t *beat = rhythm_style(rhythm.style);
-            int64_t step = rhythm_step_us(beat);
+            const rhythm_style_t beat = rhythm_now(&rhythm, rhythm.style);
+            int64_t step = rhythm_step_us(&beat);
             int64_t origin = rhythm.next_us - (int64_t)rhythm.step * step;
-            looper_set_grid(&looper, origin, (int64_t)rhythm_bar_steps(beat) * step);
-            groove_set_grid(&groove, origin, step, rhythm_bar_steps(beat));
+            looper_set_grid(&looper, origin, (int64_t)rhythm_bar_steps(&beat) * step);
+            groove_set_grid(&groove, origin, step, rhythm_bar_steps(&beat));
             fx_set_grid(&fx, origin, step);
         } else {
             /* No beat: the metronome's bars, if it clicks (the user heard a loop drift off it, 2026-11-06). */
@@ -1140,10 +1230,10 @@ void app_main(void)
         rhythm_tick(&rhythm, ahead, send_beat, &beat_due);
         /* The metronome: on the beat's grid while it plays, else its own at pot 6's tempo. */
         if (rhythm.on) {
-            const rhythm_style_t *st = rhythm_style(rhythm.style);
-            int64_t step = rhythm_step_us(st);
-            metro_tick(&metro, ahead, rhythm.next_us - (int64_t)rhythm.step * step, step * st->steps_per_beat,
-                       rhythm_bar_steps(st) / st->steps_per_beat, send_at, &metro.due_us);
+            const rhythm_style_t st = rhythm_now(&rhythm, rhythm.style);
+            int64_t step = rhythm_step_us(&st);
+            metro_tick(&metro, ahead, rhythm.next_us - (int64_t)rhythm.step * step, step * st.steps_per_beat,
+                       rhythm_bar_steps(&st) / st.steps_per_beat, send_at, &metro.due_us);
         } else {
             metro_tick(&metro, ahead, metro.origin_us, metro_beat_us(&metro), METRO_BEATS, send_at,
                        &metro.due_us);
@@ -1169,6 +1259,7 @@ void app_main(void)
             log_layer(frozen);
         }
         layers_pump(t);
+        beats_link(t);
         beats_save(t);
         dots_run(t);
         if (t >= next_leds) {

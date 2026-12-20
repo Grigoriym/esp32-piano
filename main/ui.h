@@ -100,8 +100,9 @@ typedef struct {
     int knob_last;  /* the screen knob moved after the last press: "Last" shows it */
 } ui_check_t;
 
-/* The Beat screen's grid. 32-bit fields and one pointer: screen.c compares it with memcmp. */
+/* The Beat screen's grid. Ints and zero-filled char arrays only: screen.c compares it with memcmp. */
 #define UI_BEAT_DRUMS 9
+#define UI_BEAT_NOTE  24
 typedef struct {
     uint32_t hits[UI_BEAT_DRUMS], loud[UI_BEAT_DRUMS]; /* bit per step of the bar shown, 0-15 */
     int step;                                          /* playing now, in the bar shown; -1: none */
@@ -109,7 +110,9 @@ typedef struct {
     int editing;                                       /* the switch is on RADIO: the keys change it */
     int bar, bars;                                     /* shown, from 0, of */
     int own;                                           /* the user's own, not the toy's */
-    const char *name;                                  /* "Breakbeat" */
+    int named;                                         /* name is the beat's own, from the PC's list */
+    char name[16];                                     /* "Breakbeat" */
+    char note[UI_BEAT_NOTE];                           /* about key 27, instead of the hint; "": none */
 } ui_beat_t;
 
 /* Where the grid sits, for the tests. */

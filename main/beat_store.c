@@ -1,5 +1,6 @@
 #include "beat_store.h"
 
+#include <stddef.h>
 #include <stdio.h>
 
 #include "nvs.h"
@@ -33,8 +34,11 @@ void beat_store_load(rhythm_t *r)
             char key[8];
             rhythm_beat_t b;
             size_t len = sizeof(b);
+            rhythm_beat(r, s,
+                        &b); /* a beat saved before 2026-12-20 is hits and loud only: the style's tempo */
             key_of(s, key);
-            if (nvs_get_blob(h, key, &b, &len) != ESP_OK || len != sizeof(b)) continue;
+            if (nvs_get_blob(h, key, &b, &len) != ESP_OK) continue;
+            if (len != sizeof(b) && len != offsetof(rhythm_beat_t, bpm)) continue;
             rhythm_set_own(r, s, &b);
             n++;
         }

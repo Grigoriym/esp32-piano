@@ -57,7 +57,7 @@ def beat_named(name):
     src = (ROOT / "main/rhythm.c").read_text()
     drums = {m[1]: int(m[2]) for m in re.finditer(r"#define (\w+)\s+(\d+)", src)}
     block = src[src.index('{"' + name + '"') :]
-    block = block[: block.index("},\n    {") + 2]
+    block = block[: re.search(r"\},\n(    \{|\};)", block).start() + 2]  # the last one ends the table
     lanes = [(drums[m[1]], m[2]) for m in re.finditer(r'\{(\w+),\s*"([xX.]+)"\}', block)]
     vel, acc = map(int, re.search(r"(\d+), (\d+)\},", block).groups())
     bpm = int(re.search(r'\{"' + name + r'", (\d+),', block)[1])
@@ -266,10 +266,13 @@ def main():
     for piece in all_pieces:
         base = slug(piece["name"])
         beat = beat_named(piece["beat"])
+        if "own_beat" in piece:  # its own tempo, the loudness and lanes' order of the beat it was made from
+            _, lanes, *loudness = beat_named(piece.get("own_from", piece["beat"]))
+            order = [note for note, _ in lanes]
+            own = sorted(own_lanes(piece["own_beat"]), key=lambda lane: order.index(lane[0]) if lane[0] in order else 99)
+            beat = (piece["bpm"], own, *loudness)
         if piece["bpm"] != beat[0]:
             sys.exit(f"{piece['name']}: {piece['bpm']} bpm, its beat {piece['beat']} is {beat[0]}")
-        if "own_beat" in piece:
-            beat = (beat[0], own_lanes(piece["own_beat"]), *beat[2:])
         keys = keys_setup(piece["button"])
         render(piece, piece["layers"], beat, keys, pads, OUT / f"{base}-all.mp3")
         for layer in piece["layers"]:

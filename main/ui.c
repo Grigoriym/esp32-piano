@@ -404,16 +404,18 @@ static void beat_screen(canvas_t *c, const ui_beat_t *g)
                     UI_BEAT_W - 2, 3, INK);
     }
     char line[40];
-    snprintf(line, sizeof(line), "%s%s", g->own ? "My " : "", g->name ? g->name : "?");
+    snprintf(line, sizeof(line), "%s%s", g->own && !g->named ? "My " : "", g->name);
     canvas_text(c, &FONT_TEXT, LEFT, 214, line, g->own ? UI_GREEN : INK);
-    if (!g->editing) {
+    if (g->note[0]) {
+        snprintf(line, sizeof(line), "%s", g->note);
+    } else if (!g->editing) {
         snprintf(line, sizeof(line), "RADIO: change it");
     } else if (g->bars > 1) {
         snprintf(line, sizeof(line), "bar %d of %d", g->bar + 1, g->bars);
     } else {
         snprintf(line, sizeof(line), "keys 1-16: steps");
     }
-    canvas_text_right(c, &FONT_TEXT, RIGHT, 214, line, MUTED);
+    canvas_text_right(c, &FONT_TEXT, RIGHT, 214, line, g->note[0] ? UI_FX : MUTED);
 }
 
 void ui_render(canvas_t *c, const ui_state_t *s)

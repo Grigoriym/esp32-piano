@@ -120,6 +120,9 @@ static void toys_beat(size_t style, rhythm_beat_t *out)
 {
     const rhythm_style_t *s = &STYLES[style];
     memset(out, 0, sizeof(*out));
+    out->bpm = s->bpm;
+    out->steps = s->steps;
+    out->from = (uint8_t)style;
     for (size_t l = 0; l < RHYTHM_LANES; l++) {
         size_t d = drum_of(s->lane[l].note);
         if (d == RHYTHM_DRUMS) continue;
@@ -144,36 +147,56 @@ void rhythm_beat(const rhythm_t *r, size_t style, rhythm_beat_t *out)
     }
 }
 
+/* The name doesn't count. */
+static bool same_beat(const rhythm_beat_t *a, const rhythm_beat_t *b)
+{
+    return memcmp(a->hits, b->hits, sizeof(a->hits)) == 0 && memcmp(a->loud, b->loud, sizeof(a->loud)) == 0
+           && a->bpm == b->bpm && a->steps == b->steps && a->from == b->from;
+}
+
 void rhythm_set_own(rhythm_t *r, size_t style, const rhythm_beat_t *beat)
 {
     rhythm_beat_t toys;
     toys_beat(style, &toys);
-    if (!beat || memcmp(beat, &toys, sizeof(toys)) == 0) {
+    if (!beat || same_beat(beat, &toys)) {
         r->own_set &= (uint8_t)~(1u << style);
-        return;
+    } else {
+        r->own[style] = *beat;
+        r->own_set |= (uint8_t)(1u << style);
     }
-    r->own[style] = *beat;
-    r->own_set |= (uint8_t)(1u << style);
+    /* A shorter one put under the beat that plays: on at the same place in its bar. */
+    if (r->on && r->style == style) r->step %= rhythm_now(r, style).steps;
+}
+
+rhythm_style_t rhythm_now(const rhythm_t *r, size_t style)
+{
+    if (!rhythm_is_own(r, style)) return STYLES[style];
+    const rhythm_beat_t *b = &r->own[style];
+    rhythm_style_t s = STYLES[b->from];
+    s.name = STYLES[style].name;
+    s.bpm = b->bpm;
+    s.steps = b->steps;
+    return s;
 }
 
 int rhythm_step_at(const rhythm_t *r, int64_t now_us)
 {
     if (!r->on) return -1;
-    const rhythm_style_t *s = &STYLES[r->style];
-    int64_t step = rhythm_step_us(s);
+    rhythm_style_t s = rhythm_now(r, r->style);
+    int64_t step = rhythm_step_us(&s);
     int64_t since = now_us - (r->next_us - (int64_t)r->step * step); /* from the pattern's start */
     int64_t n = since >= 0 ? since / step : -((-since + step - 1) / step);
-    return (int)(((n % s->steps) + s->steps) % s->steps);
+    return (int)(((n % s.steps) + s.steps) % s.steps);
 }
 
 /* The drums in the order their hits go out: the toy's beat's own first (a closed hat sent after an
  * open one on the same step cuts it, part of how that beat sounds), then the rest. */
-static void send_order(size_t style, uint8_t order[RHYTHM_DRUMS])
+static void send_order(const rhythm_style_t *s, uint8_t order[RHYTHM_DRUMS])
 {
     size_t n = 0;
     uint16_t in = 0;
     for (size_t l = 0; l < RHYTHM_LANES; l++) {
-        size_t d = drum_of(STYLES[style].lane[l].note);
+        size_t d = drum_of(s->lane[l].note);
         if (d == RHYTHM_DRUMS) continue;
         order[n++] = (uint8_t)d;
         in |= (uint16_t)(1u << d);
@@ -203,10 +226,10 @@ static void stop_hits(rhythm_t *r, midi_send_fn send, void *ctx)
     r->sounding = 0;
 }
 
-static void log_style(const char *verb, size_t style, midi_send_fn send, void *ctx)
+static void log_style(const char *verb, const rhythm_style_t *s, midi_send_fn send, void *ctx)
 {
     char what[40];
-    snprintf(what, sizeof(what), "beat %s %s (%u bpm)", verb, STYLES[style].name, STYLES[style].bpm);
+    snprintf(what, sizeof(what), "beat %s %s (%u bpm)", verb, s->name, s->bpm);
     send(NULL, 0, what, ctx);
 }
 
@@ -218,7 +241,8 @@ void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send,
         r->style = style;
         r->step = 0;
         r->next_us = now_us;
-        log_style("start", style, send, ctx);
+        rhythm_style_t s = rhythm_now(r, style);
+        log_style("start", &s, send, ctx);
     } else {
         send(NULL, 0, "beat stop", ctx);
     }
@@ -228,18 +252,18 @@ void rhythm_tick(rhythm_t *r, int64_t now_us, midi_send_fn send, void *ctx)
 {
     if (!r->on || now_us < r->next_us) return;
     stop_hits(r, send, ctx);
-    const rhythm_style_t *s = &STYLES[r->style];
+    const rhythm_style_t s = rhythm_now(r, r->style);
     rhythm_beat_t beat;
     uint8_t order[RHYTHM_DRUMS];
     rhythm_beat(r, r->style, &beat);
-    send_order(r->style, order);
+    send_order(&s, order);
     uint32_t bit = 1ul << r->step;
     for (size_t i = 0; i < RHYTHM_DRUMS; i++) {
         size_t d = order[i];
         if (!(beat.hits[d] & bit)) continue;
-        midi3(send, ctx, 0x90 | DRUM_CH, DRUMS[d].note, beat.loud[d] & bit ? s->accent : s->velocity);
+        midi3(send, ctx, 0x90 | DRUM_CH, DRUMS[d].note, beat.loud[d] & bit ? s.accent : s.velocity);
         r->sounding |= (uint16_t)(1u << d);
     }
-    r->next_us += rhythm_step_us(s);
-    r->step = (r->step + 1) % s->steps;
+    r->next_us += rhythm_step_us(&s);
+    r->step = (r->step + 1) % s.steps;
 }

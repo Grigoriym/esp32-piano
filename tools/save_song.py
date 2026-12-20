@@ -37,6 +37,7 @@ def parse_log(path):
           "beat_level": None, "metro_tempo": None}
     layers, take, song = [], None, {}
     own = {}  # the user's own beats (beat_edit.h): beat name -> {drum: steps}
+    own_from = {}  # the toy's beat each was made from (its loudness)
     waiting = []  # keys pressed whose note on has not come yet
     for line in Path(path).read_text(errors="replace").splitlines():
         m = re.match(r"DOWN  (.+?)\s+\(", line)
@@ -54,14 +55,15 @@ def parse_log(path):
             if k and take is not None:
                 take.setdefault("octave", st["octave"])
             continue
-        m = re.match(r"BEAT  (\w+) (?:(own)|(the toy's)|(\w+) ([xX.]+))$", line)
+        m = re.match(r"BEAT  (\w+) (?:(own)(?: from (\w+))?|(the toy's)|(\w+) ([xX.]+))$", line)
         if m:
             if m[2]:
                 own[m[1]] = {}
-            elif m[3]:
+                own_from[m[1]] = m[3] or m[1]
+            elif m[4]:
                 own.pop(m[1], None)
             else:
-                own.setdefault(m[1], {})[m[4]] = m[5]
+                own.setdefault(m[1], {})[m[5]] = m[6]
             continue
         pot = re.match(r"POT   (beat|metro tempo) (\d+)$", line)  # song-wide knobs, as they end up
         if pot:
@@ -119,7 +121,8 @@ def parse_log(path):
         elif n := re.match(r"layer (\d+) keeps (.*)", msg):
             if int(n[1]) <= len(layers):
                 layers[int(n[1]) - 1]["fx"] = {k: int(v) for k, v in re.findall(r"(\w+) (\d+)", n[2])}
-    return {**st, **song, "own_beat": own.get(song.get("beat", st["beat"])), "beat_level": st["beat_level"], "metro_tempo": st["metro_tempo"]}, layers  # as they are at the log's end: while the capture ran
+    return {**st, **song, "own_beat": own.get(song.get("beat", st["beat"])),
+            "own_from": own_from.get(song.get("beat", st["beat"])), "beat_level": st["beat_level"], "metro_tempo": st["metro_tempo"]}, layers  # as they are at the log's end: while the capture ran
 
 
 def note_key(note, octave, edm):
@@ -234,7 +237,7 @@ def main():
     n_piece, n_song = next_numbers()
     piece = {
         "name": f"#{n_piece} Song #{n_song}", "compact": True, "button": st["button"] or "TODO", "beat": st["beat"] or "TODO",
-        **({"own_beat": st["own_beat"]} if st["own_beat"] is not None else {}), "metronome": st["metro"],
+        **({"own_beat": st["own_beat"], "own_from": st["own_from"]} if st["own_beat"] is not None else {}), "metronome": st["metro"],
         **{k: st[k] for k in ("beat_level", "metro_tempo") if st[k] is not None}, "about": "TODO", "bpm": bpm, "bars": bars * (4 // bars if 4 % bars == 0 else 1),
         "chords": ["Am"] * 4, "layers": out_layers, "plan": [["TODO", "TODO"]],
     }

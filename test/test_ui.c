@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -271,6 +273,11 @@ static void test_beat_screen_shows_the_hits_inside_the_screen(void)
     TEST_ASSERT_NOT_EQUAL(off, canvas_get(&c, x, y));
     TEST_ASSERT_EQUAL_HEX16(off, canvas_get(&c, x - UI_BEAT_W, y));
     TEST_ASSERT_TRUE(UI_BEAT_X + 16 * UI_BEAT_W <= CANVAS_W);
+    /* Key 27's answer, at its longest, beside the longest name. */
+    s.grid.named = 1;
+    memset(s.grid.name, 'W', sizeof(s.grid.name) - 1);
+    memset(s.grid.note, 'm', sizeof(s.grid.note) - 1);
+    ui_render(&c, &s);
     for (int i = 0; i < CANVAS_H; i++) TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, CANVAS_W - 1, i));
 }
 

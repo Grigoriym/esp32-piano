@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My beats</title>
+<style>
+/* Served by tools/live_server.py at http://127.0.0.1:21929/beats (the list: docs/beats.json, tools/beats.py). */
+:root { --bg:#f6f7fb; --panel:#fff; --ink:#1c2240; --muted:#5b6283; --line:#d9dcea; --blue:#2e6bd8; --loud:#e0602a; --soft:#f3b899; --cell:#e9ebf4; --beat:#d5d9ea; --ok:#1f8a52; --bad:#b3261e; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.4 "Nunito",system-ui,sans-serif; }
+main { max-width:1280px; margin:0 auto; padding:20px 20px 90px; }
+h1 { margin:0; font-size:28px; } h2 { margin:28px 0 10px; font-size:20px; } h3 { margin:0; font-size:17px; overflow-wrap:anywhere; }
+.muted { color:var(--muted); } .small { font-size:14px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.between { justify-content:space-between; }
+button, select, input { font:inherit; color:inherit; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+button, select { cursor:pointer; }
+button:hover:not(:disabled) { border-color:var(--blue); }
+button:disabled, select:disabled { opacity:.45; cursor:default; }
+:focus-visible { outline:3px solid var(--blue); outline-offset:1px; }
+button.main { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:700; }
+button.on { background:var(--loud); border-color:var(--loud); color:#fff; }
+.tiles { display:grid; gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.list { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); }
+@media (max-width:900px) { .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:480px) { .tiles, .list { grid-template-columns:minmax(0,1fr); } }
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.card.own { border-color:var(--ok); }
+.card .label { font-size:13px; font-weight:700; color:var(--muted); }
+.card .row:last-child { margin-top:auto; }
+.mini { display:grid; gap:2px 8px; grid-template-columns:54px minmax(0,1fr); font-size:13px; align-items:center; }
+.mini .steps { display:grid; gap:1px; height:10px; }
+.mini i { background:var(--cell); border-radius:1px; } .mini i.b { background:var(--beat); }
+i.x, .grid button.x { background:var(--soft) !important; } i.X, .grid button.X { background:var(--loud) !important; }
+i.now { box-shadow:0 0 0 1px var(--ink); }
+.editor { border:2px solid var(--blue); margin-top:20px; gap:12px; }
+.scroll { overflow-x:auto; padding:4px; }
+.grid { display:grid; gap:4px; min-width:640px; align-items:center; }
+.grid.two { min-width:1080px; }
+.grid button { height:30px; padding:0; border:0; border-radius:4px; background:var(--cell); min-width:0; }
+.grid button.b { background:var(--beat); } .grid button.now { box-shadow:0 0 0 2px var(--ink); }
+.grid .n { text-align:center; font-size:12px; color:var(--muted); }
+input.name { width:190px; } input.bpm { width:84px; }
+.toy { font-weight:700; } .toy.yes { color:var(--ok); } .toy.no { color:var(--bad); }
+#toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; border-radius:10px; padding:10px 16px; display:flex; gap:12px; align-items:center; max-width:calc(100vw - 32px); }
+#toast[hidden] { display:none; } #toast button { color:var(--ink); } #toast.bad { background:var(--bad); }
+</style></head>
+<body><main>
+<div class="row between"><h1>My beats</h1><span id="toy" class="toy" role="status"></span></div>
+<section id="editor" class="card editor" hidden></section>
+<h2>On the buttons</h2>
+<div id="buttons" class="tiles"></div>
+<div class="row between" style="margin-top:28px"><h2 style="margin:0">Saved beats</h2><button id="new">New beat</button></div>
+<p class="muted small" style="margin:4px 0 10px">On the toy, with the switch on RADIO: key 27 saves the beat here.</p>
+<div id="list" class="list"></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const DRUM = { kick: 'Kick', snare: 'Snare', clap: 'Clap', hat: 'Hat', open: 'Open', tom: 'Tom', tamb: 'Tamb', bell: 'Cowbell', claves: 'Claves' };
+let state = null, edit = null, busy = false;
+
+/* ---- the server ---- */
+async function ask(body) {
+  busy = true; render();
+  let out;
+  try {
+    const r = await fetch('/api/beats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    out = await r.json();
+    if (out.state) state = out.state;
+  } catch { out = { ok: false, error: "No answer from the PC side. Is Chicco Piano running?" }; }
+  busy = false; render();
+  if (!out.ok) toast(out.error, null, true);
+  return out;
+}
+async function poll() {
+  try {
+    const s = await (await fetch('/api/beats')).json();
+    if (!busy && (!state || s.version !== state.version || s.toy !== state.toy)) { state = s; render(); }
+  } catch { if (state && state.toy !== null) { state.toy = null; render(); } }
+  setTimeout(poll, 1000);
+}
+let toastTimer;
+function toast(text, undo, bad) {
+  clearTimeout(toastTimer);
+  const t = $('toast');
+  t.className = bad ? 'bad' : '';
+  t.replaceChildren(text);
+  if (undo) t.append(el('button', { textContent: 'Undo', onclick: () => { t.hidden = true; undo(); } }));
+  t.hidden = false;
+  toastTimer = setTimeout(() => { t.hidden = true; }, undo ? 12000 : 5000);
+}
+
+/* ---- beats ---- */
+const KEYS = ['bpm', 'steps', 'from'];
+const same = (a, b) => KEYS.every(k => a[k] === b[k]) && state.drums.every(d => (a.drums[d] || '') === (b.drums[d] || ''));
+const copy = b => ({ name: b.name, bpm: b.bpm, steps: b.steps, from: b.from, drums: { ...b.drums } });
+const saved = b => state.beats.find(e => same(e, b));
+const buttonsWith = b => state.buttons.map((x, i) => i).filter(i => state.buttons[i].own && same(state.buttons[i].beat, b));
+const canPut = () => state.toy && !busy;
+async function put(i, beat, quiet) {
+  const before = state.buttons[i];
+  const r = await ask({ do: 'put', button: i, beat: beat && copy(beat) });
+  if (r.ok && !quiet) toast(beat ? `${beat.name || 'The beat'} is on ${before.name}` : `${before.name} has its original beat again`,
+    before.beat && (() => put(i, before.own ? before.beat : null)));
+  return r.ok;
+}
+async function remove(b) {
+  const at = state.beats.indexOf(b);
+  if ((await ask({ do: 'delete', id: b.id })).ok) toast(`Deleted ${b.name}`, () => ask({ do: 'add', beat: copy(b), at }));
+}
+
+/* ---- Listen: the toy's own drum sounds, rendered by the PC's synth ---- */
+let ctx, kit, playing = null;
+async function loadKit() {
+  ctx ??= new AudioContext();
+  await ctx.resume();
+  if (kit) return;
+  const r = await fetch('/api/kit.wav');
+  if (!r.ok) throw new Error('kit');
+  const all = await ctx.decodeAudioData(await r.arrayBuffer());
+  const n = Math.round(state.slot * all.sampleRate);
+  kit = state.drums.map((_, i) => {
+    const L = all.getChannelData(0), R = all.getChannelData(all.numberOfChannels - 1);
+    let a = i * n; const end = Math.min(a + n, all.length);
+    while (a < end - 1 && Math.abs(L[a]) < 0.001 && Math.abs(R[a]) < 0.001) a++;
+    const b = ctx.createBuffer(2, end - a, all.sampleRate);
+    b.copyToChannel(L.subarray(a, end), 0); b.copyToChannel(R.subarray(a, end), 1);
+    return b;
+  });
+}
+let openHat = null; /* a closed hat cuts it, as on the toy */
+function hit(d, t, loud, from) {
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = kit[state.drums.indexOf(d)];
+  g.gain.value = (state.velocity[from][loud ? 1 : 0] / 127) ** 2;
+  if ((d === 'hat' || d === 'open') && openHat) openHat.gain.setTargetAtTime(0, t, 0.004);
+  if (d === 'open') openHat = g;
+  src.connect(g).connect(playing?.out || ctx.destination);
+  src.start(t);
+}
+/* key: what the Stop button belongs to; get: the beat now (the editor's changes are heard at once). */
+async function listen(key, get) {
+  const was = playing?.key;
+  stop();
+  if (was === key) return;
+  const me = playing = { key, get, step: 0, shown: [], out: null };
+  render();
+  try { await loadKit(); } catch { if (playing === me) stop(); toast("The drum sounds didn't load.", null, true); return; }
+  if (playing !== me) return;
+  me.out = ctx.createGain(); me.out.connect(ctx.destination);
+  me.next = ctx.currentTime + 0.08;
+  me.timer = setInterval(schedule, 25);
+  requestAnimationFrame(playhead);
+}
+function schedule() {
+  const p = playing;
+  if (p.next < ctx.currentTime - 0.3) p.next = ctx.currentTime + 0.05; /* the tab slept */
+  while (p.next < ctx.currentTime + 0.15) {
+    const b = p.get();
+    if (!b) return stop();
+    const i = p.step % b.steps;
+    /* the open hat after the closed one: it rings (the toy's order on most beats; Eighties' is the other way) */
+    const order = b.from === 3 ? ['open', 'hat'] : ['hat', 'open'];
+    for (const d of [...state.drums.filter(d => !order.includes(d)), ...order]) {
+      const c = b.drums[d]?.[i];
+      if (c && c !== '.') hit(d, p.next, c === 'X', b.from);
+    }
+    p.shown.push([p.next, i]);
+    p.next += 15 / b.bpm; p.step = i + 1;
+  }
+}
+function stop() {
+  if (!playing) return;
+  clearInterval(playing.timer);
+  playing.out?.disconnect();
+  playing = null; openHat = null;
+  document.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+  render();
+}
+function playhead() {
+  if (!playing) return;
+  let now = null;
+  while (playing.shown.length && playing.shown[0][0] <= ctx.currentTime) now = playing.shown.shift()[1];
+  if (now !== null) {
+    document.querySelectorAll('.now').forEach(e => e.classList.remove('now'));
+    document.querySelectorAll(`[data-play="${playing.key}"] [data-s="${now}"]`).forEach(e => e.classList.add('now'));
+  }
+  requestAnimationFrame(playhead);
+}
+const listenButton = (key, get) => el('button', { textContent: playing?.key === key ? 'Stop' : 'Listen', className: playing?.key === key ? 'on' : '', onclick: () => listen(key, get) });
+
+/* ---- the page ---- */
+function mini(beat) {
+  const box = el('div', { className: 'mini' });
+  const rows = state.drums.filter(d => beat.drums[d]);
+  if (!rows.length) return el('div', { className: 'muted small', textContent: 'Empty' });
+  for (const d of rows) {
+    const steps = el('div', { className: 'steps' });
+    steps.style.gridTemplateColumns = `repeat(${beat.steps},minmax(0,1fr))`;
+    [...beat.drums[d]].forEach((c, i) => { const s = el('i', { className: c !== '.' ? c : i % 4 ? '' : 'b' }); s.dataset.s = i; steps.append(s); });
+    box.append(el('span', { textContent: DRUM[d] }), steps);
+  }
+  return box;
+}
+const facts = b => `${b.bpm} bpm, ${b.steps / 16} bar${b.steps > 16 ? 's' : ''}`;
+function buttonTile(x, i) {
+  const card = el('div', { className: 'card' + (x.own ? ' own' : '') });
+  card.dataset.play = `b${i}`;
+  card.append(el('div', { className: 'label', textContent: x.name }));
+  if (!x.beat) { card.append(el('div', { className: 'muted', textContent: state.toy ? 'Asking the toy…' : 'Not known: the toy is off' })); return card; }
+  const inList = x.own && saved(x.beat);
+  card.append(el('h3', { textContent: !x.own ? `${x.title} (original)` : inList ? inList.name : 'My beat, not saved' }),
+    el('div', { className: 'muted small', textContent: facts(x.beat) }), mini(x.beat));
+  const row = el('div', { className: 'row' }, listenButton(`b${i}`, () => state.buttons[i].beat));
+  if (!inList) row.append(el('button', { textContent: 'Save to list', disabled: busy, onclick: async () => {
+    const r = await ask({ do: 'add', beat: { ...copy(x.beat), name: x.own ? '' : x.title } });
+    if (r.ok) toast(`Saved as ${r.beat.name}`);
+  } }));
+  if (x.own) row.append(el('button', { textContent: 'Original', title: "Back to the button's original beat", disabled: !canPut(), onclick: () => put(i, null) }));
+  card.append(row);
+  return card;
+}
+function savedCard(b) {
+  const card = el('div', { className: 'card' });
+  card.dataset.play = `s${b.id}`;
+  const on = buttonsWith(b).map(i => state.buttons[i].name);
+  const pick = el('select', { disabled: !canPut(), ariaLabel: `Put ${b.name} on a button` }, el('option', { value: '', textContent: 'Put on…' }),
+    ...state.buttons.map((x, i) => el('option', { value: i, textContent: x.name })));
+  pick.onchange = () => { if (pick.value !== '') put(+pick.value, b); };
+  card.append(el('div', { className: 'row between' }, el('h3', { textContent: b.name }), el('span', { className: 'label', textContent: on.length ? `on ${on.join(', ')}` : '' })),
+    el('div', { className: 'muted small', textContent: facts(b) }), mini(b),
+    el('div', { className: 'row' }, listenButton(`s${b.id}`, () => state.beats.find(e => e.id === b.id)), pick,
+      el('button', { textContent: 'Edit', onclick: () => open(b.id, copy(b)) }),
+      el('button', { textContent: 'Duplicate', disabled: busy, onclick: async () => {
+        const r = await ask({ do: 'add', beat: { ...copy(b), name: '' }, at: state.beats.indexOf(b) + 1 });
+        if (r.ok) toast(`${r.beat.name} is a copy of ${b.name}`);
+      } }),
+      el('button', { textContent: 'Delete', disabled: busy, onclick: () => remove(b) })));
+  return card;
+}
+function render() {
+  if (!state) return;
+  const t = $('toy');
+  t.className = 'toy ' + (state.toy ? 'yes' : 'no');
+  t.textContent = state.toy ? 'Toy connected' : state.toy === null ? 'Chicco Piano is not running' : 'Toy off: the list works, the buttons wait';
+  const held = document.activeElement?.tagName === 'SELECT' && !busy; /* an open menu isn't pulled away */
+  if (!held) {
+    $('buttons').replaceChildren(...state.buttons.map(buttonTile));
+    $('list').replaceChildren(...(state.beats.length ? state.beats.map(savedCard) : [el('p', { className: 'muted', textContent: 'No saved beats yet.' })]));
+  }
+  editorButtons();
+}
+
+/* ---- the editor: a copy, until Save ---- */
+function open(id, beat) {
+  edit = { id, beat, was: JSON.stringify(trim(beat)) };
+  if (playing?.key === 'edit') stop();
+  drawEditor();
+  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function close() { if (playing?.key === 'edit') stop(); edit = null; $('editor').hidden = true; }
+function drawEditor() {
+  const box = $('editor'), b = edit.beat;
+  box.hidden = false;
+  box.dataset.play = 'edit';
+  const name = el('input', { className: 'name', value: b.name, maxLength: 15, placeholder: 'Name', ariaLabel: 'Name', oninput: () => { b.name = name.value; } });
+  const bpm = el('input', { className: 'bpm', type: 'number', min: 60, max: 200, value: b.bpm, ariaLabel: 'Tempo in bpm' });
+  bpm.oninput = () => { const v = Math.round(+bpm.value); if (v >= 60 && v <= 200) b.bpm = v; };
+  bpm.onchange = () => { bpm.value = b.bpm; };
+  const bars = el('select', { ariaLabel: 'Length' }, el('option', { value: 16, textContent: '1 bar' }), el('option', { value: 32, textContent: '2 bars' }));
+  bars.value = b.steps;
+  bars.onchange = () => {
+    b.steps = +bars.value;
+    /* longer: the bar twice; shorter: its first bar (the second comes back if it's switched again before Save) */
+    edit.second ??= {};
+    for (const d of state.drums) {
+      const row = b.drums[d] || '.'.repeat(b.steps === 32 ? 16 : 32);
+      if (b.steps === 16) { edit.second[d] = row.slice(16); b.drums[d] = row.slice(0, 16); }
+      else b.drums[d] = row + (edit.second[d] ?? row);
+    }
+    drawEditor();
+  };
+  const grid = el('div', { className: 'grid' + (b.steps > 16 ? ' two' : '') });
+  grid.style.gridTemplateColumns = `70px repeat(${b.steps},minmax(0,1fr))`;
+  grid.append(el('span'), ...Array.from({ length: b.steps }, (_, i) => el('span', { className: 'n', textContent: i % 4 ? '' : i % 16 + 1 })));
+  for (const d of state.drums) {
+    grid.append(el('span', { textContent: DRUM[d] }));
+    b.drums[d] ??= '.'.repeat(b.steps);
+    for (let i = 0; i < b.steps; i++) {
+      const cell = el('button');
+      const show = () => {
+        const c = b.drums[d][i];
+        cell.className = c !== '.' ? c : i % 4 ? '' : 'b';
+        cell.ariaLabel = `${DRUM[d]} step ${i + 1}: ${c === 'X' ? 'loud' : c === 'x' ? 'soft' : 'off'}`;
+      };
+      cell.dataset.s = i;
+      cell.onclick = () => {
+        const next = { '.': 'X', X: 'x', x: '.' }[b.drums[d][i]];
+        b.drums[d] = b.drums[d].slice(0, i) + next + b.drums[d].slice(i + 1);
+        show();
+      };
+      show();
+      grid.append(cell);
+    }
+  }
+  box.replaceChildren(el('div', { className: 'row' }, name, bpm, 'bpm', bars, el('span', { className: 'muted small', textContent: 'Click a step: loud, soft, off' })),
+    el('div', { className: 'scroll' }, grid), el('div', { className: 'row', id: 'editbar' }));
+  editorButtons();
+}
+function editorButtons() {
+  if (!edit) return;
+  const old = state.beats.find(e => e.id === edit.id), on = old ? buttonsWith(old) : [];
+  const save = async also => {
+    const beat = copy(edit.beat), e = edit;
+    const r = await ask(old ? { do: 'change', id: e.id, beat } : { do: 'add', beat });
+    if (!r.ok) return;
+    if (edit === e) close();
+    for (const i of also) if (!await put(i, r.beat, true)) return;
+    toast(`Saved ${r.beat.name}` + (also.length ? `, also on ${also.map(i => state.buttons[i].name).join(', ')}` : ''));
+  };
+  const bar = $('editbar');
+  bar.replaceChildren(listenButton('edit', () => edit?.beat),
+    ...(on.length ? [el('button', { className: 'main', textContent: `Save, also on ${on.map(i => state.buttons[i].name).join(', ')}`, disabled: !canPut(), onclick: () => save(on) }),
+      el('button', { textContent: 'Save in the list only', disabled: busy, onclick: () => save([]) })]
+      : [el('button', { className: 'main', textContent: 'Save', disabled: busy, onclick: () => save([]) })]),
+    el('button', { textContent: 'Cancel', onclick: () => {
+      const e = edit, changed = isChanged();
+      close();
+      if (changed) toast('Changes dropped', () => { edit = e; drawEditor(); });
+    } }));
+}
+/* Rows without a hit left out, as the list keeps them. */
+const trim = b => ({ ...b, drums: Object.fromEntries(Object.entries(b.drums).filter(([, r]) => /x/i.test(r))) });
+const isChanged = () => edit && JSON.stringify(trim(edit.beat)) !== edit.was;
+$('new').onclick = () => open(null, { name: '', bpm: 130, steps: 16, from: 0, drums: {} });
+window.addEventListener('beforeunload', e => { if (isChanged()) e.preventDefault(); });
+poll();
+</script>
+</body></html>

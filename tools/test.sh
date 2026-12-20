@@ -16,7 +16,7 @@ CFLAGS=(-std=gnu17 -Wall -Wextra -Werror -g -fsanitize=address,undefined -fno-om
 # test_<name>.c tests main/<name>.c, plus any pure sources it calls into.
 extra_sources() {
     case "$1" in
-        test_beat_edit) echo main/rhythm.c ;;
+        test_beat_edit | test_beat_line) echo main/rhythm.c ;;
         test_font) echo main/font_data.c ;;
         test_canvas) echo main/font.c main/font_data.c ;;
         test_ui) echo main/canvas.c main/font.c main/font_data.c main/chord.c ;;
@@ -34,4 +34,6 @@ for t in test/test_*.c; do
     echo "== $name"
     "$OUT/$name" || failed=1
 done
+echo "== test_beats.py"
+python3 test/test_beats.py || failed=1
 exit $failed

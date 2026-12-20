@@ -43,6 +43,11 @@ void midi_link_send_at(const uint8_t *msg, size_t len, int64_t at_us);
  * "DESK ss dd dd" lines; false when none is waiting. */
 bool midi_link_desk(uint8_t msg[3]);
 
+/* The next line from the PC's list of beats (tools/beats.py, through the bridge): "BEAT ?", "BEAT <beat_line.h>"
+ * or "KEPT <name>"; false when none is waiting. */
+#define MIDI_LINK_LINE 200
+bool midi_link_beat(char line[MIDI_LINK_LINE]);
+
 /* The Spectrum screen's bars (tools/scope.py on the PC, "SCOPE" lines down the cable): the latest
  * MIDI_LINK_SCOPE_N band levels, 0..63, bass first, into out. Returns how many have come so far. */
 #define MIDI_LINK_SCOPE_N 32

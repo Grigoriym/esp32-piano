@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-int beat_edit_bar(const beat_edit_t *e, size_t style)
+int beat_edit_bar(const beat_edit_t *e, const rhythm_t *r, size_t style)
 {
-    return rhythm_style(style)->steps > BEAT_EDIT_STEPS ? e->bar : 0;
+    return rhythm_now(r, style).steps > BEAT_EDIT_STEPS ? e->bar : 0;
 }
 
 static void remember(beat_edit_t *e, const rhythm_t *r, size_t style)
@@ -29,7 +29,7 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
 {
     if (style >= RHYTHM_STYLES) return BEAT_EDIT_NONE;
     if (key < BEAT_EDIT_STEPS) {
-        uint32_t bit = 1ul << (key + (size_t)beat_edit_bar(e, style) * BEAT_EDIT_STEPS);
+        uint32_t bit = 1ul << (key + (size_t)beat_edit_bar(e, r, style) * BEAT_EDIT_STEPS);
         rhythm_beat_t b;
         remember(e, r, style);
         rhythm_beat(r, style, &b);
@@ -48,9 +48,10 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
     }
     switch (key) {
         case BEAT_EDIT_KEY_BAR:
-            if (rhythm_style(style)->steps <= BEAT_EDIT_STEPS) return BEAT_EDIT_NONE;
+            if (rhythm_now(r, style).steps <= BEAT_EDIT_STEPS) return BEAT_EDIT_NONE;
             e->bar = !e->bar;
             return BEAT_EDIT_BAR;
+        case BEAT_EDIT_KEY_KEEP: return BEAT_EDIT_KEEP;
         case BEAT_EDIT_KEY_UNDO: return undo(e, r, style);
         case BEAT_EDIT_KEY_ORIGINAL:
             if (!rhythm_is_own(r, style)) return BEAT_EDIT_NONE;
@@ -58,12 +59,21 @@ beat_edit_result_t beat_edit_key(beat_edit_t *e, rhythm_t *r, size_t style, size
             rhythm_set_own(r, style, NULL);
             return BEAT_EDIT_CHANGED;
         case BEAT_EDIT_KEY_EMPTY: {
-            rhythm_beat_t none;
-            memset(&none, 0, sizeof(none));
+            rhythm_beat_t none; /* its tempo and length stay */
             remember(e, r, style);
+            rhythm_beat(r, style, &none);
+            memset(none.hits, 0, sizeof(none.hits));
+            memset(none.loud, 0, sizeof(none.loud));
             rhythm_set_own(r, style, &none);
             return BEAT_EDIT_CHANGED;
         }
         default: return BEAT_EDIT_NONE;
     }
+}
+
+void beat_edit_put(beat_edit_t *e, rhythm_t *r, size_t style, const rhythm_beat_t *beat)
+{
+    if (style >= RHYTHM_STYLES) return;
+    remember(e, r, style);
+    rhythm_set_own(r, style, beat);
 }

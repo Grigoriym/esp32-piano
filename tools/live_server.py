@@ -9,6 +9,8 @@ gets it (the beat and the loop come from the bridge already on time). Each
 message goes to the page as a Server-Sent Event: JSON with t (seconds, this
 server's clock), type (on/off/cc/prog/bend), ch (1-16) and the values. When
 the bridge isn't running, it retries every 2 s; the page shows "waiting".
+
+http://127.0.0.1:21929/beats is the user's list of beats (docs/beats.html, tools/beats.py).
 """
 import json
 import os
@@ -20,10 +22,13 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import beats as beats_mod
+
 PORT = int(os.environ.get("LIVE_PORT", "21929"))
 DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 SOURCE = "Chicco Piano"
 
+beats = beats_mod.Beats()
 clients = set()
 clients_lock = threading.Lock()
 state = {"source": False, "programs": {}}  # programs: the last one per channel, for a page opened later
@@ -92,16 +97,58 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/events":
             self.events()
         elif self.path in ("/", "/live.html"):
-            with open(os.path.join(DOCS, "live.html"), "rb") as f:
-                body = f.read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            self.page("live.html")
+        elif self.path in ("/beats", "/beats.html"):
+            self.page("beats.html")
+        elif self.path == "/api/beats":
+            self.answer(200, json.dumps(beats.state()).encode(), "application/json")
+        elif self.path == "/api/kit.wav":
+            try:
+                self.answer(200, beats_mod.kit_wav(), "audio/wav")
+            except (OSError, subprocess.CalledProcessError) as e:
+                self.answer(500, str(e).encode(), "text/plain")
         else:
             self.send_error(404)
+
+    def page(self, name):
+        with open(os.path.join(DOCS, name), "rb") as f:
+            self.answer(200, f.read(), "text/html; charset=utf-8")
+
+    def answer(self, code, body, kind):
+        self.send_response(code)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        """The beats page's buttons: {"do": add|change|delete|put, ...}. Only from the page itself: another
+        site open in the browser can't send JSON here without the browser asking first, which isn't answered."""
+        if self.path != "/api/beats" or self.headers.get("Content-Type") != "application/json":
+            self.send_error(404)
+            return
+        try:
+            q = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 65536)))
+            out = {"ok": True}
+            if q["do"] == "add":
+                out["beat"] = beats.add(q["beat"], q.get("at"))
+            elif q["do"] == "change":
+                out["beat"] = beats.change(q["id"], q["beat"])
+            elif q["do"] == "delete":
+                beats.delete(q["id"])
+            elif q["do"] == "put":
+                if not beats.put(q["button"], q["beat"]):
+                    out = {"ok": False, "error": "The toy didn't answer. Is it on, with its cable in?"}
+            else:
+                out = {"ok": False, "error": "unknown request"}
+        except beats_mod.BadBeat as e:
+            out = {"ok": False, "error": str(e)}
+        except (KeyError, TypeError, ValueError) as e:
+            out = {"ok": False, "error": f"bad request: {e}"}
+        except OSError as e:
+            out = {"ok": False, "error": f"can't write the list: {e}"}
+        self.answer(200, json.dumps({**out, "state": beats.state()}).encode(), "application/json")
 
     def events(self):
         self.send_response(200)
@@ -132,6 +179,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=reader, daemon=True).start()
+    threading.Thread(target=beats.follow, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     server.daemon_threads = True
     print(f"live: http://127.0.0.1:{PORT}/", flush=True)
