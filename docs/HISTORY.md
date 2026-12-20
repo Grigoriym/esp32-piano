@@ -10,6 +10,15 @@ Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read
 touches the buttons: RADIO got the draft. Its keys moved twice the same day: first save on 27 and Rumble on 28 ("puzzling"),
 then drums 17-26, a gap on 27, 28-32 the rest. Beat 1 in the list was saved empty (key 32, then save): the toy now refuses that.
 
+**State 2026-12-20, noon.** All flashed (`e71972f`), committed and pushed; the user pauses here
+and will return to it. Done today: the My beats page and its list, Rumble, the Metro tempo knob for the beat being made, RADIO making a beat
+of its own (the draft), the keys regrouped with a gap. The user made and saved their first beat on the keys. **Not yet
+judged by the user:** Rumble by ear, the tempo knob, putting a beat on a button, key 31. **Offered, not answered:** a lesson page that builds
+up one beat step by step with sound (the user: making beats "is a huge topic which I don't know"; explain steps as boxes
+in a row, "all 16" and "between the kicks" weren't clear). **Still from before:** the undo fix (BLUE BIRD), the five new beats
+by ear, Song #12's suggested Pad and Hook. **The DJ desk topic waits for the user** ("I will notify about DJ"): how DJs
+use two decks in general, then each control of the Hercules and what it could do for the piano; simply first, a local page.
+
 ## 2026-12-14 to 2026-12-17 (full detail)
 
 **State 2026-12-17, night.** All flashed (`dac22e7`); the PC side (service, riffs page,

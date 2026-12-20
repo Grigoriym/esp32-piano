@@ -127,7 +127,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   - `mixer.c`: the 10 plate knobs (2 on ADC1, 8 on the two ADS1115s), smoothed, mean of 8, `MIXER_WAKE` (a knob left
     alone 0.5 s needs 2 levels to move), `MIXER_TURN` (LED bar only for a 3-level move). Beat scales the drums'
     velocity; Keys is CC11 on channel 1 (held notes follow). A loop layer keeps the knob levels it was recorded with
-    (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Drive/Keys/Filter/Reverb moves during
+    (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Drive/Keys/Filter/Reverb/Phaser moves during
     its take (`looper_pot`, CC 102+knob). Sent at most every 30 ms and at link-up. **FluidSynth 2.3.4 ignores CC74 and
     CC91 is inaudible**: Filter is the SF2 NRPN (99=120, 98=8 initialFilterFc, LSB 38 before MSB 6), 0 to -4800 cents;
     Reverb the same NRPN on gen 16 (reverbEffectsSend), -100%..+100%. `chicco_synth.c` sets the room (size 1.0, damp 0,
@@ -191,7 +191,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   from `tools/save_song.py`); `compact: true` opens on a one-screen summary; each song is its own view
   (`#<slug>`) and names its `button` and `beat`. Listen plays "as the toy plays it" (clips from `tools/render_riffs.py`:
   FluidSynth + FluidR3, beat and velocities read from the firmware sources, into gitignored `docs/riffs-audio/`; rerun
-  after changing a piece) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
+  after changing a piece, `render_riffs.py "#20"` for one song) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
   After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#20 and what each is (layers, keys,
   capture file): `docs/riffs-notes.md`.
 - `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
@@ -440,14 +440,16 @@ of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
 loaded every session; it was 127 KB before the 2026-12-17 split).
 
-**State 2026-12-20, noon (next session starts here).** All flashed (`e71972f`), committed and pushed; the user pauses here
-and will return to it. Done today: the My beats page and its list, Rumble, the Metro tempo knob for the beat being made, RADIO making a beat
-of its own (the draft), the keys regrouped with a gap. The user made and saved their first beat on the keys. **Not yet
-judged by the user:** Rumble by ear, the tempo knob, putting a beat on a button, key 31. **Offered, not answered:** a lesson page that builds
-up one beat step by step with sound (the user: making beats "is a huge topic which I don't know"; explain steps as boxes
-in a row, "all 16" and "between the kicks" weren't clear). **Still from before:** the undo fix (BLUE BIRD), the five new beats
-by ear, Song #12's suggested Pad and Hook. **The DJ desk topic waits for the user** ("I will notify about DJ"): how DJs
-use two decks in general, then each control of the Hercules and what it could do for the piano; simply first, a local page.
+**State 2026-12-20, afternoon (next session starts here).** All flashed (`a6d01dc`), committed and pushed. Done since noon:
+the Phaser on the old Metro tempo knob (the user, on hearing it: "seems nice"), Song #13 (in the mood of Smalltown Boy) and
+Song #14 (three layers, saved one at a time as the user built it). **Not yet judged by the user:** the hopping bass suggested for Song #13 (keys
+alternating 1 8 1 8 ..., the user: "closer to that"; saved with both keys held), Rumble by ear, Beat tempo on RADIO, putting a beat on a button, key 31,
+the undo fix (BLUE BIRD), the five new beats by ear, Song #12's suggested Pad and Hook. **Offered, not answered:** Pump following
+the kick's real hits (now it dips on every beat, so on the breakbeat and dubstep it isn't on the kicks), a strength for Pump, Pump in the
+riffs clips; a lesson page that builds up one beat step by step with sound (the user: making beats "is a huge topic which I
+don't know"; explain steps as boxes in a row, "all 16" and "between the kicks" weren't clear). **The DJ desk topic waits for
+the user** ("I will notify about DJ"): how DJs use two decks in general, then each control of the Hercules and what it could do
+for the piano; simply first, a local page.
 - **Style buttons (every one EDM mode: synth, A minor, EDM kit; `k->edm` set by a style button, cleared by RESET,
   which gives the chromatic piano):** SLOW ROCK techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124 (was
   MARCH's), DISCO `MONDAY` "Eighties" 130 (the user's "something like Blue Monday", pick A of `build-host/audition/monday/`),
@@ -480,7 +482,7 @@ use two decks in general, then each control of the Hercules and what it could do
 - **Phaser (2026-12-20, the user's ask: "the tempo is decided by the rhythm"):** the last plate knob, CC 115 per part in
   `tools/chicco_synth.c` after Drive (6 all-passes, 250-3500 Hz, 0.27 Hz, right side a quarter sweep behind; at 0 bit for bit
   the old sound). Kept per layer, moves in a take recorded (`LOOPER_POTS` 5). After RADIO it keeps its level until the knob is
-  turned (`mixer_radio`, `phaser_waits`). Flashed `a6d01dc`; not yet judged by ear. Offered as later effects: Crush, Echo amount.
+  turned (`mixer_radio`, `phaser_waits`). Flashed `a6d01dc`. Offered as later effects: Crush, Echo amount.
 - **Clipping:** the user's "harsh, croaking" held chords were the PC's output at +6.3 dB over full scale; FluidSynth's
   `-g` went 1.0 -> 0.4 (`pc_synth.sh`, `LIVE_GAIN` in render_riffs). Measure with `pw-record --format f32 --target
   chicco_tone_out` + `ffmpeg -af astats` (s16 clips the overshoot away). An offline re-render of a mid-session capture

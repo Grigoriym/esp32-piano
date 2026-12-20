@@ -57,10 +57,19 @@ Then `--insert` adds it to the end of `PIECES`, and fill in every `TODO` by hand
 - `plan`: Start (button, FROG, SELECT), then one RECORD per layer with what to set first.
 - `chords`: Am for A-minor EDM songs unless the bass says otherwise.
 
+**Another layer for a song already saved** ("add the 2nd layer", 2026-12-20): capture the whole loop again as
+`<date>-song-<m>-<n>-layers.mid`, draft without `--insert`, and put the new layer into the existing piece by hand (compare the
+old layers with the draft: the user may have retaken one). Update its `about`, `plan`, `songs/README.md`, `docs/riffs-notes.md`.
+
+**A layer with Arp:** `notes` shows what Arp played, not the presses. For the `tip`, read the presses off the log between the
+last `loop: adding a layer` and `loop: layer added` (Song #14: 17 held, 19 tapped once a beat).
+
+**Flashing after a save:** compare the log since the capture first; a layer added meanwhile would be lost.
+
 ## 3. Clips, check, keep
 
 ```bash
-python3 tools/render_riffs.py          # docs/riffs-audio/ (gitignored)
+python3 tools/render_riffs.py "#20"    # this song's clips, in docs/riffs-audio/ (gitignored); no name: all songs
 ```
 
 - Script check: extract the page's `<script>` and `node --check` it.

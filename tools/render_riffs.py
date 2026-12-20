@@ -6,7 +6,10 @@ main/rhythm.c, the keys' program and velocity and the drum kit (tools/gen_edm_ki
 main/keymap.{c,h}: what the toy
 plays in EDM mode. Each piece gives <slug>-all.mp3 and one file per layer, two
 passes of the piece each, in docs/riffs-audio/ (gitignored). Run after changing a
-piece, a song's beat or the EDM velocities. Needs node, fluidsynth, ffmpeg.
+piece, a song's beat or the EDM velocities. Needs node, ffmpeg.
+
+  tools/render_riffs.py          every song
+  tools/render_riffs.py "#20"    one, by the start of its name
 
 A layer with `fx` (the toy's pot levels it was recorded with, 0-127: keys, filter, reverb,
 pluck, glide, release, tremolo; the layer's `chicks`: Echo and Octave are played, the others are
@@ -264,6 +267,10 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "tools/gen_growl_sf2.py"), str(GROWL)], check=True)
     subprocess.run([str(ROOT / "tools/build_synth.sh")], check=True)
     all_pieces, pads = pieces()
+    if len(sys.argv) > 1:
+        all_pieces = [p for p in all_pieces if (p["name"] + " ").startswith(sys.argv[1] + " ")]
+        if not all_pieces:
+            sys.exit(f"no song {sys.argv[1]}")
     for piece in all_pieces:
         base = slug(piece["name"])
         beat = beat_named(piece["beat"])
