@@ -237,7 +237,7 @@ function draftCard() {
     const r = await ask({ do: 'add', beat: { ...copy(b), name: '' } });
     if (r.ok) toast(`Saved as ${r.beat.name}`);
   } }));
-  card.append(el('h3', { textContent: inList ? inList.name : 'Not saved yet (key 28 saves it)' }), el('div', { className: 'muted small', textContent: facts(b) }), mini(b), row);
+  card.append(el('h3', { textContent: inList ? inList.name : 'Not saved yet (key 29 saves it)' }), el('div', { className: 'muted small', textContent: facts(b) }), mini(b), row);
   return card;
 }
 function savedCard(b) {

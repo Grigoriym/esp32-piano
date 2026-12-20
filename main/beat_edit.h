@@ -10,10 +10,11 @@
  *
  * It changes RHYTHM_DRAFT, a beat of its own on no button (until 2026-12-20 the style button's): a beat goes
  * on a button only from the PC's page. main.c keeps them all over a power-off (beat_store.h). One step back with the undo key, pressed again forward. */
-#define BEAT_EDIT_STEPS        16 /* keys 1-16 (0-15 here) */
-#define BEAT_EDIT_KEY_DRUM     16 /* keys 17-26: rhythm_drum_note's order */
-#define BEAT_EDIT_KEY_BAR      26 /* key 27: the other bar of a two-bar beat */
-#define BEAT_EDIT_KEY_KEEP     27 /* key 28: into the PC's list (docs/beats.html) */
+#define BEAT_EDIT_STEPS    16 /* keys 1-16 (0-15 here) */
+#define BEAT_EDIT_KEY_DRUM 16 /* keys 17-26: rhythm_drum_note's order */
+/* key 27 does nothing: a gap between the drums and the rest (the user, 2026-12-20) */
+#define BEAT_EDIT_KEY_BAR      27 /* key 28: the other bar of a two-bar beat */
+#define BEAT_EDIT_KEY_KEEP     28 /* key 29: into the PC's list (docs/beats.html) */
 #define BEAT_EDIT_KEY_UNDO     29 /* key 30 */
 #define BEAT_EDIT_KEY_ORIGINAL 30 /* key 31: the draft from the style button's beat */
 #define BEAT_EDIT_KEY_EMPTY    31 /* key 32 */

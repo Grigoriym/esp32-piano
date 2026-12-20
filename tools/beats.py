@@ -6,7 +6,7 @@ tools/live_server.py serves the page and calls this. A beat goes to the toy as a
 log (build-host/toy-serial.log, written by the bridge), which this follows:
 
     OWN   y|n <beat line>   what a style button has (y: the user's own); 8 = the draft, on no button
-    KEEP  <beat line>       key 28: put it in the list; answered with "KEPT <what the toy's screen says>"
+    KEEP  <beat line>       key 29: put it in the list; answered with "KEPT <what the toy's screen says>"
 
 In the file a beat's drums are rows of steps: X loud, x soft, . nothing.
 """
@@ -153,7 +153,7 @@ class Beats:
             self.save(data)
 
     def keep(self, beat):
-        """Key 28. The toy's screen gets the answer."""
+        """Key 29. The toy's screen gets the answer."""
         with self.lock:
             there = next((e for e in self.load()["beats"] if same(e, beat)), None)
             if there:

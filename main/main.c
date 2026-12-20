@@ -681,7 +681,7 @@ static void beat_mode_screen(void)
     }
 }
 
-/* What the Beat screen says about key 28 (the PC's list) for a while. */
+/* What the Beat screen says about key 29 (the PC's list) for a while. */
 static char beat_note[UI_BEAT_NOTE];
 static int64_t beat_note_until;
 
@@ -895,7 +895,7 @@ static int64_t beat_changed_at;
  * style button has (y: the user's own), told at link-up, on a change and when the PC asks. */
 static uint16_t beats_untold; /* bit per style and the draft */
 #define BEATS_ALL ((1u << RHYTHM_BEATS) - 1)
-static int64_t keep_asked; /* key 28 waits for the PC's answer since; 0: no */
+static int64_t keep_asked; /* key 29 waits for the PC's answer since; 0: no */
 #define KEEP_WAIT_US 3000000
 #define BEAT_NOTE_US 4000000
 
@@ -941,7 +941,7 @@ static void beat_tempo(int64_t now)
     beat_say(text, BEAT_NOTE_US / 2);
 }
 
-/* Key 28: the PC puts the beat in the list and answers "KEPT <what to show>". */
+/* Key 29: the PC puts the beat in the list and answers "KEPT <what to show>". */
 static void beat_keep(size_t style, int64_t now)
 {
     rhythm_beat_t b;

@@ -204,7 +204,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
 - **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
   RADIO = the keys make **the draft** (`RHYTHM_DRAFT`, a ninth beat on no button, since 2026-12-20: the user, "saved beats better
-  not to be assigned to any beat button"; a button changes only from the page) (1-16 steps, 17-26 the drum (26 = Rumble), 27 the other bar of a two-bar beat, 28 save to the PC's list, 30 undo, 31 copies the
+  not to be assigned to any beat button"; a button changes only from the page) (1-16 steps, 17-26 the drum (26 = Rumble), 27 nothing (a gap, the user's ask), 28 the other bar of a two-bar beat, 29 save to the PC's list, 30 undo, 31 copies the
   style button's beat, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
   a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
   own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
@@ -437,7 +437,7 @@ loaded every session; it was 127 KB before the 2026-12-17 split).
 
 **State 2026-12-20 (next session starts here).** All flashed (`331c40d`), committed and pushed. Today: My beats (the
 list of beats and its page), Rumble (key 26, not heard by the user yet); on the real toy checked: put, kept over a restart, original back. Not yet tried by the user,
-and key 28 (save) only against a fake toy. Done 2026-12-19: Drive
+and key 29 (save) only against a fake toy. Done 2026-12-19: Drive
 per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song #12 saved (with
 a Pad and a Hook I suggested, not played yet), the beat maker. **Not yet tried by the user:** the beat maker on the real
 keys (RADIO, making a beat), the undo
