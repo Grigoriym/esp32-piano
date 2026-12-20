@@ -435,7 +435,7 @@ of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
 Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
 loaded every session; it was 127 KB before the 2026-12-17 split).
 
-**State 2026-12-20 (next session starts here).** All flashed (`bb65d0f`), committed and pushed. Today: My beats (the
+**State 2026-12-20 (next session starts here).** All flashed (`d525763`), committed and pushed. Today: My beats (the
 list of beats and its page), Rumble (key 28, not heard by the user yet); on the real toy checked: put, kept over a restart, original back. Not yet tried by the user,
 and key 27 only against a fake toy. Done 2026-12-19: Drive
 per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song #12 saved (with
