@@ -161,8 +161,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-22 (next session starts here).** On the toy: `2ee8f41`. **Not flashed yet:** Wide
-kept by layers and decks, smoothed sliders, DEMO under VOLUME (the service must restart with it: synth and toy change together).
+**State 2026-12-22 (next session starts here).** On the toy: `2d0d01d` (Wide kept by layers
+and decks, smoothed sliders, DEMO under VOLUME). **A layer with Wide, by the user's ear: not heard yet, ask.**
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.

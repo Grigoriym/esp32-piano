@@ -472,6 +472,7 @@ static void *desk_thread(void *arg)
         printf("desk: gone\n");
         libusb_release_interface(h, itf);
         libusb_close(h);
+        sleep(1); /* unplugged, it still opens for a moment: hundreds of tries a second */
     }
     return NULL;
 }
