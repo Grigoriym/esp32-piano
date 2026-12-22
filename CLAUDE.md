@@ -163,11 +163,11 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-22 (next session starts here).** On the toy: `2d0d01d` (Wide kept by layers
-and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds like the live keys (the user);
+**State 2026-12-22 (next session starts here).** On the toy: `6db6dd6` (SELECT on a playing loop's bar line, the
+faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds like the live keys (the user);
 a deck with a Wide layer: not heard yet.
-**Next, agreed with the user ("if anything needs improvement, let's do it"), one at a time, each flashed after an OK:** 1. SELECT
-starts the beat on a playing loop's bar line; 2. the slow key scan, find the cause first (both under Open).
+The two agreed improvements are done: SELECT's bar line ("seems ok", the user) and the key scan (the user played on it, log clean,
+no remark on doubled or missed notes). Next: nothing agreed.
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
@@ -210,8 +210,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
   3rd/5th at the same instant.
-- The key scan runs every ~7 ms, not 2 (worse with the beat on: gaps to ~22 ms, a very short tap could be lost); cause not
-  measured. An effect knob turned fast still floods the link.
+- An effect knob turned fast still floods the link.
 - A loop recorded with no beat and no metronome has no bars: SELECT under it starts at the press, at the beat's own tempo.
 - A song can't be put back on the toy, nor a loop saved on it (the beats' way down the cable could carry it).
 - Seen once, watch for it: knobs jittering at rest (`tools/pot_watch.py`); "the 4th time cuts the beginning"

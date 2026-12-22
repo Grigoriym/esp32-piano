@@ -402,3 +402,16 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   be asked later. Recorded with no beat and no metronome it has none: SELECT starts at the press, as before.
 - With a stopped loop a new beat has its own tempo (the next song's). A playing deck's tempo and place go first. The tempo
   knob on RADIO, once the loop has stopped, gives the beat its own tempo back.
+
+## The key scan, measured (2026-12-22, `6db6dd6`)
+
+- It ran every 6.6 ms, not 2. A `PASS` line after each `STATS` now says where a pass goes, average/worst us per part
+  (`stats_lap`). Idle, before: keys 2890, the ADC's 4 inputs 835, the ADS1115s 816, the rest ~450, then the 2 ms pause.
+  No single cause.
+- Now the ADC inputs are read by their own task on core 1 (`adc_task`), one ADS1115 takes its step a pass, and the pause is
+  1 ms: every 4.2 ms idle, ~4.8-5 with the beat, metronome and playing; the longest gap 8 ms (before: 10 with the beat, 8 idle).
+  Debounce is still 3 scans, so ~12-15 ms, not ~20.
+- The 22 ms gaps with the beat on from November were already gone before this. What still stalls: RESET, ~30 ms, a burst of
+  messages and log lines; left alone.
+- **Tried and dropped:** a row's write and read as one I2C transaction (`i2c_master_execute_defined_operations`, with
+  IODIRB and IPOLA written along for settling time). Every key read as pressed, cause not found, and it saved only 0.3 ms.
