@@ -69,10 +69,11 @@ typedef struct {
     uint8_t vel[128];     /* each note's velocity as pressed */
     uint8_t sounding[16]; /* notes on KEY_CH from the keys (not their copies) */
     uint8_t doubled[16], chorded[16], subbed[16], widened[16], echoed[16]; /* per sounding note: its copies */
-    int arp_note;                                                          /* sounding from Arp; -1 none */
-    int64_t next_step_us;   /* Arp: the next 16th; 0: not running */
-    bool gate_was_open;     /* Gate: open at the last tick (the first half of a 16th) */
-    fx_event_t q[FX_QUEUE]; /* echoes still to send, by time */
+    uint8_t playing[4][128]; /* note ons not yet ended, per note: KEY_CH, Echo, Wide, Wide 2 */
+    int arp_note;            /* sounding from Arp; -1 none */
+    int64_t next_step_us;    /* Arp: the next 16th; 0: not running */
+    bool gate_was_open;      /* Gate: open at the last tick (the first half of a 16th) */
+    fx_event_t q[FX_QUEUE];  /* echoes still to send, by time */
     size_t nq;
 } fx_t;
 

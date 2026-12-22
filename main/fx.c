@@ -33,9 +33,22 @@ static void midi3(midi_send_fn send, void *ctx, uint8_t status, uint8_t d1, uint
     send(msg, 3, what, ctx);
 }
 
-static void note(midi_send_fn send, void *ctx, uint8_t ch, bool on, uint8_t n, uint8_t vel)
+/* Two keys can share a note: Chord on A (A C E), then F (F A C) before A is let go. The synth ends every voice of
+ * a note at one note off, so letting go of A left F alone (the user, 2026-12-22: "as if something is lost"). The note
+ * is counted per channel: a second on strikes it again, only the last off ends it (as take.c does for the loop). */
+static void note(fx_t *f, midi_send_fn send, void *ctx, uint8_t ch, bool on, uint8_t n, uint8_t vel)
 {
-    midi3(send, ctx, (uint8_t)((on ? 0x90 : 0x80) | ch), n, on ? vel : 0, NULL);
+    int c = ch == FX_ECHO_CH ? 1 : ch == FX_WIDE_CH ? 2 : ch == FX_WIDE2_CH ? 3 : 0;
+    uint8_t *count = &f->playing[c][n & 0x7f];
+    if (on) {
+        if (*count) midi3(send, ctx, (uint8_t)(0x80 | ch), n, 0, NULL);
+        if (*count < 255) (*count)++;
+        midi3(send, ctx, (uint8_t)(0x90 | ch), n, vel, NULL);
+        return;
+    }
+    if (*count) (*count)--;
+    if (*count) return; /* another key still holds it */
+    midi3(send, ctx, (uint8_t)(0x80 | ch), n, 0, NULL);
 }
 
 /* value: 0 is no bend; Wide's channels add their detune. */
@@ -109,7 +122,7 @@ static int64_t step_us(const fx_t *f)
 static void queue(fx_t *f, int64_t t, uint8_t status, uint8_t n, uint8_t vel, midi_send_fn send, void *ctx)
 {
     if (f->nq == FX_QUEUE) {
-        if ((status & 0xf0) == 0x80) midi3(send, ctx, status, n, 0, NULL);
+        if ((status & 0xf0) == 0x80) note(f, send, ctx, status & 0x0f, false, n, 0);
         return;
     }
     size_t i = f->nq++;
@@ -168,10 +181,10 @@ static void note_off(fx_t *f, uint8_t n, int64_t now, midi_send_fn send, void *c
     uint8_t v[8];
     int nv = voices(n, get_bit(f->chorded, n), get_bit(f->doubled, n), get_bit(f->subbed, n), v);
     for (int i = 0; i < nv; i++) {
-        note(send, ctx, KEY_CH, false, v[i], 0);
+        note(f, send, ctx, KEY_CH, false, v[i], 0);
         if (get_bit(f->widened, n)) {
-            note(send, ctx, FX_WIDE_CH, false, v[i], 0);
-            note(send, ctx, FX_WIDE2_CH, false, v[i], 0);
+            note(f, send, ctx, FX_WIDE_CH, false, v[i], 0);
+            note(f, send, ctx, FX_WIDE2_CH, false, v[i], 0);
         }
         if (get_bit(f->echoed, n)) {
             for (int k = 1; k <= fx_echo_repeats(f->echo); k++)
@@ -200,10 +213,10 @@ static void note_on(fx_t *f, uint8_t n, uint8_t vel, int64_t now, midi_send_fn s
     uint8_t v[8];
     int nv = voices(n, f->on[FX_CHORD], f->on[FX_OCTAVE], f->on[FX_SUB], v);
     for (int i = 0; i < nv; i++) {
-        note(send, ctx, KEY_CH, true, v[i], vel);
+        note(f, send, ctx, KEY_CH, true, v[i], vel);
         if (f->on[FX_WIDE]) {
-            note(send, ctx, FX_WIDE_CH, true, v[i], vel);
-            note(send, ctx, FX_WIDE2_CH, true, v[i], vel);
+            note(f, send, ctx, FX_WIDE_CH, true, v[i], vel);
+            note(f, send, ctx, FX_WIDE2_CH, true, v[i], vel);
         }
         if (!f->on[FX_ECHO]) continue;
         unsigned e = vel;
@@ -336,9 +349,12 @@ static void wide_off(fx_t *f, midi_send_fn send, void *ctx)
 {
     for (int n = 0; n < 128; n++) {
         if (!get_bit(f->widened, (uint8_t)n)) continue;
-        for (int o = 0; o <= (get_bit(f->doubled, (uint8_t)n) ? 1 : 0); o++) {
-            note(send, ctx, FX_WIDE_CH, false, (uint8_t)(n + 12 * o), 0);
-            note(send, ctx, FX_WIDE2_CH, false, (uint8_t)(n + 12 * o), 0);
+        uint8_t k = (uint8_t)n;
+        uint8_t v[8];
+        int nv = voices(k, get_bit(f->chorded, k), get_bit(f->doubled, k), get_bit(f->subbed, k), v);
+        for (int i = 0; i < nv; i++) {
+            note(f, send, ctx, FX_WIDE_CH, false, v[i], 0);
+            note(f, send, ctx, FX_WIDE2_CH, false, v[i], 0);
         }
         set_bit(f->widened, (uint8_t)n, false);
     }
@@ -379,7 +395,8 @@ void fx_button(fx_t *f, fx_kind_t kind, bool down, int64_t now_us, midi_send_fn 
 void fx_tick(fx_t *f, int64_t now_us, midi_send_fn send, void *ctx)
 {
     while (f->nq && f->q[0].t_us <= now_us) {
-        send(f->q[0].msg, 3, NULL, ctx);
+        const uint8_t *m = f->q[0].msg;
+        note(f, send, ctx, m[0] & 0x0f, (m[0] & 0xf0) == 0x90, m[1], m[2]);
         memmove(f->q, f->q + 1, (f->nq - 1) * sizeof(f->q[0]));
         f->nq--;
     }

@@ -157,6 +157,55 @@ static void test_chord_plays_the_scale_triad(void)
     TEST_ASSERT_EQUAL(68, c[1]);
 }
 
+/* Is note n still sounding on ch after everything in rec? One off ends it, as in the synth. */
+static bool rings(uint8_t ch, uint8_t n)
+{
+    bool on = false;
+    for (size_t i = 0; i < rec.n; i++) {
+        if (rec.e[i].len != 3 || rec.e[i].msg[1] != n) continue;
+        if (rec.e[i].msg[0] == (0x90 | ch)) on = true;
+        if (rec.e[i].msg[0] == (0x80 | ch)) on = false;
+    }
+    return on;
+}
+
+/* 2026-12-22: keys 15 -> 13 with Chord, the next pressed before the first is let go. */
+static void test_a_chord_keeps_the_notes_it_shares_with_the_one_before(void)
+{
+    press(FX_CHORD, 0);
+    press(FX_WIDE, 0);
+    press(FX_ECHO, 0);
+    key(true, 57, 1000);   /* A C E */
+    key(true, 53, 100000); /* F A C */
+    key(false, 57, 150000);
+    const uint8_t chans[] = {KEY_CH, FX_WIDE_CH, FX_WIDE2_CH};
+    for (size_t i = 0; i < 3; i++) {
+        TEST_ASSERT_TRUE(rings(chans[i], 53));
+        TEST_ASSERT_TRUE(rings(chans[i], 57));
+        TEST_ASSERT_TRUE(rings(chans[i], 60));
+        TEST_ASSERT_FALSE(rings(chans[i], 64));
+    }
+    tick(151000, 460000); /* the first echoes: A's at 301-450, F's from 400 */
+    TEST_ASSERT_TRUE(rings(FX_ECHO_CH, 57));
+    TEST_ASSERT_FALSE(rings(FX_ECHO_CH, 64));
+    key(false, 53, 500000);
+    tick(501000, 6000000);
+    for (uint8_t n = 53; n <= 64; n++) {
+        for (size_t i = 0; i < 3; i++) TEST_ASSERT_FALSE(rings(chans[i], n));
+        TEST_ASSERT_FALSE(rings(FX_ECHO_CH, n));
+    }
+}
+
+static void test_wide_off_ends_the_whole_chord(void)
+{
+    press(FX_WIDE, 0);
+    press(FX_CHORD, 0);
+    key(true, 57, 1000);
+    press(FX_WIDE, 2000);
+    TEST_ASSERT_FALSE(rings(FX_WIDE_CH, 60));
+    TEST_ASSERT_FALSE(rings(FX_WIDE2_CH, 64));
+}
+
 static void test_sub_adds_the_octave_below_the_root(void)
 {
     press(FX_SUB, 0);
@@ -260,6 +309,8 @@ int main(void)
     RUN_TEST(test_wide_plays_two_copies_and_off_ends_them);
     RUN_TEST(test_setup_detunes_the_wide_channels_either_way);
     RUN_TEST(test_chord_plays_the_scale_triad);
+    RUN_TEST(test_a_chord_keeps_the_notes_it_shares_with_the_one_before);
+    RUN_TEST(test_wide_off_ends_the_whole_chord);
     RUN_TEST(test_sub_adds_the_octave_below_the_root);
     RUN_TEST(test_arp_plays_the_held_keys_up_on_the_16ths);
     RUN_TEST(test_gate_chops_a_held_key_into_16ths);
