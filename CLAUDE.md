@@ -162,7 +162,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
 **State 2026-12-22 (next session starts here).** On the toy: `2d0d01d` (Wide kept by layers
-and decks, smoothed sliders, DEMO under VOLUME). **A layer with Wide, by the user's ear: not heard yet, ask.**
+and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds like the live keys (the user);
+a deck with a Wide layer: not heard yet.
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
