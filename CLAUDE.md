@@ -202,7 +202,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (no name on the chip). Tested from a recorded stream in headless Firefox (call `resize()` and `draw()` before the
   screenshot, or it catches an empty frame); not yet seen by the user.
 - `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
-- **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `docs/beat-maker.html`): switch on
+- **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `archive/docs/beat-maker.html`): switch on
   RADIO = the keys make **the draft** (`RHYTHM_DRAFT`, a ninth beat on no button, since 2026-12-20: the user, "saved beats better
   not to be assigned to any beat button"; a button changes only from the page) (1-16 steps, 17-26 the drum (26 = Rumble), 27 nothing (a gap, the user's ask), 28 the other bar of a two-bar beat, 29 save to the PC's list, 30 undo, 31 copies the
   style button's beat, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
@@ -233,7 +233,7 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   (2026-11-07 the matrix went on without it until the user asked).
 - The BLE-MIDI version (NimBLE, `ble_midi.c`) is in git at `923500c`; the 8x8 LED matrix (`ledmx.c`, `viz.c`) at
   `007f8a5`.
-- **32x8 MAX7219 matrix, fireworks** (2026-11-09, the user's pick D of 8 scenes in `docs/matrix-random.html`),
+- **32x8 MAX7219 matrix, fireworks** (2026-11-09, the user's pick D of 8 scenes in `archive/docs/matrix-random.html`),
   mounted standing up (8 across, 32 tall): `fireworks.c` (pure: a note on channels 1-6 launches a rocket in its
   pitch's column, the next beat bursts it; the bottom row counts the beat; dark 2 s after the beat stops) shown by
   `dots.c` (core 1, SPI3, a frame only when it changed). `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses: the user hasn't
@@ -532,7 +532,7 @@ in force from there:
   **Key 16 has none** (no copper carries 16 alone). Rule: diode in the bottom comb's own stretch, before another key's
   line joins it, stripe toward the pad. Chords that still ghost and the per-key findings: `docs/HISTORY.md` (diodes)
   and `docs/key-board-map.html`.
-- Milestone 4 steps: `docs/MILESTONE4.md`. Measurements inside the toy: `enclosure/pages/caliper.html`.
+- Milestone 4 steps: `archive/docs/MILESTONE4.md`. Measurements inside the toy: `enclosure/pages/caliper.html`.
 Future improvements:
 - The toy's own LED next to RECORD as a recording light (the user, 2026-11-05, for later). Its
   path from the old chip was never measured; the toy has 2 LEDs, the other lights straight from

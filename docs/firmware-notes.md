@@ -133,12 +133,9 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
 
 ## The S3 move, the wiring doc's old pin list, the matrices (full notes, moved 2026-12-17)
 
-
-## The S3 move, the wiring doc's old pin list, the matrices (full notes, moved 2026-12-17)
-
 - **32x8 matrix, a random visualizer** (2026-11-09, the user's idea, "like the old Windows Player"): the MAX7219
   board on D25/D26/D27 (VCC on VIN), mounted standing up: 8 across, 32 tall (the user; which end is up and where
-  the IN header sits: not told yet). `docs/matrix-random.html` previews, upright, 8 music-reacting scenes (A Spectrum, B Ripples,
+  the IN header sits: not told yet). `archive/docs/matrix-random.html` previews, upright, 8 music-reacting scenes (A Spectrum, B Ripples,
   C Starfield, D Fireworks, E Life, F Wave, G Plasma, H Rain), each with random settings re-rolled each time it comes
   up, and the rotation: a random scene every 4 bars on the bar line. The user picked D Fireworks alone (no rotation),
   2026-11-09: `fireworks.c` (pure, host-tested: a note on channels 1-6 launches a rocket in its pitch's column, higher
@@ -149,7 +146,7 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
   said which end is up. In `docs/wiring.html`. Flashed; on SPI3 since `3090806` (bit-banged it kept core 1 35-45% busy).
 - **8x8 LED matrix: gone** (2026-11-09, the user took it off the piano for good: too many wires). `ledmx.c` (two
   74HC595s on D25/D26/D27, 1 kHz timer), `viz.c` (the "Mix" picture: falling notes + beat count) and its test are in
-  git at `007f8a5`; D25/D26/D27 are free again. `docs/matrix-ideas.html` (9 picture ideas) stays. Likely successor:
+  git at `007f8a5`; D25/D26/D27 are free again. `archive/docs/matrix-ideas.html` (9 picture ideas) stays. Likely successor:
   the 32x8 MAX7219 board (Homebox, both passed `esp32-hw-checks` check 4 on 25/26/27, 2026-11-09), not decided.
 - **Moving to the ESP32-S3 DevKitC-1** (2026-11-21, Homebox unit `cc:68:c7:97:ee:4c`, all self-tests pass; its XMC
   flash 20 70 18 needs the bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343). The

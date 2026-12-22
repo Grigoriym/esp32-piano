@@ -4,7 +4,7 @@
 
 #include "rhythm.h"
 
-/* Making a beat on the keys (2026-12-19, the user's ask; tried first in docs/beat-maker.html, layout B):
+/* Making a beat on the keys (2026-12-19, the user's ask; tried first in archive/docs/beat-maker.html, layout B):
  * with the TAPE/RADIO switch on RADIO, keys 1-16 switch the picked drum's 16 steps on and off and
  * keys 17-26 pick the drum. Timing doesn't matter: the beat plays the steps. Pure, host-tested.
  *

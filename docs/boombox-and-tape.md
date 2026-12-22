@@ -48,7 +48,7 @@ every number with its drawing, **Archive** = older content, kept at the user's a
   Screen, matrix, LED module, knob, ESP place and power: open. The dial's clear half is only its right half, its size
   not measured. Posts read off photos: the two long ones below the lattice match no back-cover screw.
 - `enclosure/boombox/knob_base.scad` (STL in `enclosure/stl/boombox/`, gitignored; re-export after any change).
-- The cardboard/paper template: `docs/boombox-panel.pdf` is enlarged 1/0.96 for a print with "Shrink to Printable Area".
+- The cardboard/paper template: `archive/docs/boombox-panel.pdf` is enlarged 1/0.96 for a print with "Shrink to Printable Area".
 
 **2026-11-21, the boom box:** the parts may move into a cassette radio, a "Tokyo Flipper TR-404AL" (the user's;
 label: AC 220 V 8 W, BATT 6 V = 4 C cells): it would replace the printed box. Opened (back off, photo in the chat

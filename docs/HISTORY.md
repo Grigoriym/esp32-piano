@@ -246,7 +246,7 @@ not yet judged by ear.
   ~36 × 117 each; the 37 mm next to the long rib lands over the key board
   (not measured there), the other 80 mm over the main board. The back shell
   closes as a left-right mirror: measure both shells from the keys-side wall.
-- Layout sketch (`enclosure/pages/layout-sketch.jpg`, drawn from those
+- Layout sketch (`archive/enclosure/pages/layout-sketch.jpg`, drawn from those
   numbers): amp under the speaker, ESP32 mini above the battery box, a short
   I2S + power bundle between them. Amp is 11.13 tall with its upright
   headers: solder wires to the pins (a Dupont plug adds ~14), or unsolder the
@@ -254,7 +254,7 @@ not yet judged by ear.
 - The old chip board's tabs sit in slots, not holes; its pads are 2.52 apart
   (1st to 8th 17.63), so an 8-pin 2.54 header strip soldered onto each slot
   pad group is 0.15 off over 8: fine. Replaces 17 loose wires.
-- **Milestone 4 steps: `docs/MILESTONE4.md`**, one at a time, ticked with
+- **Milestone 4 steps: `archive/docs/MILESTONE4.md`**, one at a time, ticked with
   date and result. Step 1 (buck-boost) waits for the user to order one from
   the shortlist there; the user will say when it's in hand.
 - **Diode on key 5: done 2026-10-23.** A 1N4148 in key 5's `EF4` line on the
@@ -302,8 +302,8 @@ not yet judged by ear.
   `24 29 32` (minor). Every other close major or minor voicing plays anywhere.
 - **State 2026-10-30 (end of session):** the toy is reassembled and played fine with
   all 8 diodes flashed; the knob and Play screen work (the user saw them). Next: the
-  box. The draft is in `enclosure/README.md`; the user builds the cardboard mock-up
-  (`enclosure/cardboard.py`, the notch is cut by hand) and tries it behind the toy.
+  box. The draft is in `archive/enclosure/README.md`; the user builds the cardboard mock-up
+  (`archive/enclosure/cardboard.py`, the notch is cut by hand) and tries it behind the toy.
   Soldering the 16 lines to the MCP23017, the 4-wire cable and the move to the mini
   come after. The amp is set aside (the user: "forget about the amp for now").
 - **State 2026-10-22 (end of session):** the 16 toy lines run through the
@@ -312,7 +312,7 @@ not yet judged by ear.
   milestone 4 step 4: I2S + a synth voice), then the NiMH batteries (step 1,
   the buck-boost, still to be bought).
 - **The amp:** tested 2026-10-22 in `esp32-hw-checks` (tone plays, see
-  `docs/MILESTONE4.md` step 2); on the piano: next (pins free since 2026-10-22). Chips printed on the board: ES7148 (DAC) + PAM8403 (amp);
+  `archive/docs/MILESTONE4.md` step 2); on the piano: next (pins free since 2026-10-22). Chips printed on the board: ES7148 (DAC) + PAM8403 (amp);
   speaker outputs are headers `L+ L- R+ R-` (read off a sharp photo; the
   Homebox `Pins` field lists only the I2S/line pins). PAM8403 outputs are
   bridged: the speaker goes on `L+`/`L-`, neither to GND. VCC 3.3-5 V per the
@@ -458,6 +458,6 @@ not yet judged by ear.
   wired 2026-10-30 on CLK D18, DT D19, SW D23 (mukklet's D25/D27 are the amp's
   here). Turning switches Status / Play (`ui.c`; `chord.c` names the held keys,
   host-tested); a press is only logged. The rest is a draft the user wants kept
-  loose ("we can always edit"): `enclosure/README.md` and `enclosure/enclosure.scad`
+  loose ("we can always edit"): `archive/enclosure/README.md` and `archive/enclosure/enclosure.scad`
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 

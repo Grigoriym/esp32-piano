@@ -21,5 +21,6 @@ __pycache__/
 
 # Enclosure output
 enclosure/stl/
-enclosure/cardboard*.pdf
+archive/enclosure/cardboard*.pdf
+archive/enclosure/stl/
 docs/riffs-audio/

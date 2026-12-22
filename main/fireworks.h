@@ -1,13 +1,13 @@
 /*
  * Fireworks on the 32x8 dot matrix, standing up (8 across, 32 tall). Pure (no ESP-IDF),
  * host-tested; dots.c runs it and shows the picture. The user's pick, 2026-11-09, scene D
- * of docs/matrix-random.html.
+ * of archive/docs/matrix-random.html.
  *
  * A note launches a rocket from the bottom, in its pitch's column (FW_NOTE_LOW.. in 8 bands
  * of FW_NOTE_SPAN / 8 semitones); a higher note flies higher. On the next beat (fw_beat) it
  * bursts into sparks that fall. Without a beat or the metronome a rocket bursts FW_WAIT_US
  * after it stopped climbing. Every FW_REROLL_BARS bar lines the gravity and the burst size
- * are rolled again (docs/matrix-random.html's "random settings").
+ * are rolled again (archive/docs/matrix-random.html's "random settings").
  *
  * The bottom row counts the beat (2026-11-09, the user's pick of two): the bar split into one
  * block a beat, the current one lit, the whole row on beat 1, and two sparks fly up from it at each
