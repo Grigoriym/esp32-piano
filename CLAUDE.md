@@ -75,16 +75,18 @@ flash needs, copied from `../esp32-hw-checks/s3-selftest`; must match the IDF ve
 
 **Flashing:** the `esp32-flash-verify` skill. Port `/dev/ttyACM0`; the service holds it: `systemctl --user stop chicco-piano`
 first, start it after. A flash **erases the loop on the toy** (capture it first if the user may want it) and a service start
-**truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved). `idf.py flash` already resets: no esptool
+**truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved)
+and **empties both decks**: ask before either. `idf.py flash` already resets: no esptool
 call after it. Then wait for `App version` with the new hash.
 
 **The four checks** (they source export.sh themselves if the shell hasn't):
-`tools/test.sh`, `tools/format.sh --check`, `tools/lint.sh`, `tools/size_check.sh`. Judge by exit code, never by
+`tools/test.sh`, `tools/format.sh --check`, `tools/lint.sh`, `tools/size_check.sh`. They can run side by side (~15 s). Judge by exit code, never by
 `| tail` or an empty `| grep FAIL`; chain
 `git commit` after them with `&&`. Format and lint only see tracked files: `git add` new ones first. CI runs them on every
 push (https://github.com/Grigoriym/esp32-piano, public). `looper_tick` and `check_screen` sit near lint's complexity limit
 (40). `tools/piano_bridge.c` is formatted, not linted; `test/bridge_deck.py` runs
-it against a fake toy (by hand, service stopped).
+it against a fake toy (by hand, service stopped; it runs the built `build-host/piano_bridge`, so build that first as
+`pc_synth.sh` does, or it tests the old one).
 
 ### Firmware (`main/`)
 Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs and glues. Full notes: `docs/firmware-notes.md`.
@@ -164,6 +166,8 @@ Keep one current state here; when a new one is written, the old one moves to `do
 **State 2026-12-22 (next session starts here).** On the toy: `2d0d01d` (Wide kept by layers
 and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds like the live keys (the user);
 a deck with a Wide layer: not heard yet.
+**Next, agreed with the user ("if anything needs improvement, let's do it"), one at a time, each flashed after an OK:** 1. SELECT
+starts the beat on a playing loop's bar line; 2. the slow key scan, find the cause first (both under Open).
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
@@ -172,7 +176,8 @@ that builds a beat step by step with sound (steps as boxes in a row); later effe
 **Decks MVP (2026-12-22, the user's idea: make song B while the desk plays song A; everyone hears both for now):** built,
 flashed. The user loaded A and B (4 bars each, 124 bpm) and was given the mix steps (EQ, bass swap, crossfader, ▶‖):
 "seems fine", no details on single controls. Steps: `docs/dj-desk.html` part 4. Later: song B in the headset
-only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, last section.
+only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, "The two decks". Two bass lines gave nothing to mix: the
+decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 
 - **Style buttons** (all EDM: A natural minor, 7 keys an octave, key 1 = A1; RESET gives the chromatic piano): SLOW ROCK
   techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124, DISCO `MONDAY` "Eighties" 130, MARCH industrial 150, WALTZ
@@ -202,6 +207,7 @@ only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, last sectio
 
 ## Open
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
+- Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
   3rd/5th at the same instant.
 - The key scan runs every ~7 ms, not 2 (worse with the beat on: gaps to ~22 ms, a very short tap could be lost); cause not
