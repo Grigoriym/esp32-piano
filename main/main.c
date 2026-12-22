@@ -66,6 +66,7 @@
 #include "mixer.h"
 #include "rhythm.h"
 #include "screen.h"
+#include "slider.h"
 #include "stats.h"
 #include "strip.h"
 #include "wifi.h"
@@ -267,13 +268,10 @@ static void send_midi(const uint8_t *msg, size_t len, const char *what, void *ct
         midi_link_send(msg, len);
         dots_midi(msg, len, esp_timer_get_time());
     }
-    /* The chicks' channels follow the keys' sound, volume, fader, filter, reverb and hold (fx.h). */
+    /* Echo's channel follows the keys' sound, volume, fader, filter, reverb and hold (fx.h). */
     if (len >= 2 && (msg[0] & 0x0f) == KEY_CH && ((msg[0] & 0xf0) == 0xb0 || (msg[0] & 0xf0) == 0xc0)) {
-        static const uint8_t COPY[] = {FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
-        for (size_t i = 0; i < sizeof(COPY); i++) {
-            uint8_t m[3] = {(uint8_t)((msg[0] & 0xf0) | COPY[i]), msg[1], len > 2 ? msg[2] : 0};
-            midi_link_send(m, len);
-        }
+        uint8_t m[3] = {(uint8_t)((msg[0] & 0xf0) | FX_ECHO_CH), msg[1], len > 2 ? msg[2] : 0};
+        midi_link_send(m, len);
     }
     if (what) printf("MIDI  %s%s\n", what, midi_link_connected() ? "" : " (not connected)");
 }
@@ -396,21 +394,12 @@ static bool fx_due[MIXER_POTS];
  * the TAPE/RADIO switch's lug 1 on GPIO 14 (pull-up; low = TAPE). VOLUME reads 100 at max,
  * TONE 100 at bass. */
 #define BBOX_SWITCH GPIO_NUM_14
-#define BBOX_STEP   82 /* 2% of the 12-bit range before a slider is logged again */
 static const struct {
     const char *name;
     adc_channel_t ch;
     bool flip; /* wired backwards: VOLUME's max end is on GND */
     int mid;   /* the reading (after flip) with the lever in the slot's middle: log-taper tracks */
 } BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true, 1011}, {"tone", ADC_CHANNEL_8, false, 3114}};
-
-/* A log-taper track as two straight halves (the lever in the middle read volume 24%, tone 76%, the
- * user, 2026-12-17): the reading -> the lever's place, 0..4095, the middle at 2048. */
-static int bbox_straight(int raw, int mid)
-{
-    if (raw <= mid) return raw * 2048 / mid;
-    return 2048 + (raw - mid) * 2047 / (4095 - mid);
-}
 
 static void bbox_init(void)
 {
@@ -435,7 +424,7 @@ static void send_tone(void)
 
 static void bbox_read(void)
 {
-    static int last[2] = {-1000, -1000};
+    static slider_t slider[2];
     for (size_t i = 0; adc && i < 2; i++) {
         int sum = 0;
         int n = 0;
@@ -450,10 +439,8 @@ static void bbox_read(void)
         int raw = sum / n;
         if (BBOX_SLIDER[i].flip) raw = 4095 - raw;
         int adc_raw = raw;
-        raw = bbox_straight(raw, BBOX_SLIDER[i].mid);
-        int d = raw - last[i];
-        if (d >= BBOX_STEP || d <= -BBOX_STEP || ((raw == 0 || raw >= 4095) && raw != last[i])) {
-            last[i] = raw;
+        if (slider_feed(&slider[i], raw, BBOX_SLIDER[i].mid)) {
+            raw = slider[i].at;
             printf("BBOX  %s %d (raw %d)\n", BBOX_SLIDER[i].name, raw * 100 / 4095, adc_raw);
             box_value[i] = raw * 100 / 4095;
             box_at[i] = esp_timer_get_time();
@@ -531,9 +518,10 @@ static void pots_read(int64_t now)
         if (metro.on) metro_setup(send_midi, NULL);
         mixer_send_click(&mixer, send_midi, NULL);
         fx_setup(send_midi, NULL);
+        fx_send_wide(&fx, send_midi, NULL);
         keymap_set_volume(&keymap, keymap.volume, send_midi, NULL); /* the slider's, or the buttons' */
         send_tone();
-        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program}; /* copied to the chicks' channels */
+        uint8_t program[2] = {0xc0 | KEY_CH, keymap.program}; /* copied to Echo's channel */
         send_midi(program, 2, NULL, NULL);
         for (size_t l = 0; l < looper.n_layers; l++) mixer_send_layer_fx(&mixer, l, send_midi, NULL);
     }
@@ -1519,6 +1507,7 @@ void app_main(void)
         if (looper.n_layers < frozen) frozen = looper.n_layers; /* undone or erased */
         looper.pump &= (uint8_t)((1u << looper.n_layers) - 1);
         for (; frozen < looper.n_layers; frozen++) {
+            mixer.wide = fx.on[FX_WIDE];
             mixer_freeze_layer(&mixer, frozen, send_midi, NULL);
             looper.pluck[frozen] = mixer.layer_pluck[frozen];
             looper.keys[frozen] = mixer.layer_keys[frozen];

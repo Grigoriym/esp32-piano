@@ -89,6 +89,7 @@ typedef struct {
     uint8_t layer_keys[LOOPER_LAYERS];                                /* pot 3's fader, frozen the same way */
     uint8_t layer_pluck[LOOPER_LAYERS], layer_release[LOOPER_LAYERS], layer_tremolo[LOOPER_LAYERS],
         layer_glide[LOOPER_LAYERS], layer_drive[LOOPER_LAYERS], layer_phaser[LOOPER_LAYERS];
+    bool wide, layer_wide[LOOPER_LAYERS]; /* the Wide chick, now and as each layer was closed */
 } mixer_t;
 
 void mixer_init(mixer_t *m);
@@ -114,6 +115,10 @@ void mixer_send_fx(mixer_t *m, mixer_pot_t pot, midi_send_fn send, void *ctx);
 /* The Phaser knob (2026-12-20, the user's ask: the metronome's tempo, which it was, is the beat's anyway):
  * a slow sweep, CC MIXER_PHASER_CC, the same way as Drive and after it. */
 #define MIXER_PHASER_CC 115
+
+/* The Wide chick (fx.h): 127 on, 0 off, on the keys' channel or a layer's. tools/chicco_synth.c plays every note
+ * of that part two more times, WIDE_CENTS up and down. Frozen onto a layer (wide, set by main.c before). */
+#define MIXER_WIDE_CC 113
 
 /* The TAPE/RADIO switch: on RADIO the phaser's pot leaves the phaser alone. */
 void mixer_radio(mixer_t *m, bool on);

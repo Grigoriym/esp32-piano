@@ -208,6 +208,7 @@ static void send_settings(player_t *p, const song_t *s, deck_out_fn out, void *c
         send3(p, 0xb0 | ch, 11, 127, out, ctx);
         send3(p, 0xb0 | ch, MIXER_DRIVE_CC, 0, out, ctx);
         send3(p, 0xb0 | ch, MIXER_PHASER_CC, 0, out, ctx);
+        send3(p, 0xb0 | ch, MIXER_WIDE_CC, 0, out, ctx);
         if (c->program >= 0) {
             uint8_t m[2] = {(uint8_t)(0xc0 | ch), (uint8_t)c->program};
             send(p, m, 2, out, ctx);

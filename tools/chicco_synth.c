@@ -14,6 +14,9 @@
  * Drive works on the sound as if the part's volume (CC7) and fader (CC11) were full, and they act
  * after it: a tanh evens out levels, so a driven layer would hardly follow its fader or Pump.
  *
+ * Wide (2026-12-22) is CC MIXER_WIDE_CC on the part's channel: every note on it plays on two more channels too,
+ * the part's copies, detuned either way. They are past the ones MIDI reaches and follow all the part's settings.
+ *
  * The two decks (2026-12-22, main/deck.h) are 32 more channels, on ALSA ports 1 and 2: each has its own
  * layers and drums, summed into a strip with the desk's three EQ knobs, volume fader and crossfader. The
  * master volume (CC7 on the keys' channel) is on the strip: the songs' own CC7 is full.
@@ -57,6 +60,16 @@ int fluid_midi_event_get_type(const fluid_midi_event_t *e);
 int fluid_midi_event_get_channel(const fluid_midi_event_t *e);
 int fluid_midi_event_get_control(const fluid_midi_event_t *e);
 int fluid_midi_event_get_value(const fluid_midi_event_t *e);
+int fluid_midi_event_get_key(const fluid_midi_event_t *e);
+int fluid_midi_event_get_velocity(const fluid_midi_event_t *e);
+int fluid_midi_event_get_program(const fluid_midi_event_t *e);
+int fluid_midi_event_get_pitch(const fluid_midi_event_t *e);
+int fluid_synth_noteon(fluid_synth_t *s, int chan, int key, int vel);
+int fluid_synth_noteoff(fluid_synth_t *s, int chan, int key);
+int fluid_synth_cc(fluid_synth_t *s, int chan, int ctrl, int val);
+int fluid_synth_program_change(fluid_synth_t *s, int chan, int program);
+int fluid_synth_pitch_bend(fluid_synth_t *s, int chan, int val);
+int fluid_synth_set_gen(fluid_synth_t *s, int chan, int param, float value);
 fluid_driver_t *new_fluid_audio_driver2(fluid_settings_t *s, audio_fn f, void *data);
 fluid_driver_t *new_fluid_midi_driver(fluid_settings_t *s, midi_fn f, void *data);
 fluid_player_t *new_fluid_player(fluid_synth_t *s);
@@ -68,7 +81,11 @@ void pw_init(int *argc, char ***argv);
 
 #define PORT_CHANNELS   16
 #define CHANNELS        (PORT_CHANNELS * (1 + DECKS)) /* live: the toy's, then a deck's each; a file: the toy's */
-#define BLOCK           64                            /* FluidSynth's own block */
+#define WIDE_PARTS      (1 + LOOP_CHANNELS + DECKS * LOOP_CHANNELS) /* the keys, the layers, the decks' layers */
+#define WIDE_CENTS      12.0f
+#define GEN_FINE_TUNE   52
+#define ALL_CHANNELS    ((CHANNELS + 2 * WIDE_PARTS + 15) / 16 * 16) /* FluidSynth takes them in 16s */
+#define BLOCK           64                                           /* FluidSynth's own block */
 #define RATE            44100
 #define FX_BUFS         4     /* per channel: reverb left, right, chorus left, right */
 #define DRIVE_GAIN      24.0f /* the tanh's input gain at the top: 1 + this */
@@ -118,22 +135,26 @@ typedef struct {
 
 static fluid_synth_t *synth;
 static _Atomic uint8_t cc_drive[CHANNELS], cc_phaser[CHANNELS], cc_volume[CHANNELS], cc_fader[CHANNELS];
-static int bus_of[CHANNELS]; /* each MIDI channel's part */
-static int lead_of[BUSES];   /* the channel whose CCs count for the part */
+static int bus_of[ALL_CHANNELS]; /* each channel's part */
+static int copy_of[CHANNELS];    /* a part's keys: its first Wide copy, the second is the next one; 0 none */
+static bool wide[CHANNELS];
+static _Atomic bool in_use[ALL_CHANNELS]; /* heard at all: a copy only once its part was wide */
+static int lead_of[BUSES];                /* the channel whose CCs count for the part */
 static drive_t drive_now[BUSES];
 static phaser_t phaser_now[BUSES];
 static strip_t strips[DECKS];
 static _Atomic uint8_t ctl[DECKS][3], ctl_volume[DECKS], ctl_xfade; /* the desk */
 static biquad_t lp_low, hp_low, lp_high, hp_high;
-static int channels = PORT_CHANNELS;
-static float phaser_lfo; /* 0-1, one sweep for every part */
+static int channels = PORT_CHANNELS; /* that MIDI reaches */
+static int all_channels;             /* with the Wide copies */
+static float phaser_lfo;             /* 0-1, one sweep for every part */
 static float out_level = 1;
 static volatile sig_atomic_t quit;
 static bool to_file; /* rendering: no log */
 
 static void map_buses(void)
 {
-    static const int LIVE[] = {KEY_CH, FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
+    static const int LIVE[] = {KEY_CH, FX_ECHO_CH};
     for (size_t i = 0; i < sizeof(LIVE) / sizeof(LIVE[0]); i++) bus_of[LIVE[i]] = BUS_LIVE;
     lead_of[BUS_LIVE] = KEY_CH;
     bus_of[1] = BUS_DEMO;
@@ -152,6 +173,21 @@ static void map_buses(void)
             lead_of[bus0 + 1 + l] = ch0 + LOOP_CH + l;
         }
     }
+}
+
+/* Two channels past the MIDI ones for each part's Wide. */
+static void map_copies(void)
+{
+    int next = channels;
+    for (int ch = 0; ch < channels; ch++) {
+        in_use[ch] = true;
+        int in_port = ch % PORT_CHANNELS;
+        if (ch != KEY_CH && (in_port < LOOP_CH || in_port >= LOOP_CH + LOOP_CHANNELS)) continue;
+        copy_of[ch] = next;
+        bus_of[next] = bus_of[next + 1] = bus_of[ch];
+        next += 2;
+    }
+    all_channels = (next + 15) / 16 * 16;
 }
 
 /* No drive, no phaser: the metronome and the drums, a deck's too. */
@@ -301,17 +337,18 @@ static void phaser_block(int bus, float *sides[2], int len)
 /* One block (at most BLOCK frames), added up into left and right. */
 static void render_block(float *left, float *right, int len)
 {
-    static float dry_buf[CHANNELS * 2][BLOCK], fx_buf[CHANNELS * FX_BUFS][BLOCK];
+    static float dry_buf[ALL_CHANNELS * 2][BLOCK], fx_buf[ALL_CHANNELS * FX_BUFS][BLOCK];
     static float bus_buf[BUSES][2][BLOCK];
-    float *dry[CHANNELS * 2];
-    float *fx[CHANNELS * FX_BUFS];
-    for (int i = 0; i < CHANNELS * 2; i++) dry[i] = dry_buf[i];
-    for (int i = 0; i < CHANNELS * FX_BUFS; i++) fx[i] = fx_buf[i];
+    float *dry[ALL_CHANNELS * 2];
+    float *fx[ALL_CHANNELS * FX_BUFS];
+    for (int i = 0; i < ALL_CHANNELS * 2; i++) dry[i] = dry_buf[i];
+    for (int i = 0; i < ALL_CHANNELS * FX_BUFS; i++) fx[i] = fx_buf[i];
     memset(dry_buf, 0, sizeof(dry_buf)); /* fluid_synth_process adds to what is there */
     memset(fx_buf, 0, sizeof(fx_buf));
     memset(bus_buf, 0, sizeof(bus_buf));
-    fluid_synth_process(synth, len, channels * FX_BUFS, fx, channels * 2, dry);
-    for (int ch = 0; ch < channels; ch++) {
+    fluid_synth_process(synth, len, all_channels * FX_BUFS, fx, all_channels * 2, dry);
+    for (int ch = 0; ch < all_channels; ch++) {
+        if (!in_use[ch]) continue; /* so nothing changes until Wide is used */
         for (int side = 0; side < 2; side++) {
             float *b = bus_buf[bus_of[ch]][side];
             const float *d = dry_buf[ch * 2 + side];
@@ -372,6 +409,39 @@ static void on_desk(int d, int cc, uint8_t v)
     }
 }
 
+/* What a part's channel gets, its two Wide copies get too; notes only while it is on. */
+static void to_copies(int ch, const fluid_midi_event_t *e)
+{
+    for (int c = copy_of[ch]; c < copy_of[ch] + 2; c++) {
+        switch (fluid_midi_event_get_type(e)) {
+            case 0x90:
+                if (fluid_midi_event_get_velocity(e) == 0)
+                    fluid_synth_noteoff(synth, c, fluid_midi_event_get_key(e));
+                else if (wide[ch])
+                    fluid_synth_noteon(synth, c, fluid_midi_event_get_key(e),
+                                       fluid_midi_event_get_velocity(e));
+                break;
+            case 0x80: fluid_synth_noteoff(synth, c, fluid_midi_event_get_key(e)); break;
+            case 0xb0:
+                fluid_synth_cc(synth, c, fluid_midi_event_get_control(e), fluid_midi_event_get_value(e));
+                break;
+            case 0xc0: fluid_synth_program_change(synth, c, fluid_midi_event_get_program(e)); break;
+            case 0xe0: fluid_synth_pitch_bend(synth, c, fluid_midi_event_get_pitch(e)); break;
+            default: break;
+        }
+    }
+}
+
+/* Wide's switch; off ends the copies still sounding. */
+static void set_wide(int ch, bool on)
+{
+    if (wide[ch] && !on) {
+        for (int c = copy_of[ch]; c < copy_of[ch] + 2; c++) fluid_synth_cc(synth, c, 123, 0);
+    }
+    wide[ch] = on;
+    if (on) in_use[copy_of[ch]] = in_use[copy_of[ch] + 1] = true;
+}
+
 static int on_midi(void *data, fluid_midi_event_t *e)
 {
     (void)data;
@@ -392,9 +462,13 @@ static int on_midi(void *data, fluid_midi_event_t *e)
                 cc_drive[ch] = v;
                 return 0;
             case MIXER_PHASER_CC: cc_phaser[ch] = v; return 0;
+            case MIXER_WIDE_CC:
+                if (copy_of[ch]) set_wide(ch, v > 0);
+                return 0;
             default: break;
         }
     }
+    if (ch >= 0 && ch < CHANNELS && copy_of[ch]) to_copies(ch, e);
     return fluid_synth_handle_midi_event(synth, e);
 }
 
@@ -460,10 +534,12 @@ static fluid_settings_t *settings(double gain)
     fluid_settings_t *s = new_fluid_settings();
     fluid_settings_setnum(s, "synth.gain", gain);
     fluid_settings_setnum(s, "synth.sample-rate", RATE);
-    fluid_settings_setint(s, "synth.midi-channels", channels); /* the ALSA client has a port per 16 */
-    fluid_settings_setint(s, "synth.audio-channels", channels);
-    fluid_settings_setint(s, "synth.audio-groups", channels);
-    fluid_settings_setint(s, "synth.effects-groups", channels);
+    fluid_settings_setint(s, "synth.polyphony",
+                          512); /* the default 256: five wide parts of chords took 346 */
+    fluid_settings_setint(s, "synth.midi-channels", all_channels); /* the ALSA client has a port per 16 */
+    fluid_settings_setint(s, "synth.audio-channels", all_channels);
+    fluid_settings_setint(s, "synth.audio-groups", all_channels);
+    fluid_settings_setint(s, "synth.effects-groups", all_channels);
     /* Reverb: a huge space (2026-11-06, the user's pick C of an audition); the default room is too small to hear. */
     fluid_settings_setnum(s, "synth.reverb.room-size", 1.0);
     fluid_settings_setnum(s, "synth.reverb.damp", 0.0);
@@ -513,6 +589,7 @@ int main(int argc, char **argv)
     }
     to_file = wav != NULL;
     if (!to_file) channels = CHANNELS;
+    map_copies();
     fluid_settings_t *s = settings(gain);
     if (wav) fluid_settings_setstr(s, "player.timing-source", "sample");
     synth = new_fluid_synth(s);
@@ -527,7 +604,12 @@ int main(int argc, char **argv)
         }
     }
     /* Glide: portamento on every note, not only overlapping ones (the library's default). */
-    for (int ch = 0; ch < channels; ch++) fluid_synth_set_portamento_mode(synth, ch, 0);
+    for (int ch = 0; ch < all_channels; ch++) fluid_synth_set_portamento_mode(synth, ch, 0);
+    for (int ch = 0; ch < channels; ch++) {
+        if (!copy_of[ch]) continue;
+        fluid_synth_set_gen(synth, copy_of[ch], GEN_FINE_TUNE, WIDE_CENTS);
+        fluid_synth_set_gen(synth, copy_of[ch] + 1, GEN_FINE_TUNE, -WIDE_CENTS);
+    }
     if (wav) return render_file(song, wav);
 
     signal(SIGINT, on_signal);

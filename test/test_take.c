@@ -6,6 +6,7 @@
 #include "looper.h"
 #include "midi_rec.h"
 #include "take.h"
+#include "mixer.h"
 #include "unity.h"
 
 static take_t t;
@@ -105,10 +106,9 @@ static void test_a_held_note_played_again_retriggers(void)
     expect(2, 0x90 | KEY_CH, 60, 50);
 }
 
-static void test_wide_copies_and_other_messages_are_not_passed_on(void)
+static void test_wide_and_other_messages_are_not_passed_on(void)
 {
-    msg(0x90 | FX_WIDE_CH, 60, 55);
-    msg(0x90 | FX_WIDE2_CH, 60, 55);
+    msg(0xb0 | KEY_CH, MIXER_WIDE_CC, 127); /* the layer keeps it as a setting (mixer.c) */
     msg(0xe0 | KEY_CH, 0, 0x50);
     msg(0xb0 | KEY_CH, 11, 90);
     msg(0x80 | KEY_CH, 61, 0); /* never started */
@@ -293,7 +293,7 @@ int main(void)
     RUN_TEST(test_hold_keeps_the_echoes_too);
     RUN_TEST(test_hold_turns_into_late_note_offs);
     RUN_TEST(test_a_held_note_played_again_retriggers);
-    RUN_TEST(test_wide_copies_and_other_messages_are_not_passed_on);
+    RUN_TEST(test_wide_and_other_messages_are_not_passed_on);
     RUN_TEST(test_a_real_take_with_echo_and_octave_plays_back_as_played);
     return UNITY_END();
 }

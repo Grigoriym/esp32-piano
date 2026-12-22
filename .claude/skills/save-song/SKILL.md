@@ -41,7 +41,8 @@ It prints the piece (JavaScript) and on stderr the layer count, bars, bpm and pa
   line (firmware since 2026-11-10) and `layer N keeps ...`. Never guess one; if the log lacks it,
   say so in the piece's `about`.
 - Echo's level (its pot became Detune, then Glide) is fixed at `FX_ECHO_LEVEL`; Hold, Arp and
-  Stutter are already in the notes; Wide, Rise and Tape aren't recorded by the looper at all.
+  Stutter are already in the notes. Wide is a layer's setting since 2026-12-22 (before, a loop played without it);
+  `render_riffs.py` plays it when `chicks` has `Wide`. Rise and Tape were never recorded.
 
 - `own_beat`, `own_from`: there when the beat is the user's own (the log's `BEAT` lines; `own_from` is the toy's
   beat it was made from, for its loudness); leave them as they are. `bpm` is then the own beat's.

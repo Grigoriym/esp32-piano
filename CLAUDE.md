@@ -94,18 +94,20 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - `looper.c`: starts at the first note, on its bar line when the beat or metronome runs; length rounds to whole bars; up to
   4 layers (channels 3-6, drums 10); a longer layer grows the loop (up to 8 passes); BLUE BIRD undoes a layer and the
   passes it added; RESET erases. A take holds 2048 events, the loop 4096; the log says `layer full` if dropped. `take.c`
-  records the chicks' notes (echoes on MIDI 7, 8, 14, 15), not Wide.
+  records the chicks' notes (echoes on MIDI 7, 8, 14, 15); Pump and Wide are settings a layer keeps.
 - `rhythm.c`: SELECT's beat, a pattern per style button (`STYLES`, or the button's own). **Read a beat that plays through
   `rhythm_now()`, not `rhythm_style()`.** `steps` is the pattern (may be 32), `rhythm_bar_steps()` the bar. While a beat
   plays, a style button changes only the keys' sound. The riffs page's `BEATS` copies `STYLES`: change both.
 - `beat_edit.c`, `beat_store.c`, `beat_line.c`: the beat maker (switch on RADIO: keys edit **the draft**, on no button;
   making or saving never changes a button). **A new drum changes `rhythm_beat_t`, so the beats in flash**: read the old
   layout too (`nine_t`).
-- `fx.c`: the chicks. CCs and programs on channel 1 are copied to channels 11-13. `metronome.c`: channel 9, never recorded,
+- `fx.c`: the chicks. CCs and programs on channel 1 are copied to channel 11 (Echo). A note two keys share (Chord) is
+  counted: the synth ends every voice of a note at one off. Wide is CC 113, the synth makes the copies.
+  `slider.c`: VOLUME and TONE, smoothed. `metronome.c`: channel 9, never recorded,
   its tempo is the beat's.
 - `mixer.c`: the 10 plate knobs. **A loop layer keeps the levels it was recorded with** ("we shouldn't touch the
   recordings"); Drive/Keys/Filter/Reverb/Phaser moves in a take are recorded. Filter and Reverb are SF2 NRPNs, Drive CC 116
-  and Phaser CC 115 per part (`tools/chicco_synth.c`), TONE CC 117 on channel 16.
+  Phaser CC 115 and Wide CC 113 per part (`tools/chicco_synth.c`), TONE CC 117 on channel 16.
 - `ui.c` (pure) draws, `screen.c` runs it on core 1. **A new `ui_state_t` field also goes in `screen.c`'s `same()`.**
   Screens: Status, Play, Layers, Beat, Debug, Spectrum, Check.
 - `fireworks.c` + `dots.c`: the 32x8 matrix; `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses. `leds.c` + `strip.c`: 1-4 the
@@ -159,7 +161,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-22 (next session starts here).** All flashed (`2369bb3`), committed, pushed; the docs cleaned up.
+**State 2026-12-22 (next session starts here).** On the toy: `2ee8f41`. **Not flashed yet:** Wide
+kept by layers and decks, smoothed sliders, DEMO under VOLUME (the service must restart with it: synth and toy change together).
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
@@ -197,8 +200,6 @@ only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, last sectio
   needs a belt.
 
 ## Open
-- DEMO's channel (MIDI 2) is not under the master volume (`send_volume`).
-- `docs/live.html` doesn't know the layers' echo channels (7, 8, 14, 15).
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
   3rd/5th at the same instant.

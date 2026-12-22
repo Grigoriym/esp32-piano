@@ -1,5 +1,6 @@
 #include "keymap.h"
 
+#include "demo.h"
 #include "metronome.h"
 
 #include <stdio.h>
@@ -84,6 +85,8 @@ static void send_volume(const keymap_t *k, midi_send_fn send, void *ctx)
     midi3(send, ctx, 0xb0 | KEY_CH, 7, (uint8_t)k->volume, what);
     midi3(send, ctx, 0xb0 | DRUM_CH, 7, (uint8_t)k->volume, what);
     midi3(send, ctx, 0xb0 | METRO_CH, 7, (uint8_t)k->volume, what); /* its own pot is CC11 under this */
+    /* DEMO as loud as it was with the slider up: until 2026-12-22 it stayed at the synth's own 100. */
+    midi3(send, ctx, 0xb0 | DEMO_CH, 7, (uint8_t)(k->volume * 100 / 127), what);
     for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) {
         uint8_t v = (uint8_t)(k->volume * k->layer_level[ch - LOOP_CH] / 127);
         midi3(send, ctx, 0xb0 | ch, 7, v, what);

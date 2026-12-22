@@ -173,6 +173,7 @@ static void test_settings_come_before_the_first_note(void)
 {
     uint8_t program[2] = {0xc2, 81};
     deck_player_heard(10, program, 2);
+    heard3(15, 0xb2, MIXER_WIDE_CC, 127);
     heard3(20, 0xb2, 91, 30);
     heard3(30, 0xb2, 99, 120); /* the filter's NRPN, then an RPN's data, not its */
     heard3(31, 0xb2, 98, 8);
@@ -189,6 +190,7 @@ static void test_settings_come_before_the_first_note(void)
     run(3000000);
     int prog = -1;
     int reverb = -1;
+    int wide = -1;
     int nrpn = -1;
     int first = -1;
     int datas = 0;
@@ -198,6 +200,7 @@ static void test_settings_come_before_the_first_note(void)
         if ((m[0] & 0x0f) == 2) {
             if (m[0] == 0xc2 && m[1] == 81) prog = i;
             if (m[0] == 0xb2 && m[1] == 91) reverb = m[2];
+            if (m[0] == 0xb2 && m[1] == MIXER_WIDE_CC) wide = m[2];
             if (m[0] == 0xb2 && m[1] == 7) TEST_ASSERT_EQUAL(127, m[2]);
             if (m[0] == 0xb2 && m[1] == 6) {
                 datas++;
@@ -212,6 +215,7 @@ static void test_settings_come_before_the_first_note(void)
         TEST_ASSERT_FALSE(note_on(m) && m[1] == 70);
     }
     TEST_ASSERT_EQUAL(30, reverb);
+    TEST_ASSERT_EQUAL(127, wide); /* off first, for a song without it, then the song's own */
     TEST_ASSERT_EQUAL(1, datas);
     TEST_ASSERT_GREATER_THAN(prog, first);
     TEST_ASSERT_GREATER_THAN(nrpn, first);

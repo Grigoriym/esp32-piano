@@ -17,15 +17,13 @@
  *            CC11 on its channels from its Keys level, looper.keys; 2026-12-17, the user: "why is pump not recorded?")
  *   Gate     the held keys sound only the first half of every 16th: held notes and chords become stabs
  *   Sub      each key plays an octave lower too (its root only, under a Chord)
- *   Wide     two copies of each note, detuned FX_DETUNE either way (on
- *            FX_WIDE_CH, FX_WIDE2_CH). CC93 chorus and CC10 pan changed nothing on
- *            FluidR3's saw lead (rendered 2026-11-06), so it is a thicker sound, not a stereo one.
- *
- * The looper records the notes they make (take.h: Echo, Chord, Octave, Arp, Gate, Sub; Pump as a
- * layer's setting, main.c; not Wide). The grid is the
- * beat's while it plays, else the metronome's (main.c, every scan). main.c copies
- * every control and program change on KEY_CH to the effect channels, so they
- * follow the sound, the volume, the keys' fader, the filter and the reverb.
+ *   Wide     two copies of each note, 12 cents either way: made by the PC's synth (MIXER_WIDE_CC, tools/chicco_synth.c),
+ *            so a layer keeps it (2026-12-22, the user: "strange not to record all effects"; until then the copies
+ *            were notes on two more channels, and the loop had none left for them)
+ * The looper records the notes they make (take.h: Echo, Chord, Octave, Arp, Gate, Sub; Pump and Wide as the
+ * layer's setting, main.c). The grid is the beat's while it plays, else the metronome's (main.c, every scan).
+ * main.c copies every control and program change on KEY_CH to Echo's channel, so it follows the sound, the
+ * volume, the keys' fader, the filter and the reverb.
  */
 #pragma once
 
@@ -35,17 +33,14 @@
 
 #include "midi_out.h"
 
-#define FX_ECHO_CH    10 /* MIDI channel 11 */
-#define FX_WIDE_CH    11
-#define FX_WIDE2_CH   12
-#define FX_BEND_RANGE 12     /* semitones, set by RPN 0 on the keys', DEMO's, the loop's and these channels */
-#define FX_DETUNE     82     /* pitch bend units: 12 cents at FX_BEND_RANGE */
-#define FX_ECHO_MAX   8      /* repeats at the Echo pot's top */
-#define FX_ECHO_LEVEL 64     /* the Echo pot's level before it is read */
-#define FX_ECHO_STEPS 3      /* a dotted 8th */
-#define FX_PUMP_US    25000  /* Pump sends its level at most this often (only when it changed) */
-#define FX_PUMP_LOW   20     /* Pump's level on the beat, % of the Keys knob */
-#define FX_PUMP_BACK  70     /* ... back to full at this % of the beat */
+#define FX_ECHO_CH    10    /* MIDI channel 11 */
+#define FX_BEND_RANGE 12    /* semitones, set by RPN 0 on the keys', DEMO's, the loop's and Echo's channels */
+#define FX_ECHO_MAX   8     /* repeats at the Echo pot's top */
+#define FX_ECHO_LEVEL 64    /* the Echo pot's level before it is read */
+#define FX_ECHO_STEPS 3     /* a dotted 8th */
+#define FX_PUMP_US    25000 /* Pump sends its level at most this often (only when it changed) */
+#define FX_PUMP_LOW   20    /* Pump's level on the beat, % of the Keys knob */
+#define FX_PUMP_BACK  70    /* ... back to full at this % of the beat */
 #define FX_STEP_US    125000 /* a 16th when there is no grid: 120 bpm */
 #define FX_QUEUE      256
 
@@ -68,8 +63,8 @@ typedef struct {
     uint8_t held[16];     /* keys held, bit per note */
     uint8_t vel[128];     /* each note's velocity as pressed */
     uint8_t sounding[16]; /* notes on KEY_CH from the keys (not their copies) */
-    uint8_t doubled[16], chorded[16], subbed[16], widened[16], echoed[16]; /* per sounding note: its copies */
-    uint8_t playing[4][128]; /* note ons not yet ended, per note: KEY_CH, Echo, Wide, Wide 2 */
+    uint8_t doubled[16], chorded[16], subbed[16], echoed[16]; /* per sounding note: its copies */
+    uint8_t playing[2][128]; /* note ons not yet ended, per note: KEY_CH, Echo */
     int arp_note;            /* sounding from Arp; -1 none */
     int64_t next_step_us;    /* Arp: the next 16th; 0: not running */
     bool gate_was_open;      /* Gate: open at the last tick (the first half of a 16th) */
@@ -86,8 +81,11 @@ int fx_echo_decay(uint8_t level);
 /* "Echo", "Hold" ... for the log and the screen. */
 const char *fx_name(fx_kind_t kind);
 
-/* Pitch bend range and Wide's detune on their channels: at boot and when the PC link comes up. */
+/* The pitch bend range on the channels: at boot and when the PC link comes up. */
 void fx_setup(midi_send_fn send, void *ctx);
+
+/* Wide on or off, to the synth: at the switch, RESET and when the PC link comes up. */
+void fx_send_wide(const fx_t *f, midi_send_fn send, void *ctx);
 
 /* The 16th lines (origin_us, sixteenth_us apart); sixteenth_us 0: none. */
 void fx_set_grid(fx_t *f, int64_t origin_us, int64_t sixteenth_us);

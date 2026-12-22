@@ -39,7 +39,7 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
   `fx.c` (pure, 2026-11-06, the user's ask): the 8 chicks are effects on the live keys (they were drums): chick 1 Echo
   (3 repeats, dotted 8th, 70% each, channel 11), 2 Hold (CC64), 3 Octave, 4 Arp (held keys up, 16ths), 5 Rise
   (1 bar: bend +1 octave, filter opens), 6 Tape (half a bar: keys and loop bend -1 octave, keys go dark, then stop),
-  7 Stutter (held: retrigger on 16ths), 8 Wide (two copies +-12 cents on channels 12-13). Grid: the beat's, else the
+  7 Stutter (held: retrigger on 16ths), 8 Wide (two copies +-12 cents, in the synth since 2026-12-22). Grid: the beat's, else the
   metronome's tempo. Bend range 12 (RPN, `fx_setup`, at boot and link-up). `send_midi` copies every CC and program on
   channel 1 to channels 11-13. Rendered first: bend RPN and CC64 work; CC93 chorus and CC10 pan did nothing on the saw
   lead. The looper records the notes the chicks make (`take.c`, pure, 2026-11-08, the user's ask: a take with Echo
@@ -47,7 +47,7 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
   channel, Echo's repeats on the layer's own echo channel since 2026-12-16 (`LOOP_ECHO_CH`: MIDI 7, 8, 14, 15 for layers
   1-4, the last free channels; same program and frozen pots as the layer). Before, echoes shared the layer's channel and
   an echo over its still-held key was left out (it cut held notes to 350 ms, 2026-11-08), so held notes recorded without
-  their echoes (the user noticed; a capture showed 1.9 s notes, 0.35 s repeats). Not Wide, Rise, Tape (channel-wide bends/copies).
+  their echoes (the user noticed; a capture showed 1.9 s notes, 0.35 s repeats). Not Rise, Tape (channel-wide bends); Wide since 2026-12-22 (last section).
   **Chick numbers are the user's** (2026-11-06): 1-4 the top row from the left, 5-8 the bottom row from the left;
   chick 8 is next to the style buttons at the BLUES end (first written as "T1", backwards: Echo sat on chick 8).
   Every screen's bottom row shows them by initial, `E H O A  R T S W` = chicks 1-8,
@@ -229,11 +229,11 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
     during a playing loop it starts on the loop's bar line (`metro_align`). Header: `Click N bpm`, a dot flashing per
     click, red on beat 1 (`metro_flash`).
   - `fx.c`: the chicks (current list in Next step). Grid: the beat's, else the metronome's. Bend range 12 (RPN,
-    `fx_setup`). `send_midi` copies every CC and program on channel 1 to channels 11-13 (Echo 11, Wide 12-13).
+    `fx_setup`). `send_midi` copies every CC and program on channel 1 to channel 11 (Echo; Wide had 12-13 until 2026-12-22, last section).
     **Chick numbers are the user's**: 1-4 the top row from the left, 5-8 the bottom row; chick 8 is at the BLUES end.
     Bottom row of every screen shows their initials, cyan while on.
   - `take.c`: the looper records the chicks' notes (Echo's repeats on the layer's own echo channel `LOOP_ECHO_CH`:
-    MIDI 7, 8, 14, 15 for layers 1-4). Not Wide (channel-wide copies).
+    MIDI 7, 8, 14, 15 for layers 1-4). Wide: last section.
   - `leds.c` + `strip.c` (RMT, WS2812, channels capped at 24/255 on 3V3): LEDs 1-4 the layers (cyan/magenta/yellow/
     orange, recording blinks red, muted dim), 5-8 the beat's count (`LEDS_TURN` 2: the strip lies in a circle); a knob
     turned shows a bar for 1.5 s.
@@ -375,3 +375,21 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   service or the toy restarts; RESET leaves the decks playing.
 - The desk's ▶‖ was RECORD and its faders, Bass knobs and crossfader the layers' levels until then
   (`keymap_set_layer_levels` is still there, called by nothing).
+
+## Wide in the synth, shared notes, the sliders (2026-12-22)
+
+- **Wide is recorded now** (the user: "strange not to record all effects"). It was two copies of each note on MIDI 12
+  and 13, and a layer had no channels left for its own. Now the toy sends CC 113 (`MIXER_WIDE_CC`) on the keys' channel
+  or a layer's, and `tools/chicco_synth.c` plays every note of that part on two more FluidSynth channels past the 48 that
+  MIDI reaches, +-12 cents (`GEN_FINE_TUNE`), with all the part's settings. A layer keeps the switch as it is when it
+  closes, like Pump; a deck replays it like any setting. MIDI 12 and 13 are free.
+- Measured on renders: with the detune made by pitch bend as before, new against old is -119 dB, so the only change is a
+  hundredth of a cent. Without Wide, songs differ by less than a 16-bit step (-136 dB).
+- Load, 80 channels, offline: 10% of a core with five parts of chords, 11% with all five wide, 19% with a long Release
+  too. That took 346 voices, over FluidSynth's default 256 (it would have dropped notes): `synth.polyphony` is 512.
+- **Chord lost notes when two chords overlapped** (15 -> 13 share A and C): letting go of the first sent the off of the
+  shared notes, and FluidSynth ends every voice of a note at one off. `fx.c` `note()` counts them, as `take.c` did for the
+  loop. The same for Echo.
+- **VOLUME and TONE hopped at rest** (tone 52, 55, 52, 57... hundreds of times an evening): the readings were not
+  smoothed. `slider.c`, ~80 ms behind the hand.
+- DEMO follows the VOLUME slider.

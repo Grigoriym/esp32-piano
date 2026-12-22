@@ -4,8 +4,7 @@
 #include <string.h>
 
 #include "keymap.h"
-
-static const uint8_t COPY_CH[] = {FX_ECHO_CH, FX_WIDE_CH, FX_WIDE2_CH};
+#include "mixer.h"
 
 static bool get_bit(const uint8_t *bits, uint8_t n)
 {
@@ -38,8 +37,7 @@ static void midi3(midi_send_fn send, void *ctx, uint8_t status, uint8_t d1, uint
  * is counted per channel: a second on strikes it again, only the last off ends it (as take.c does for the loop). */
 static void note(fx_t *f, midi_send_fn send, void *ctx, uint8_t ch, bool on, uint8_t n, uint8_t vel)
 {
-    int c = ch == FX_ECHO_CH ? 1 : ch == FX_WIDE_CH ? 2 : ch == FX_WIDE2_CH ? 3 : 0;
-    uint8_t *count = &f->playing[c][n & 0x7f];
+    uint8_t *count = &f->playing[ch == FX_ECHO_CH][n & 0x7f];
     if (on) {
         if (*count) midi3(send, ctx, (uint8_t)(0x80 | ch), n, 0, NULL);
         if (*count < 255) (*count)++;
@@ -51,14 +49,16 @@ static void note(fx_t *f, midi_send_fn send, void *ctx, uint8_t ch, bool on, uin
     midi3(send, ctx, (uint8_t)(0x80 | ch), n, 0, NULL);
 }
 
-/* value: 0 is no bend; Wide's channels add their detune. */
-static void bend(midi_send_fn send, void *ctx, uint8_t ch, int value)
+/* The pitch wheel back to the middle. */
+static void bend_center(midi_send_fn send, void *ctx, uint8_t ch)
 {
-    if (ch == FX_WIDE_CH) value += FX_DETUNE;
-    if (ch == FX_WIDE2_CH) value -= FX_DETUNE;
-    int v = 8192 + value;
-    v = v < 0 ? 0 : v > 16383 ? 16383 : v;
-    midi3(send, ctx, (uint8_t)(0xe0 | ch), (uint8_t)(v & 0x7f), (uint8_t)(v >> 7), NULL);
+    midi3(send, ctx, (uint8_t)(0xe0 | ch), 0, 64, NULL);
+}
+
+/* Wide's switch: the PC's synth makes the copies (MIXER_WIDE_CC). */
+void fx_send_wide(const fx_t *f, midi_send_fn send, void *ctx)
+{
+    midi3(send, ctx, 0xb0 | KEY_CH, MIXER_WIDE_CC, f->on[FX_WIDE] ? 127 : 0, NULL);
 }
 
 void fx_init(fx_t *f)
@@ -94,15 +94,14 @@ void fx_setup(midi_send_fn send, void *ctx)
                        LOOP_CH + 2,     LOOP_CH + 3,
                        LOOP_ECHO_CH(0), LOOP_ECHO_CH(1),
                        LOOP_ECHO_CH(2), LOOP_ECHO_CH(3),
-                       FX_ECHO_CH,      FX_WIDE_CH,
-                       FX_WIDE2_CH};
+                       FX_ECHO_CH};
     for (size_t i = 0; i < sizeof(chans); i++) {
         uint8_t st = (uint8_t)(0xb0 | chans[i]);
         /* RPN 0 (pitch bend range) = FX_BEND_RANGE semitones, then RPN null. */
         const uint8_t msgs[6][3] = {{st, 101, 0}, {st, 100, 0},   {st, 6, FX_BEND_RANGE},
                                     {st, 38, 0},  {st, 101, 127}, {st, 100, 127}};
         for (int m = 0; m < 6; m++) send(msgs[m], 3, NULL, ctx);
-        bend(send, ctx, chans[i], 0);
+        bend_center(send, ctx, chans[i]);
     }
     send(NULL, 0, "chicks: pitch bend range set", ctx);
 }
@@ -182,10 +181,6 @@ static void note_off(fx_t *f, uint8_t n, int64_t now, midi_send_fn send, void *c
     int nv = voices(n, get_bit(f->chorded, n), get_bit(f->doubled, n), get_bit(f->subbed, n), v);
     for (int i = 0; i < nv; i++) {
         note(f, send, ctx, KEY_CH, false, v[i], 0);
-        if (get_bit(f->widened, n)) {
-            note(f, send, ctx, FX_WIDE_CH, false, v[i], 0);
-            note(f, send, ctx, FX_WIDE2_CH, false, v[i], 0);
-        }
         if (get_bit(f->echoed, n)) {
             for (int k = 1; k <= fx_echo_repeats(f->echo); k++)
                 queue(f, now + k * d, 0x80 | FX_ECHO_CH, v[i], 0, send, ctx);
@@ -195,7 +190,6 @@ static void note_off(fx_t *f, uint8_t n, int64_t now, midi_send_fn send, void *c
     set_bit(f->doubled, n, false);
     set_bit(f->chorded, n, false);
     set_bit(f->subbed, n, false);
-    set_bit(f->widened, n, false);
     set_bit(f->echoed, n, false);
 }
 
@@ -208,16 +202,11 @@ static void note_on(fx_t *f, uint8_t n, uint8_t vel, int64_t now, midi_send_fn s
     set_bit(f->doubled, n, f->on[FX_OCTAVE]);
     set_bit(f->chorded, n, f->on[FX_CHORD]);
     set_bit(f->subbed, n, f->on[FX_SUB]);
-    set_bit(f->widened, n, f->on[FX_WIDE]);
     set_bit(f->echoed, n, f->on[FX_ECHO]);
     uint8_t v[8];
     int nv = voices(n, f->on[FX_CHORD], f->on[FX_OCTAVE], f->on[FX_SUB], v);
     for (int i = 0; i < nv; i++) {
         note(f, send, ctx, KEY_CH, true, v[i], vel);
-        if (f->on[FX_WIDE]) {
-            note(f, send, ctx, FX_WIDE_CH, true, v[i], vel);
-            note(f, send, ctx, FX_WIDE2_CH, true, v[i], vel);
-        }
         if (!f->on[FX_ECHO]) continue;
         unsigned e = vel;
         for (int k = 1; k <= fx_echo_repeats(f->echo); k++) {
@@ -344,22 +333,6 @@ static void pump_send(fx_t *f, int64_t now, midi_send_fn send, void *ctx)
     f->pump_sent_us = now;
 }
 
-/* Wide's copies off now; Echo and Octave copies end with their notes. */
-static void wide_off(fx_t *f, midi_send_fn send, void *ctx)
-{
-    for (int n = 0; n < 128; n++) {
-        if (!get_bit(f->widened, (uint8_t)n)) continue;
-        uint8_t k = (uint8_t)n;
-        uint8_t v[8];
-        int nv = voices(k, get_bit(f->chorded, k), get_bit(f->doubled, k), get_bit(f->subbed, k), v);
-        for (int i = 0; i < nv; i++) {
-            note(f, send, ctx, FX_WIDE_CH, false, v[i], 0);
-            note(f, send, ctx, FX_WIDE2_CH, false, v[i], 0);
-        }
-        set_bit(f->widened, (uint8_t)n, false);
-    }
-}
-
 void fx_button(fx_t *f, fx_kind_t kind, bool down, int64_t now_us, midi_send_fn send, void *ctx)
 {
     if (kind >= FX_COUNT || !down) return;
@@ -384,9 +357,7 @@ void fx_button(fx_t *f, fx_kind_t kind, bool down, int64_t now_us, midi_send_fn 
             f->pump_sent = -1;
             if (!on) f->restore_keys = true;
             break;
-        case FX_WIDE:
-            if (!on) wide_off(f, send, ctx);
-            break;
+        case FX_WIDE: fx_send_wide(f, send, ctx); break;
         default: break; /* Echo, Chord, Octave, Sub: from the next note on */
     }
     send(NULL, 0, what, ctx);
@@ -426,15 +397,14 @@ void fx_reset(fx_t *f, midi_send_fn send, void *ctx)
     uint8_t echo = f->echo;
     uint8_t keys = f->keys;
     bool pump = f->on[FX_PUMP];
-    for (size_t i = 0; i < sizeof(COPY_CH); i++) {
-        midi3(send, ctx, (uint8_t)(0xb0 | COPY_CH[i]), 123, 0, NULL);
-        bend(send, ctx, COPY_CH[i], 0);
-    }
-    bend(send, ctx, KEY_CH, 0);
-    for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) bend(send, ctx, ch, 0);
+    midi3(send, ctx, 0xb0 | FX_ECHO_CH, 123, 0, NULL);
+    bend_center(send, ctx, FX_ECHO_CH);
+    bend_center(send, ctx, KEY_CH);
+    for (uint8_t ch = LOOP_CH; ch < LOOP_CH + LOOP_CHANNELS; ch++) bend_center(send, ctx, ch);
     midi3(send, ctx, 0xb0 | KEY_CH, 64, 0, "chicks: all off"); /* Hold's pedal, from before 2026-12-17 */
     fx_init(f);
     f->echo = echo;
     f->keys = keys;
     f->restore_keys = pump;
+    fx_send_wide(f, send, ctx);
 }

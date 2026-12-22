@@ -348,6 +348,8 @@ void mixer_send_layer_fx(const mixer_t *m, size_t layer, midi_send_fn send, void
         send_glide(ch, m->layer_glide[layer], NULL, send, ctx);
         mixer_send_pot_to(ch, MIXER_DRIVE, m->layer_drive[layer], pluck, send, ctx);
         mixer_send_pot_to(ch, MIXER_PHASER, m->layer_phaser[layer], pluck, send, ctx);
+        const uint8_t wide[3] = {(uint8_t)(0xb0 | ch), MIXER_WIDE_CC, m->layer_wide[layer] ? 127 : 0};
+        send(wide, 3, NULL, ctx);
         send_nrpn(ch, GEN_REVERB, reverb_offset(m->layer_reverb[layer]), i ? what : NULL, send, ctx);
     }
 }
@@ -364,5 +366,6 @@ void mixer_freeze_layer(mixer_t *m, size_t layer, midi_send_fn send, void *ctx)
     m->layer_glide[layer] = m->glide;
     m->layer_drive[layer] = m->drive;
     m->layer_phaser[layer] = m->phaser;
+    m->layer_wide[layer] = m->wide;
     mixer_send_layer_fx(m, layer, send, ctx);
 }

@@ -119,7 +119,8 @@ def consts(path, names):
 
 
 MIX = consts("main/mixer.h", ["MIXER_FILTER_CENTS", "MIXER_REVERB_SEND", "MIXER_PLUCK_CENTS", "MIXER_RELEASE_TC",
-                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS", "MIXER_DRIVE_CC", "MIXER_PHASER_CC"])
+                              "MIXER_TREMOLO_STEPS", "MIXER_GLIDE_MS", "MIXER_DRIVE_CC", "MIXER_PHASER_CC",
+                              "MIXER_WIDE_CC"])
 FX = consts("main/fx.h", ["FX_ECHO_MAX", "FX_ECHO_LEVEL", "FX_ECHO_STEPS"])
 PLUCK_SHAPE = [-6000, -6000, -6000, 4607, 1000]  # main/mixer.c send_shape: generators 25-29
 
@@ -217,6 +218,8 @@ def render(piece, layers, beat, keys, pads, path):
             layer["_ch"] = ch
             ev.append((0, 0, bytes([0xC0 | ch, layer.get("program", program)])))
             ev += [(0, 0, m) for m in layer_fx(ch, layer["fx"])]
+            if "Wide" in layer.get("chicks", []):
+                ev.append((0, 0, bytes([0xB0 | ch, MIX["MIXER_WIDE_CC"], 127])))
     for p in range(PASSES):
         for layer in layers:
             ch = layer.get("_ch", 0)

@@ -78,8 +78,10 @@ const CHANNELS = {
   5: { name: 'Layer 3', color: '--l3' },
   6: { name: 'Layer 4', color: '--l4' },
   11: { name: 'Echo', color: '--fx', copy: true },
-  12: { name: 'Wide', color: '--fx', copy: true },
-  13: { name: 'Wide', color: '--fx', copy: true },
+  7: { name: 'Echo 1', color: '--l1', copy: true }, /* the layers' echoes */
+  8: { name: 'Echo 2', color: '--l2', copy: true },
+  14: { name: 'Echo 3', color: '--l3', copy: true },
+  15: { name: 'Echo 4', color: '--l4', copy: true },
 };
 /* Programs the toy sends (main/keymap.c STYLE_PROGRAM), else the GM family. */
 const PROGRAMS = { 0: 'Piano', 4: 'Electric piano', 12: 'Marimba', 21: 'Accordion', 38: 'Growl bass', 81: 'Saw lead',
@@ -285,7 +287,7 @@ function draw() {
     ctx.fillRect(xx, top, c.one ? 2 : 1, H - top - 8);
   }
 
-  /* Notes: copies (the chicks' echo and wide) first and faint, then the rest. */
+  /* Notes: copies (the echoes) first and faint, then the rest. */
   const sorted = notes.slice().sort((a, b) => (CHANNELS[b.ch]?.copy ? 1 : 0) - (CHANNELS[a.ch]?.copy ? 1 : 0));
   for (const n of sorted) {
     const x0 = Math.max(gutter, x(n.t0)), x1 = n.t1 === null ? nowX : x(n.t1);

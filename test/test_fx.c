@@ -4,6 +4,7 @@
 #include "fx.h"
 #include "keymap.h"
 #include "midi_rec.h"
+#include "mixer.h"
 #include "unity.h"
 
 static fx_t f;
@@ -109,30 +110,31 @@ static void test_the_echo_pot_sets_how_many_repeats_and_how_soft(void)
     TEST_ASSERT_EQUAL(FX_ECHO_MAX, offs(FX_ECHO_CH, 60));
 }
 
-static void test_wide_plays_two_copies_and_off_ends_them(void)
+/* The value of the last control cc on KEY_CH; -1: none. */
+static int last_cc(uint8_t cc)
 {
-    press(FX_WIDE, 0);
-    key(true, 60, 0);
-    TEST_ASSERT_EQUAL(1, ons(FX_WIDE_CH, 60));
-    TEST_ASSERT_EQUAL(1, ons(FX_WIDE2_CH, 60));
-    press(FX_WIDE, 10);
-    TEST_ASSERT_EQUAL(1, offs(FX_WIDE_CH, 60));
-    TEST_ASSERT_EQUAL(1, offs(FX_WIDE2_CH, 60));
-    key(false, 60, 50000);
-    TEST_ASSERT_EQUAL(1, offs(FX_WIDE_CH, 60)); /* not twice */
+    int v = -1;
+    for (size_t i = 0; i < rec.n; i++) {
+        if (rec.e[i].msg[0] == (0xb0 | KEY_CH) && rec.e[i].msg[1] == cc) v = rec.e[i].msg[2];
+    }
+    return v;
 }
 
-static void test_setup_detunes_the_wide_channels_either_way(void)
+static void test_wide_is_a_switch_for_the_synth(void)
 {
-    fx_setup(midi_rec, &rec);
-    int up = -1, down = -1;
-    for (size_t i = 0; i < rec.n; i++) {
-        int v = rec.e[i].msg[2] << 7 | rec.e[i].msg[1];
-        if (rec.e[i].msg[0] == (0xe0 | FX_WIDE_CH)) up = v;
-        if (rec.e[i].msg[0] == (0xe0 | FX_WIDE2_CH)) down = v;
-    }
-    TEST_ASSERT_EQUAL(8192 + FX_DETUNE, up);
-    TEST_ASSERT_EQUAL(8192 - FX_DETUNE, down);
+    press(FX_WIDE, 0);
+    TEST_ASSERT_EQUAL(127, last_cc(MIXER_WIDE_CC));
+    memset(&rec, 0, sizeof(rec));
+    key(true, 60, 0);
+    TEST_ASSERT_EQUAL(1, rec.n); /* the copies are the synth's */
+    press(FX_WIDE, 10);
+    TEST_ASSERT_EQUAL(0, last_cc(MIXER_WIDE_CC));
+    press(FX_WIDE, 20);
+    memset(&rec, 0, sizeof(rec));
+    fx_send_wide(&f, midi_rec, &rec); /* the PC came back */
+    TEST_ASSERT_EQUAL(127, last_cc(MIXER_WIDE_CC));
+    fx_reset(&f, midi_rec, &rec);
+    TEST_ASSERT_EQUAL(0, last_cc(MIXER_WIDE_CC));
 }
 
 static void test_chord_plays_the_scale_triad(void)
@@ -173,37 +175,23 @@ static bool rings(uint8_t ch, uint8_t n)
 static void test_a_chord_keeps_the_notes_it_shares_with_the_one_before(void)
 {
     press(FX_CHORD, 0);
-    press(FX_WIDE, 0);
     press(FX_ECHO, 0);
     key(true, 57, 1000);   /* A C E */
     key(true, 53, 100000); /* F A C */
     key(false, 57, 150000);
-    const uint8_t chans[] = {KEY_CH, FX_WIDE_CH, FX_WIDE2_CH};
-    for (size_t i = 0; i < 3; i++) {
-        TEST_ASSERT_TRUE(rings(chans[i], 53));
-        TEST_ASSERT_TRUE(rings(chans[i], 57));
-        TEST_ASSERT_TRUE(rings(chans[i], 60));
-        TEST_ASSERT_FALSE(rings(chans[i], 64));
-    }
+    TEST_ASSERT_TRUE(rings(KEY_CH, 53));
+    TEST_ASSERT_TRUE(rings(KEY_CH, 57));
+    TEST_ASSERT_TRUE(rings(KEY_CH, 60));
+    TEST_ASSERT_FALSE(rings(KEY_CH, 64));
     tick(151000, 460000); /* the first echoes: A's at 301-450, F's from 400 */
     TEST_ASSERT_TRUE(rings(FX_ECHO_CH, 57));
     TEST_ASSERT_FALSE(rings(FX_ECHO_CH, 64));
     key(false, 53, 500000);
     tick(501000, 6000000);
     for (uint8_t n = 53; n <= 64; n++) {
-        for (size_t i = 0; i < 3; i++) TEST_ASSERT_FALSE(rings(chans[i], n));
+        TEST_ASSERT_FALSE(rings(KEY_CH, n));
         TEST_ASSERT_FALSE(rings(FX_ECHO_CH, n));
     }
-}
-
-static void test_wide_off_ends_the_whole_chord(void)
-{
-    press(FX_WIDE, 0);
-    press(FX_CHORD, 0);
-    key(true, 57, 1000);
-    press(FX_WIDE, 2000);
-    TEST_ASSERT_FALSE(rings(FX_WIDE_CH, 60));
-    TEST_ASSERT_FALSE(rings(FX_WIDE2_CH, 64));
 }
 
 static void test_sub_adds_the_octave_below_the_root(void)
@@ -306,11 +294,9 @@ int main(void)
     RUN_TEST(test_octave_adds_the_note_above_and_ends_it);
     RUN_TEST(test_echo_repeats_softer_a_dotted_eighth_apart);
     RUN_TEST(test_the_echo_pot_sets_how_many_repeats_and_how_soft);
-    RUN_TEST(test_wide_plays_two_copies_and_off_ends_them);
-    RUN_TEST(test_setup_detunes_the_wide_channels_either_way);
+    RUN_TEST(test_wide_is_a_switch_for_the_synth);
     RUN_TEST(test_chord_plays_the_scale_triad);
     RUN_TEST(test_a_chord_keeps_the_notes_it_shares_with_the_one_before);
-    RUN_TEST(test_wide_off_ends_the_whole_chord);
     RUN_TEST(test_sub_adds_the_octave_below_the_root);
     RUN_TEST(test_arp_plays_the_held_keys_up_on_the_16ths);
     RUN_TEST(test_gate_chops_a_held_key_into_16ths);
