@@ -35,6 +35,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "beat_edit.h"
@@ -44,6 +45,7 @@
 #include "dots.h"
 #include "driver/i2c_master.h"
 #include "encoder.h"
+#include "deck.h"
 #include "desk.h"
 #include "fx.h"
 #include "take.h"
@@ -136,8 +138,10 @@ static groove_t groove;
 static mixer_t mixer;
 static metro_t metro;
 static fx_t fx;
-static desk_t desk; /* the Hercules DJ desk, via the PC (desk.h) */
-static take_t take; /* what the chicks play, as the looper records it */
+static desk_t desk;             /* the Hercules DJ desk, via the PC (desk.h) */
+static decks_t decks;           /* the songs on its two decks, which the PC plays (deck.h) */
+static deck_clock_t deck_clock; /* the bars they set; kept after they stop, while rhythm.lock_bpm is on */
+static take_t take;             /* what the chicks play, as the looper records it */
 static adc_oneshot_unit_handle_t adc;
 
 static i2c_master_bus_handle_t i2c_bus;
@@ -734,6 +738,11 @@ static void beat_state(ui_beat_t *g)
     }
 }
 
+/* What the screen's header says about a deck for a while. */
+#define DECK_NOTE_US 3000000
+static char deck_note[UI_DECK_NOTE];
+static int64_t deck_note_until;
+
 /* What the screen shows, from the state of every part. */
 static void show(const matrix_t *m)
 {
@@ -762,6 +771,8 @@ static void show(const matrix_t *m)
     s.metro_flash = metro_flash(&metro, esp_timer_get_time());
     s.screen = screen_shown;
     s.dbg = debug_stats;
+    for (int d = 0; d < DECKS; d++) s.deck[d] = (int)deck_show(&decks, d, esp_timer_get_time());
+    if (deck_note_until > esp_timer_get_time()) strncpy(s.deck_note, deck_note, sizeof(s.deck_note) - 1);
     for (size_t k = 0; k < FX_COUNT; k++) {
         if (fx.on[k]) s.fx |= (uint8_t)(1u << k);
     }
@@ -934,6 +945,10 @@ static void beat_tempo(int64_t now)
     if (!tempo_turned) return;
     tempo_turned = false;
     if (box_radio != 1) return;
+    if (rhythm.lock_bpm) {
+        beat_say("tempo: the deck's", BEAT_NOTE_US);
+        return;
+    }
     if (looper.state == LOOPER_PLAYING || looper.state == LOOPER_RECORDING) {
         beat_say("tempo: stop the loop", BEAT_NOTE_US);
         return;
@@ -1084,6 +1099,7 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
                 send_kit(shown_beat());
             }
             rhythm_toggle(&rhythm, shown_beat(), now, send_at, &at);
+            if (rhythm.lock_bpm) rhythm_align(&rhythm, deck_clock.origin_us, deck_clock.bar_us, at);
             if (rhythm.on) log_beat(rhythm.style);
             break;
         case KEYMAP_STYLE: break; /* the keys' sound only: a playing beat stays as it is */
@@ -1116,7 +1132,7 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
     loop_marks(was);
 }
 
-/* A toy button, as if pressed and let go: the desk's RECORD, REPLAY, undo, beat and metronome do
+/* A toy button, as if pressed and let go: the desk's REPLAY, undo, beat and metronome do
  * exactly what the piano's own buttons do. */
 static void press(size_t r, size_t c)
 {
@@ -1131,6 +1147,194 @@ static void send_bend(int bend)
     send_midi(m, 3, NULL, NULL);
 }
 
+static void deck_say(int deck, const char *text)
+{
+    snprintf(deck_note, sizeof(deck_note), "%c: %s", 'A' + deck, text);
+    deck_note_until = esp_timer_get_time() + DECK_NOTE_US;
+    printf("DESK  deck %s\n", deck_note);
+}
+
+static void deck_order(const deck_line_t *d)
+{
+    char line[DECK_LINE_MAX];
+    deck_line_write(line, d);
+    printf("%s\n", line); /* the bridge reads it off the log (tools/piano_bridge.c) */
+}
+
+/* The playing loop as a song for a deck: how long (a two-bar beat needs an even number of bars) and its
+ * bar. False: not a whole number of the beat's bars. */
+static bool loop_song(int64_t *len, int64_t *bar)
+{
+    int64_t grid = looper.grid_bar_us;
+    int64_t bars = grid ? (looper.length_us + grid / 2) / grid : 0;
+    if (!bars || llabs(bars * grid - (int64_t)looper.length_us) > grid / 64) return false;
+    *bar = looper.length_us / bars;
+    *len = looper.length_us;
+    if (rhythm.on && bars % 2) {
+        rhythm_style_t s = rhythm_now(&rhythm, rhythm.style);
+        if (s.steps > rhythm_bar_steps(&s)) *len *= 2;
+    }
+    return true;
+}
+
+static int64_t loop_changed_us; /* the last change of what loops, on the sequencers' time */
+
+static void loop_watch(int64_t ahead)
+{
+    static struct {
+        looper_state_t state;
+        size_t layers, style;
+        uint32_t length_us;
+        uint8_t muted;
+        bool beat;
+    } was;
+    if (was.state == looper.state && was.layers == looper.n_layers && was.length_us == looper.length_us
+        && was.muted == looper.muted && was.beat == rhythm.on && was.style == rhythm.style)
+        return;
+    was.state = looper.state;
+    was.layers = looper.n_layers;
+    was.length_us = looper.length_us;
+    was.muted = looper.muted;
+    was.beat = rhythm.on;
+    was.style = rhythm.style;
+    loop_changed_us = ahead;
+}
+
+/* Load A / Load B: the playing loop goes to the deck at a bar line. */
+static void deck_ask(int deck, int64_t ahead)
+{
+    int64_t len;
+    int64_t bar;
+    if (looper.dubbing || looper.state == LOOPER_RECORDING) {
+        deck_say(deck, "close the layer first");
+    } else if (looper.state != LOOPER_PLAYING) {
+        deck_say(deck, "no loop playing");
+    } else if (!looper.grid_bar_us) {
+        deck_say(deck, "start the beat first");
+    } else if (!loop_song(&len, &bar)) {
+        deck_say(deck, "loop not in bars");
+    } else {
+        decks.loading = -1;
+        deck_load(&decks, deck, looper.start_us, len, bar, loop_changed_us, ahead);
+        deck_say(deck, "loading");
+    }
+}
+
+/* The bar line has come: up to it the toy plays, from it the deck. The looper and the beat are free for the
+ * next song; a layer begun meanwhile is the next song's first. */
+static void deck_hand_over(void)
+{
+    int deck = decks.loading;
+    int64_t at = decks.load_us;
+    int64_t len;
+    int64_t bar;
+    if (!loop_song(&len, &bar)) {
+        decks.loading = -1;
+        deck_say(deck, "not loaded");
+        return;
+    }
+    looper_tick(&looper, at - 1, send_at, &looper.due_us);
+    int64_t due = rhythm.next_us;
+    rhythm_tick(&rhythm, at - 1, send_beat, &due);
+    int bpm = rhythm.on         ? rhythm_now(&rhythm, rhythm.style).bpm
+              : rhythm.lock_bpm ? rhythm.lock_bpm
+                                : metro.bpm;
+    bool next = looper.dubbing;
+    loop_snap_t was = loop_snap();
+    if (rhythm.on) rhythm_toggle(&rhythm, rhythm.style, at, send_at, &at);
+    looper_clear(&looper, send_at, &at);
+    if (next) looper_record(&looper, at, send_at, &at);
+    loop_marks(was);
+    deck_line_t order;
+    deck_loaded(&decks, len, bar, bpm, &order);
+    deck_order(&order);
+    deck_say(deck, "playing");
+}
+
+static void deck_toggle(int deck, int64_t ahead)
+{
+    deck_clock_t toy = {.origin_us = looper.grid_origin_us,
+                        .bar_us = looper.grid_bar_us,
+                        .bpm = rhythm.on ? rhythm_now(&rhythm, rhythm.style).bpm : metro.bpm};
+    deck_line_t order;
+    if (!deck_play(&decks, deck, &toy, ahead, &order)) {
+        if (!decks.slot[deck].loaded) deck_say(deck, "nothing on it");
+        return;
+    }
+    deck_order(&order);
+    deck_say(deck, order.what == 'P' ? "playing" : "stops");
+}
+
+/* The decks' part of a scan pass, before the sequencers run. */
+static void decks_run(int64_t now, int64_t ahead)
+{
+    loop_watch(ahead);
+    if (decks.loading >= 0) {
+        int64_t len;
+        int64_t bar;
+        if (looper.state != LOOPER_PLAYING || !loop_song(&len, &bar)) {
+            int deck = decks.loading;
+            decks.loading = -1;
+            deck_say(deck, "not loaded");
+        } else {
+            deck_load(&decks, decks.loading, looper.start_us, len, bar, loop_changed_us, ahead);
+            if (ahead >= decks.load_us) deck_hand_over();
+        }
+    }
+    /* The tempo stays the deck's while one plays, and after it as long as something made to it is there. */
+    if (decks_clock(&decks, now, &deck_clock)) {
+        rhythm.lock_bpm = (uint8_t)deck_clock.bpm;
+    } else if (!rhythm.on && !metro.on && looper.state == LOOPER_IDLE && !looper.length_us) {
+        rhythm.lock_bpm = 0;
+    }
+    static int64_t next_clock;
+    if (now < next_clock || (!decks.slot[0].loaded && !decks.slot[1].loaded)) return;
+    next_clock = now + 1000000;
+    mark(DECK_CC_CLOCK, 0, NULL);
+}
+
+/* The bar lines everything keeps to: the beat's, else a deck's, else the metronome's. */
+static void grids_update(void)
+{
+    if (rhythm.on) {
+        const rhythm_style_t beat = rhythm_now(&rhythm, rhythm.style);
+        int64_t step = rhythm_step_us(&beat);
+        int64_t origin = rhythm.next_us - (int64_t)rhythm.step * step;
+        looper_set_grid(&looper, origin, (int64_t)rhythm_bar_steps(&beat) * step);
+        groove_set_grid(&groove, origin, step, rhythm_bar_steps(&beat));
+        fx_set_grid(&fx, origin, step);
+    } else if (rhythm.lock_bpm) {
+        metro.origin_us = deck_clock.origin_us;
+        looper_set_grid(&looper, deck_clock.origin_us, deck_clock.bar_us);
+        groove_set_grid(&groove, deck_clock.origin_us, deck_clock.bar_us / 16, 16);
+        fx_set_grid(&fx, deck_clock.origin_us, deck_clock.bar_us / 16);
+    } else {
+        /* The metronome's bars, if it clicks (the user heard a loop drift off it, 2026-11-06). */
+        looper_set_grid(&looper, metro.origin_us, metro.on ? METRO_BEATS * metro_beat_us(&metro) : 0);
+        groove_set_grid(&groove, 0, 0, 0);
+        fx_set_grid(&fx, metro.origin_us, metro_beat_us(&metro) / 4); /* the metronome's tempo, on or off */
+    }
+}
+
+/* The metronome's clicks on those bars. */
+static void clicks_run(int64_t ahead)
+{
+    int64_t origin = metro.origin_us;
+    int64_t beat = metro_beat_us(&metro);
+    int beats = METRO_BEATS;
+    if (rhythm.on) {
+        const rhythm_style_t st = rhythm_now(&rhythm, rhythm.style);
+        int64_t step = rhythm_step_us(&st);
+        origin = rhythm.next_us - (int64_t)rhythm.step * step;
+        beat = step * st.steps_per_beat;
+        beats = rhythm_bar_steps(&st) / st.steps_per_beat;
+    } else if (rhythm.lock_bpm) {
+        origin = deck_clock.origin_us;
+        beat = deck_clock.bar_us / METRO_BEATS;
+    }
+    metro_tick(&metro, ahead, origin, beat, beats, send_at, &metro.due_us);
+}
+
 /* The desk's messages that came down the cable since the last pass. */
 static void desk_poll(int64_t now)
 {
@@ -1139,21 +1343,13 @@ static void desk_poll(int64_t now)
         desk_action_t a = desk_event(&desk, m, now);
         int64_t at = now + MIDI_LINK_LEAD_US;
         switch (a.kind) {
-            case DESK_LEVELS: {
-                uint8_t level[LOOP_CHANNELS];
-                for (size_t i = 0; i < LOOP_CHANNELS; i++) level[i] = desk_level(&desk, i);
-                keymap_set_layer_levels(&keymap, level, send_midi, NULL);
-                break;
-            }
             case DESK_MUTE:
                 printf("DESK  mute layer %d\n", a.layer + 1);
                 if ((size_t)a.layer < looper.n_layers)
                     looper_mute(&looper, (size_t)a.layer, at, send_at, &at);
                 break;
-            case DESK_RECORD:
-                printf("DESK  RECORD\n");
-                press(5, 5);
-                break;
+            case DESK_LOAD: deck_ask(a.deck, at); break;
+            case DESK_PLAY: deck_toggle(a.deck, at); break;
             case DESK_REPLAY:
                 printf("DESK  REPLAY\n");
                 press(5, 6);
@@ -1270,6 +1466,7 @@ void app_main(void)
     keymap_init(&keymap);
     fx_init(&fx);
     desk_init(&desk);
+    decks_init(&decks);
     take_init(&take);
     fx_setup(send_midi, NULL);
     looper_init(&looper);
@@ -1289,21 +1486,7 @@ void app_main(void)
         last_pass = pass;
         scan(now);
         desk_poll(pass);
-        /* The beat's bar lines, for a loop in time with it. */
-        if (rhythm.on) {
-            const rhythm_style_t beat = rhythm_now(&rhythm, rhythm.style);
-            int64_t step = rhythm_step_us(&beat);
-            int64_t origin = rhythm.next_us - (int64_t)rhythm.step * step;
-            looper_set_grid(&looper, origin, (int64_t)rhythm_bar_steps(&beat) * step);
-            groove_set_grid(&groove, origin, step, rhythm_bar_steps(&beat));
-            fx_set_grid(&fx, origin, step);
-        } else {
-            /* No beat: the metronome's bars, if it clicks (the user heard a loop drift off it, 2026-11-06). */
-            looper_set_grid(&looper, metro.origin_us, metro.on ? METRO_BEATS * metro_beat_us(&metro) : 0);
-            groove_set_grid(&groove, 0, 0, 0);
-            fx_set_grid(&fx, metro.origin_us,
-                        metro_beat_us(&metro) / 4); /* the metronome's tempo, on or off */
-        }
+        grids_update();
         if (matrix_feed(&matrix, now, prev)) {
             report(prev, matrix.stable);
             matrix_sync(&matrix, on_cell, NULL);
@@ -1315,22 +1498,14 @@ void app_main(void)
          * the loop gives each message's time in due_us; DEMO is stamped with the
          * tick's time (off by up to a scan). */
         int64_t ahead = t + MIDI_LINK_LEAD_US;
+        decks_run(t, ahead);
         int64_t beat_due = rhythm.next_us;
         demo_tick(&demo, ahead, send_at, &ahead);
         fx_run(t);
         looper_tick(&looper, ahead, send_at, &looper.due_us);
         pass_mark(t, ahead);
         rhythm_tick(&rhythm, ahead, send_beat, &beat_due);
-        /* The metronome: on the beat's grid while it plays, else its own (metro_follow). */
-        if (rhythm.on) {
-            const rhythm_style_t st = rhythm_now(&rhythm, rhythm.style);
-            int64_t step = rhythm_step_us(&st);
-            metro_tick(&metro, ahead, rhythm.next_us - (int64_t)rhythm.step * step, step * st.steps_per_beat,
-                       rhythm_bar_steps(&st) / st.steps_per_beat, send_at, &metro.due_us);
-        } else {
-            metro_tick(&metro, ahead, metro.origin_us, metro_beat_us(&metro), METRO_BEATS, send_at,
-                       &metro.due_us);
-        }
+        clicks_run(ahead);
         if (t >= next_pots) {
             next_pots = t + POT_PERIOD_US;
             pots_read(t);

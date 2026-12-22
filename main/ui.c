@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "chord.h"
+#include "deck.h"
 
 #define INK    RGB(232, 234, 246)
 #define MUTED  RGB(140, 148, 190)
@@ -18,9 +19,28 @@ static void dot(canvas_t *c, int cx, int cy, uint16_t color)
     canvas_ellipse(c, (float)cx, (float)cy, 5.0f, 5.0f, color, 0, CANVAS_H);
 }
 
+/* A deck's box: its letter, in the deck's colour once it has a song. */
+static void deck_box(canvas_t *c, int d, int state)
+{
+    static const uint16_t COLOR[DECKS] = {UI_FX, RGB(255, 150, 60)};
+    int x = UI_DECK_X + d * (UI_DECK_W + 3);
+    bool lit = state == DECK_PLAYING;
+    uint16_t color = state == DECK_EMPTY ? LINE : state == DECK_LOADING ? ACCENT : COLOR[d];
+    canvas_fill(c, x, UI_DECK_Y, UI_DECK_W, UI_FX_H, color);
+    if (!lit) canvas_fill(c, x + 2, UI_DECK_Y + 2, UI_DECK_W - 4, UI_FX_H - 4, UI_BG);
+    char letter[2] = {(char)('A' + d), 0};
+    int w = font_text_width(&FONT_TEXT, letter);
+    canvas_text(c, &FONT_TEXT, x + (UI_DECK_W - w) / 2, UI_DECK_Y + 1, letter,
+                lit                   ? UI_BG
+                : state == DECK_EMPTY ? MUTED
+                                      : color);
+}
+
 static void header(canvas_t *c, const ui_state_t *s)
 {
-    if (s->metro_vol_on) { /* VOLUME +/- just pressed (2026-12-17) */
+    if (s->deck_note[0]) {
+        canvas_text(c, &FONT_TEXT, LEFT, 10, s->deck_note, ACCENT);
+    } else if (s->metro_vol_on) { /* VOLUME +/- just pressed (2026-12-17) */
         char vol[24];
         snprintf(vol, sizeof(vol), "Metro volume %d%%", s->metro_vol);
         canvas_text(c, &FONT_TEXT, LEFT, 10, vol, ACCENT);
@@ -45,6 +65,9 @@ static void header(canvas_t *c, const ui_state_t *s)
     const char *link = s->pc ? "PC" : "no PC";
     int w = font_text_width(&FONT_TEXT, link);
     canvas_text_right(c, &FONT_TEXT, RIGHT, 10, link, s->pc ? INK : MUTED);
+    if (s->deck[0] != DECK_EMPTY || s->deck[1] != DECK_EMPTY) {
+        for (int d = 0; d < DECKS; d++) deck_box(c, d, s->deck[d]);
+    }
     dot(c, RIGHT - w - 10, 20, s->pc ? UI_GREEN : LINE);
     canvas_fill(c, LEFT, 36, RIGHT - LEFT, 1, LINE);
 }

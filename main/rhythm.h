@@ -59,6 +59,7 @@ typedef struct {
     uint16_t sounding;               /* bit per drum: hit not stopped yet */
     uint16_t own_set;                /* bit per style and the draft: own has the user's beat for it */
     rhythm_beat_t own[RHYTHM_BEATS]; /* the user's beats, instead of the toy's */
+    uint8_t lock_bpm; /* every beat plays at this tempo: the song on a deck's (deck.h); 0: its own */
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
@@ -91,6 +92,10 @@ int64_t rhythm_step_us(const rhythm_style_t *s);
 
 /* Starts style's beat, or stops the beat when it's playing. */
 void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send, void *ctx);
+
+/* Right after rhythm_toggle: the first step the first one at or after from_us on the bars that start at
+ * origin_us, so a beat put under a playing song falls in with it instead of starting at the press. */
+void rhythm_align(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_us);
 
 /* Style's beat instead of the one playing, on at the same place in the bar; nothing when none plays. */
 void rhythm_switch(rhythm_t *r, size_t style);

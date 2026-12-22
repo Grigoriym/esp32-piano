@@ -53,7 +53,8 @@ typedef struct {
     size_t fx;                    /* KEYMAP_FX: the effect, fx.h's order = chick 1-8 */
     bool fx_down;
     bool beat_on; /* set by the caller: while the beat plays, a style button leaves its drum kit alone */
-    uint8_t layer_level[LOOP_CHANNELS]; /* each loop layer's level under the master (the desk), 127 */
+    uint8_t layer_level
+        [LOOP_CHANNELS]; /* each loop layer's level under the master, 127: the desk's faders until 2026-12-22 */
 } keymap_t;
 
 typedef enum {

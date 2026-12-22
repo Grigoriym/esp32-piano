@@ -175,12 +175,15 @@ void rhythm_set_own(rhythm_t *r, size_t style, const rhythm_beat_t *beat)
 
 rhythm_style_t rhythm_now(const rhythm_t *r, size_t style)
 {
-    if (!rhythm_is_own(r, style)) return STYLES[style];
-    const rhythm_beat_t *b = &r->own[style];
-    rhythm_style_t s = STYLES[b->from];
-    s.name = STYLES[style].name;
-    s.bpm = b->bpm;
-    s.steps = b->steps;
+    rhythm_style_t s = STYLES[style];
+    if (rhythm_is_own(r, style)) {
+        const rhythm_beat_t *b = &r->own[style];
+        s = STYLES[b->from];
+        s.name = STYLES[style].name;
+        s.bpm = b->bpm;
+        s.steps = b->steps;
+    }
+    if (r->lock_bpm) s.bpm = r->lock_bpm;
     return s;
 }
 
@@ -251,6 +254,20 @@ void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send,
     } else {
         send(NULL, 0, "beat stop", ctx);
     }
+}
+
+void rhythm_align(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_us)
+{
+    if (!r->on || bar_us <= 0) return;
+    rhythm_style_t s = rhythm_now(r, r->style);
+    int64_t step = rhythm_step_us(&s);
+    int64_t two = 2 * bar_us; /* a two-bar beat starts on an odd bar of the song */
+    int64_t since = from_us - origin_us;
+    int64_t pair = since >= 0 ? since / two : -((-since + two - 1) / two);
+    int64_t base = origin_us + pair * two;
+    int64_t n = (from_us - base + step - 1) / step;
+    r->next_us = base + n * step;
+    r->step = (size_t)(n % s.steps);
 }
 
 void rhythm_switch(rhythm_t *r, size_t style)

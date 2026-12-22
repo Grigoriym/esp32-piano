@@ -14,18 +14,24 @@
  * Drive works on the sound as if the part's volume (CC7) and fader (CC11) were full, and they act
  * after it: a tanh evens out levels, so a driven layer would hardly follow its fader or Pump.
  *
+ * The two decks (2026-12-22, main/deck.h) are 32 more channels, on ALSA ports 1 and 2: each has its own
+ * layers and drums, summed into a strip with the desk's three EQ knobs, volume fader and crossfader. The
+ * master volume (CC7 on the keys' channel) is on the strip: the songs' own CC7 is full.
+ *
  * Ubuntu's package has the library without its headers (libfluidsynth-dev isn't installed), so the
  * few functions used are declared here, as in FluidSynth 2.3's API.
  */
 #include <math.h>
 #include <signal.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
+#include "../main/deck.h"
 #include "../main/fx.h"
 #include "../main/keymap.h"
 #include "../main/mixer.h"
@@ -43,6 +49,7 @@ int fluid_settings_setnum(fluid_settings_t *s, const char *name, double v);
 int fluid_settings_setstr(fluid_settings_t *s, const char *name, const char *v);
 fluid_synth_t *new_fluid_synth(fluid_settings_t *s);
 int fluid_synth_sfload(fluid_synth_t *s, const char *file, int reset);
+int fluid_synth_set_channel_type(fluid_synth_t *s, int chan, int type);
 int fluid_synth_set_portamento_mode(fluid_synth_t *s, int chan, int mode);
 int fluid_synth_handle_midi_event(void *synth, fluid_midi_event_t *e);
 int fluid_synth_process(fluid_synth_t *s, int len, int nfx, float *fx[], int nout, float *out[]);
@@ -59,8 +66,9 @@ int fluid_player_play(fluid_player_t *p);
 int fluid_player_get_status(fluid_player_t *p);
 void pw_init(int *argc, char ***argv);
 
-#define CHANNELS        16
-#define BLOCK           64 /* FluidSynth's own block */
+#define PORT_CHANNELS   16
+#define CHANNELS        (PORT_CHANNELS * (1 + DECKS)) /* live: the toy's, then a deck's each; a file: the toy's */
+#define BLOCK           64                            /* FluidSynth's own block */
 #define RATE            44100
 #define FX_BUFS         4     /* per channel: reverb left, right, chorus left, right */
 #define DRIVE_GAIN      24.0f /* the tanh's input gain at the top: 1 + this */
@@ -75,7 +83,27 @@ void pw_init(int *argc, char ***argv);
 #define PI              3.14159265f
 #define LEVEL_MIN       0.01f /* a part quieter than this is driven as if it were this loud */
 
-typedef enum { BUS_CLEAN, BUS_LIVE, BUS_DEMO, BUS_LAYER, BUSES = BUS_LAYER + LOOP_CHANNELS } bus_t;
+typedef enum { BUS_CLEAN, BUS_LIVE, BUS_DEMO, BUS_LAYER, BUS_DECK = BUS_LAYER + LOOP_CHANNELS } bus_t;
+#define DECK_BUSES (1 + LOOP_CHANNELS) /* its drums (clean), its layers */
+#define BUSES      (BUS_DECK + DECKS * DECK_BUSES)
+
+#define EQ_LOW_HZ  250.0f /* the Bass knob is below it, Treble above EQ_HIGH_HZ, Medium between */
+#define EQ_HIGH_HZ 2500.0f
+
+typedef struct {
+    float b0, b1, b2, a1, a2;
+} biquad_t;
+
+/* One side of a deck's EQ: Linkwitz-Riley crossovers (each filter twice), the low band through the upper
+ * crossover too, so the three bands add up flat and a knob at 0 takes its band out completely. */
+typedef struct {
+    float low[2][2], rest[2][2], mid[2][2], high[2][2], low_lp[2][2], low_hp[2][2];
+} eq_t;
+
+typedef struct {
+    eq_t eq[2];
+    float now[3]; /* the gain of each band as the last block ended, volume and crossfader in it */
+} strip_t;
 
 typedef struct {
     float gain, dry, wet, level;
@@ -94,6 +122,10 @@ static int bus_of[CHANNELS]; /* each MIDI channel's part */
 static int lead_of[BUSES];   /* the channel whose CCs count for the part */
 static drive_t drive_now[BUSES];
 static phaser_t phaser_now[BUSES];
+static strip_t strips[DECKS];
+static _Atomic uint8_t ctl[DECKS][3], ctl_volume[DECKS], ctl_xfade; /* the desk */
+static biquad_t lp_low, hp_low, lp_high, hp_high;
+static int channels = PORT_CHANNELS;
 static float phaser_lfo; /* 0-1, one sweep for every part */
 static float out_level = 1;
 static volatile sig_atomic_t quit;
@@ -110,6 +142,86 @@ static void map_buses(void)
         bus_of[LOOP_CH + l] = bus_of[LOOP_ECHO_CH(l)] = BUS_LAYER + l;
         lead_of[BUS_LAYER + l] = LOOP_CH + l;
     }
+    for (int d = 0; d < DECKS; d++) {
+        int ch0 = PORT_CHANNELS * (1 + d);
+        int bus0 = BUS_DECK + d * DECK_BUSES;
+        for (int ch = 0; ch < PORT_CHANNELS; ch++) bus_of[ch0 + ch] = bus0;
+        lead_of[bus0] = ch0 + DRUM_CH;
+        for (int l = 0; l < LOOP_CHANNELS; l++) {
+            bus_of[ch0 + LOOP_CH + l] = bus_of[ch0 + LOOP_ECHO_CH(l)] = bus0 + 1 + l;
+            lead_of[bus0 + 1 + l] = ch0 + LOOP_CH + l;
+        }
+    }
+}
+
+/* No drive, no phaser: the metronome and the drums, a deck's too. */
+static bool clean(int bus)
+{
+    return bus == BUS_CLEAN || (bus >= BUS_DECK && (bus - BUS_DECK) % DECK_BUSES == 0);
+}
+
+/* Butterworth, second order (RBJ's cookbook). */
+static biquad_t butterworth(float hz, bool high)
+{
+    float w = 2 * PI * hz / RATE;
+    float alpha = sinf(w) / sqrtf(2);
+    float c = cosf(w);
+    float a0 = 1 + alpha;
+    float b1 = high ? -(1 + c) : 1 - c;
+    return (biquad_t){.b0 = fabsf(b1) / 2 / a0,
+                      .b1 = b1 / a0,
+                      .b2 = fabsf(b1) / 2 / a0,
+                      .a1 = -2 * c / a0,
+                      .a2 = (1 - alpha) / a0};
+}
+
+static float filter_twice(const biquad_t *q, float z[2][2], float x)
+{
+    for (int i = 0; i < 2; i++) {
+        float y = q->b0 * x + z[i][0];
+        z[i][0] = q->b1 * x - q->a1 * y + z[i][1];
+        z[i][1] = q->b2 * x - q->a2 * y;
+        x = y;
+    }
+    return x;
+}
+
+/* An EQ knob: silence at 0, flat at 64, twice as loud (+6 dB) at 127. */
+static float eq_gain(uint8_t v)
+{
+    float x = v <= 64 ? (float)v / 64 : 1 + (float)(v - 64) / 63;
+    return v <= 64 ? x * x : x;
+}
+
+/* A deck's part of the crossfader: full up to the middle, then down to nothing at the other's end. */
+static float xfade_gain(int d, uint8_t x)
+{
+    float mine = (float)(d == 0 ? 127 - x : x) / 63;
+    return mine > 1 ? 1 : mine;
+}
+
+/* A deck's sound through its strip, added to left and right. */
+static void strip_block(int d, float *const in[2], float *const out[2], int len)
+{
+    strip_t *s = &strips[d];
+    float volume = ctl_volume[d] / 127.0f;
+    float master = cc_volume[KEY_CH] / 127.0f;
+    float all = volume * volume * master * master * xfade_gain(d, ctl_xfade);
+    float to[3];
+    for (int b = 0; b < 3; b++) to[b] = all * eq_gain(ctl[d][b]);
+    for (int side = 0; side < 2; side++) {
+        eq_t *q = &s->eq[side];
+        for (int i = 0; i < len; i++) {
+            float x = in[side][i] + 1e-20f; /* no denormals in a silent deck */
+            float low = filter_twice(&lp_low, q->low, x);
+            float rest = filter_twice(&hp_low, q->rest, x);
+            float band[3] = {filter_twice(&lp_high, q->low_lp, low) + filter_twice(&hp_high, q->low_hp, low),
+                             filter_twice(&lp_high, q->mid, rest), filter_twice(&hp_high, q->high, rest)};
+            float t = (float)(i + 1) / (float)len;
+            for (int b = 0; b < 3; b++) out[side][i] += band[b] * (s->now[b] + (to[b] - s->now[b]) * t);
+        }
+    }
+    memcpy(s->now, to, sizeof(to));
 }
 
 /* What a part's Drive, volume and fader ask for now. FluidSynth's CC7 and CC11 are both (v/127)^2. */
@@ -198,8 +310,8 @@ static void render_block(float *left, float *right, int len)
     memset(dry_buf, 0, sizeof(dry_buf)); /* fluid_synth_process adds to what is there */
     memset(fx_buf, 0, sizeof(fx_buf));
     memset(bus_buf, 0, sizeof(bus_buf));
-    fluid_synth_process(synth, len, CHANNELS * FX_BUFS, fx, CHANNELS * 2, dry);
-    for (int ch = 0; ch < CHANNELS; ch++) {
+    fluid_synth_process(synth, len, channels * FX_BUFS, fx, channels * 2, dry);
+    for (int ch = 0; ch < channels; ch++) {
         for (int side = 0; side < 2; side++) {
             float *b = bus_buf[bus_of[ch]][side];
             const float *d = dry_buf[ch * 2 + side];
@@ -210,10 +322,22 @@ static void render_block(float *left, float *right, int len)
     }
     memset(left, 0, (size_t)len * sizeof(float));
     memset(right, 0, (size_t)len * sizeof(float));
-    for (int b = 0; b < BUSES; b++) {
-        if (b != BUS_CLEAN) {
+    for (int b = 0; b < (channels == CHANNELS ? BUSES : BUS_DECK); b++) {
+        if (!clean(b)) {
             drive_block(b, bus_buf[b][0], bus_buf[b][1], len);
             phaser_block(b, (float *[2]){bus_buf[b][0], bus_buf[b][1]}, len);
+        }
+        if (b >= BUS_DECK) { /* a deck's parts, added up in its first */
+            float (*deck)[BLOCK] = bus_buf[b - (b - BUS_DECK) % DECK_BUSES];
+            if (!clean(b)) {
+                for (int side = 0; side < 2; side++) {
+                    for (int i = 0; i < len; i++) deck[side][i] += bus_buf[b][side][i];
+                }
+            }
+            if ((b - BUS_DECK) % DECK_BUSES == DECK_BUSES - 1)
+                strip_block((b - BUS_DECK) / DECK_BUSES, (float *const[2]){deck[0], deck[1]},
+                            (float *const[2]){left, right}, len);
+            continue;
         }
         for (int i = 0; i < len; i++) {
             left[i] += out_level * bus_buf[b][0][i];
@@ -235,17 +359,35 @@ static int on_audio(void *data, int len, int nfx, float *fx[], int nout, float *
     return 0;
 }
 
+/* One of the desk's controls on a deck's channel 16. */
+static void on_desk(int d, int cc, uint8_t v)
+{
+    switch (cc) {
+        case DECK_CC_VOLUME: ctl_volume[d] = v; break;
+        case DECK_CC_LOW: ctl[d][0] = v; break;
+        case DECK_CC_MID: ctl[d][1] = v; break;
+        case DECK_CC_HIGH: ctl[d][2] = v; break;
+        case DECK_CC_XFADE: ctl_xfade = v; break;
+        default: break;
+    }
+}
+
 static int on_midi(void *data, fluid_midi_event_t *e)
 {
     (void)data;
     int ch = fluid_midi_event_get_channel(e);
     if (fluid_midi_event_get_type(e) == 0xb0 && ch >= 0 && ch < CHANNELS) {
         uint8_t v = (uint8_t)fluid_midi_event_get_value(e);
+        if (ch >= PORT_CHANNELS && ch % PORT_CHANNELS == DECK_CTL_CH) {
+            on_desk(ch / PORT_CHANNELS - 1, fluid_midi_event_get_control(e), v);
+            return 0;
+        }
         switch (fluid_midi_event_get_control(e)) {
             case 7: cc_volume[ch] = v; break;
             case 11: cc_fader[ch] = v; break;
             case MIXER_DRIVE_CC:
-                if (!to_file && cc_drive[ch] != v && lead_of[bus_of[ch]] == ch && bus_of[ch] != BUS_CLEAN)
+                if (!to_file && cc_drive[ch] != v && ch < PORT_CHANNELS && lead_of[bus_of[ch]] == ch
+                    && !clean(bus_of[ch]))
                     printf("drive %d on channel %d\n", v, ch + 1);
                 cc_drive[ch] = v;
                 return 0;
@@ -318,9 +460,10 @@ static fluid_settings_t *settings(double gain)
     fluid_settings_t *s = new_fluid_settings();
     fluid_settings_setnum(s, "synth.gain", gain);
     fluid_settings_setnum(s, "synth.sample-rate", RATE);
-    fluid_settings_setint(s, "synth.audio-channels", CHANNELS);
-    fluid_settings_setint(s, "synth.audio-groups", CHANNELS);
-    fluid_settings_setint(s, "synth.effects-groups", CHANNELS);
+    fluid_settings_setint(s, "synth.midi-channels", channels); /* the ALSA client has a port per 16 */
+    fluid_settings_setint(s, "synth.audio-channels", channels);
+    fluid_settings_setint(s, "synth.audio-groups", channels);
+    fluid_settings_setint(s, "synth.effects-groups", channels);
     /* Reverb: a huge space (2026-11-06, the user's pick C of an audition); the default room is too small to hear. */
     fluid_settings_setnum(s, "synth.reverb.room-size", 1.0);
     fluid_settings_setnum(s, "synth.reverb.damp", 0.0);
@@ -359,11 +502,24 @@ int main(int argc, char **argv)
         cc_fader[ch] = 127;
     }
     for (int b = 0; b < BUSES; b++) drive_now[b] = drive_want(b);
-    fluid_settings_t *s = settings(gain);
+    lp_low = butterworth(EQ_LOW_HZ, false);
+    hp_low = butterworth(EQ_LOW_HZ, true);
+    lp_high = butterworth(EQ_HIGH_HZ, false);
+    hp_high = butterworth(EQ_HIGH_HZ, true);
+    ctl_xfade = 64;
+    for (int d = 0; d < DECKS; d++) { /* until the desk's controls move: up and flat */
+        ctl_volume[d] = 127;
+        for (int b = 0; b < 3; b++) ctl[d][b] = 64;
+    }
     to_file = wav != NULL;
+    if (!to_file) channels = CHANNELS;
+    fluid_settings_t *s = settings(gain);
     if (wav) fluid_settings_setstr(s, "player.timing-source", "sample");
     synth = new_fluid_synth(s);
     if (!synth) return 1;
+    for (int ch = PORT_CHANNELS + DRUM_CH; ch < channels;
+         ch += PORT_CHANNELS) /* 1: a drum channel, as 10 is */
+        fluid_synth_set_channel_type(synth, ch, 1);
     for (int i = optind; i < argc; i++) {
         if (fluid_synth_sfload(synth, argv[i], 1) < 0) {
             fprintf(stderr, "chicco_synth: can't load %s\n", argv[i]);
@@ -371,7 +527,7 @@ int main(int argc, char **argv)
         }
     }
     /* Glide: portamento on every note, not only overlapping ones (the library's default). */
-    for (int ch = 0; ch < CHANNELS; ch++) fluid_synth_set_portamento_mode(synth, ch, 0);
+    for (int ch = 0; ch < channels; ch++) fluid_synth_set_portamento_mode(synth, ch, 0);
     if (wav) return render_file(song, wav);
 
     signal(SIGINT, on_signal);

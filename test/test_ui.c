@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include "deck.h"
 #include "ui.h"
 #include "unity.h"
 
@@ -281,6 +282,42 @@ static void test_beat_screen_shows_the_hits_inside_the_screen(void)
     for (int i = 0; i < CANVAS_H; i++) TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, CANVAS_W - 1, i));
 }
 
+static void test_deck_boxes(void)
+{
+    const int x = UI_DECK_X + 2; /* just inside the outline */
+    const int y = UI_DECK_Y + 2;
+    s.metro_on = true;
+    s.metro_bpm = 130;
+    ui_render(&c, &s);
+    TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, UI_DECK_X, y)); /* no songs: no boxes */
+    s.deck[0] = DECK_PLAYING;
+    ui_render(&c, &s);
+    TEST_ASSERT_EQUAL_HEX16(UI_FX, canvas_get(&c, x, y));
+    TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, x + UI_DECK_W + 3, y));
+    s.deck[0] = DECK_STOPPED;
+    ui_render(&c, &s);
+    TEST_ASSERT_EQUAL_HEX16(UI_FX, canvas_get(&c, UI_DECK_X, y));
+    TEST_ASSERT_EQUAL_HEX16(UI_BG, canvas_get(&c, x, y));
+    const char *ppm = getenv("UI_DECK_PPM"); /* to look at it */
+    if (!ppm) return;
+    s.deck[0] = DECK_PLAYING;
+    s.deck[1] = DECK_LOADING;
+    ui_render(&c, &s);
+    FILE *f = fopen(ppm, "wb");
+    fprintf(f, "P6 %d 120 255\n", CANVAS_W);
+    for (int k = 0; k < 2; k++) {
+        for (int i = 0; i < CANVAS_W * 60; i++) {
+            uint16_t p = px[i];
+            fputc((p >> 11) << 3, f);
+            fputc((p >> 5 & 63) << 2, f);
+            fputc((p & 31) << 3, f);
+        }
+        strcpy(s.deck_note, "A: close the layer first");
+        ui_render(&c, &s);
+    }
+    fclose(f);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -299,5 +336,6 @@ int main(void)
     RUN_TEST(test_every_state_draws_inside_the_screen);
     RUN_TEST(test_play_screen_lights_the_pressed_keys);
     RUN_TEST(test_play_screen_draws_inside_the_screen);
+    RUN_TEST(test_deck_boxes);
     return UNITY_END();
 }

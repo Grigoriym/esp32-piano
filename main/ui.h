@@ -18,6 +18,9 @@
  *   Beat     Blues shuffle 88 bpm   or "off"
  *   Loop               recording
  *
+ * The header also has the desk's two decks (deck.h), once one has a song: a box each, grey empty, yellow
+ * loading, outlined with a song that's stopped, filled while it plays; and what a deck's button did.
+ *
  * The knob turns to the Play screen: the header, then
  *
  *              Am                   what the held keys play, big
@@ -126,6 +129,8 @@ typedef struct {
 #define UI_SCOPE_TOP 52
 #define UI_SCOPE_H   150
 
+#define UI_DECK_NOTE 28
+
 /* Every field here is compared in screen.c's same(): add a new one there too. */
 typedef struct {
     bool pc;            /* the PC bridge answers */
@@ -141,6 +146,8 @@ typedef struct {
     int metro_flash;   /* its dot: 0 dark, 1 a click, 2 a beat 1 (metronome.h) */
     bool metro_vol_on; /* VOLUME +/- just pressed: the header shows "Metro volume N%" */
     int metro_vol;     /* the metronome's volume, 0..100 % */
+    int deck[2];       /* A, B: deck_show_t (deck.h) */
+    char deck_note[UI_DECK_NOTE]; /* "A: loading" in the header instead of the metronome; "": none */
     uint8_t
         fx; /* the chicks' effects on: bit per fx_kind_t (fx.h), Echo Chord Octave Arp, Pump Gate Sub Wide */
     ui_loop_t loop;
@@ -189,6 +196,11 @@ int ui_fx_x(int kind); /* the left edge of effect kind's box */
 #define UI_GREEN RGB(95, 209, 138)
 #define UI_RED   RGB(255, 90, 95)
 #define UI_FX    RGB(90, 200, 255)
+
+/* The decks' boxes in the header, for the tests: A's left edge, B is UI_DECK_W + 3 further. */
+#define UI_DECK_W 20
+#define UI_DECK_X (CANVAS_W - UI_LEFT - 90)
+#define UI_DECK_Y 10
 
 /* The Layers screen's rows, for the tests. */
 #define UI_LAYER_ROW_Y 42

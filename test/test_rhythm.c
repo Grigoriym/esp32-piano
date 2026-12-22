@@ -170,6 +170,26 @@ static void test_the_step_shown_is_the_one_sounding(void)
     }
 }
 
+/* A song on a deck: every beat at its tempo, falling in with its bars. */
+static void test_a_deck_sets_the_tempo_and_the_place(void)
+{
+    r.lock_bpm = 120;
+    for (size_t i = 0; i < RHYTHM_BEATS; i++) TEST_ASSERT_EQUAL(120, rhythm_now(&r, i).bpm);
+    const int64_t bar = 2000000; /* 125 ms a step */
+    for (size_t style = 0; style < RHYTHM_STYLES; style++) {
+        r.on = false;
+        rhythm_toggle(&r, style, 0, midi_rec, &rec);
+        rhythm_align(&r, 1000, bar, 1000 + 3 * bar + 125001);
+        TEST_ASSERT_EQUAL_INT64(1000 + 3 * bar + 250000, r.next_us);
+        TEST_ASSERT_EQUAL((rhythm_now(&r, style).steps == 32 ? 16 : 0) + 2, r.step);
+        rhythm_align(&r, 1000, bar, 1000 - bar); /* a deck about to start */
+        TEST_ASSERT_EQUAL_INT64(1000 - bar, r.next_us);
+        TEST_ASSERT_EQUAL(0, r.step % 16);
+    }
+    r.lock_bpm = 0;
+    TEST_ASSERT_EQUAL(rhythm_style(0)->bpm, rhythm_now(&r, 0).bpm);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -181,5 +201,6 @@ int main(void)
     RUN_TEST(test_the_step_shown_is_the_one_sounding);
     RUN_TEST(test_silent_once_stopped);
     RUN_TEST(test_edm_beat_is_loud);
+    RUN_TEST(test_a_deck_sets_the_tempo_and_the_place);
     return UNITY_END();
 }

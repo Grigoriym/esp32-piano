@@ -11,9 +11,10 @@ SF2=${SF2:-/usr/share/sounds/sf2/FluidR3_GM.sf2}
 # in. The bridge holds it exclusively: stop the service to flash.
 CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5D33081582-if00}
 
-if [ ! -x build-host/piano_bridge ] || [ tools/piano_bridge.c -nt build-host/piano_bridge ]; then
+BRIDGE_SRC=(tools/piano_bridge.c tools/deck_player.c main/deck.c)
+if [ ! -x build-host/piano_bridge ] || [ -n "$(find "${BRIDGE_SRC[@]}" tools/deck_player.h main/deck.h main/keymap.h main/mixer.h -newer build-host/piano_bridge)" ]; then
     mkdir -p build-host
-    gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0 || exit 1
+    gcc -O2 -Wall -o build-host/piano_bridge "${BRIDGE_SRC[@]}" -lasound -lpthread -lusb-1.0 || exit 1
 fi
 
 tools/build_synth.sh || exit 1
@@ -61,9 +62,12 @@ client() { aconnect -l | sed -nE "s/^client ([0-9]+): '$1.*/\1/p" | head -1; }
 while kill -0 $SYNTH 2>/dev/null && kill -0 $BRIDGE 2>/dev/null; do
     synth=$(client 'FLUID Synth')
     toy=$(client 'Chicco Piano')
-    if [ -n "$synth" ] && [ -n "$toy" ] && ! aconnect -l | grep -A2 "^client $toy:" | grep -q "Connecting To: $synth:0"; then
-        aconnect "$toy:0" "$synth:0" && echo "$(date +%T) toy $toy:0 -> synth $synth:0"
-    fi
+    # Port 0 the toy, 1 and 2 the Hercules' decks (tools/deck_player.c), each to 16 channels of the synth.
+    # The decks first: the bridge says HELLO as soon as port 0 is routed.
+    for port in 1 2 0; do
+        [ -n "$synth" ] && [ -n "$toy" ] || break
+        aconnect "$toy:$port" "$synth:$port" 2>/dev/null && echo "$(date +%T) toy $toy:$port -> synth $synth:$port"
+    done
     read -rt 1 <> <(:) || true
 done
 # One of the two died: fail, so systemd restarts the pair.

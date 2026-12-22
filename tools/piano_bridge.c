@@ -23,11 +23,15 @@
  * messages on its bulk endpoint 0x82 (Mixxx's mapping). A thread reads it with libusb and each
  * message goes down the cable as a line "DESK ss dd dd" (hex); the toy acts on it (main/desk.c).
  *
+ * Its two decks (2026-12-22, main/deck.h): the songs play from here (tools/deck_player.c) into the ALSA
+ * ports 1 and 2, on the toy's clock, as the toy's "DECK ..." log lines say. The desk's faders, EQ knobs
+ * and crossfader go to those ports too (channel 16), not to the toy.
+ *
  * The Scope screen's wave (tools/scope.py, 2026-12-17) comes as "SCOPE ..." datagrams on
  * 127.0.0.1:SCOPE_PORT and goes down the cable as a line too; so do the list of beats' lines
  * ("BEAT ...", "KEPT ...", tools/beats.py, 2026-12-20).
  *
- * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c -lasound -lpthread -lusb-1.0
+ * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c tools/deck_player.c main/deck.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
  */
 #define _GNU_SOURCE /* ppoll */
@@ -46,6 +50,8 @@
 #include <termios.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "deck_player.h"
 #include <libusb-1.0/libusb.h>
 
 #define PORT           21928
@@ -84,6 +90,9 @@ static struct {
     int n, next;
     uint32_t last_raw;
     int64_t last_sent; /* the toy's send time, unwrapped */
+    int64_t sent;      /* the newest packet's own */
+    int64_t offset;    /* the last one known: a quiet toy leaves the window empty, the decks play on */
+    bool restarted;    /* since the decks last looked */
 } clk;
 
 static int64_t clock_offset(int64_t now)
@@ -103,6 +112,7 @@ static int64_t clock_map(uint32_t raw, int64_t now)
     if (clk.n && step < -RESET_US) {
         printf("toy clock went back %d s: restarted\n", -step / 1000000);
         clk.n = 0;
+        clk.restarted = true;
     }
     int64_t sent = clk.n ? clk.last_sent + step : raw;
     if (!clk.n || step >= 0) {
@@ -113,7 +123,18 @@ static int64_t clock_map(uint32_t raw, int64_t now)
     clk.d[clk.next] = now - sent;
     clk.next = (clk.next + 1) % SAMPLES;
     clk.n = clk.n < SAMPLES ? clk.n + 1 : SAMPLES;
-    return sent + clock_offset(now);
+    clk.sent = sent;
+    clk.offset = clock_offset(now);
+    return sent + clk.offset;
+}
+
+/* Now, on the toy's clock. */
+static int64_t toy_now(void)
+{
+    int64_t now = now_us();
+    int64_t offset = clock_offset(now);
+    if (offset != INT64_MAX) clk.offset = offset;
+    return now - clk.offset;
 }
 
 typedef struct {
@@ -138,6 +159,48 @@ static void play(snd_seq_t *seq, int port, snd_midi_event_t *parser, const uint8
         snd_seq_ev_set_direct(&ev);
         snd_seq_event_output_direct(seq, &ev);
     }
+}
+
+typedef struct {
+    snd_seq_t *seq;
+    snd_midi_event_t *parser;
+    int port[DECKS];
+} decks_out_t;
+
+static void deck_out(void *ctx, int deck, const uint8_t *msg, int len)
+{
+    decks_out_t *o = ctx;
+    play(o->seq, o->port[deck], o->parser, msg, len);
+}
+
+/* The desk's faders, knobs and crossfader (Mixxx's numbers) to the decks' strips on the synth; false: another
+ * control, the toy's. */
+static bool desk_mix(decks_out_t *o, const uint8_t *m)
+{
+    static const uint8_t STRIP[] = {DECK_CC_VOLUME, DECK_CC_HIGH, DECK_CC_MID,
+                                    DECK_CC_LOW}; /* 0x34.. and 0x39.. */
+    if (m[0] != 0xb0 || m[1] < 0x34 || m[1] > 0x3c) return false;
+    uint8_t out[3] = {0xb0 | DECK_CTL_CH, DECK_CC_XFADE, m[2] & 0x7f};
+    if (m[1] == 0x38) {
+        for (int d = 0; d < DECKS; d++) deck_out(o, d, out, 3);
+        return true;
+    }
+    int d = m[1] > 0x38;
+    out[1] = STRIP[m[1] - (d ? 0x39 : 0x34)];
+    deck_out(o, d, out, 3);
+    return true;
+}
+
+/* A log line of the toy's that is an order for the decks. */
+static void deck_line(const char *line)
+{
+    deck_line_t d;
+    if (strncmp(line, "DECK  ", 6) != 0) return;
+    if (!deck_line_read(line, &d)) {
+        printf("deck: a garbled order: %s\n", line);
+        return;
+    }
+    deck_player_order(&d, clk.last_sent + (int32_t)(d.at_us - clk.last_raw));
 }
 
 /* Plays every waiting message that is due, oldest first. */
@@ -282,6 +345,8 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
             return 0;
         }
         if (c == '\n' || p->line_n == (int)sizeof(p->line) - 1) {
+            p->line[p->line_n] = 0;
+            deck_line(p->line);
             if (p->log) {
                 fprintf(p->log, "%.*s\n", p->line_n, p->line);
                 fflush(p->log);
@@ -401,9 +466,7 @@ static void *desk_thread(void *arg)
             if (r == LIBUSB_ERROR_TIMEOUT) continue;
             if (r != 0) break;
             for (int i = 0; i + 2 < got; i += 3) {
-                char line[24];
-                int n = snprintf(line, sizeof(line), "DESK %02x %02x %02x\n", buf[i], buf[i + 1], buf[i + 2]);
-                if (write(desk_pipe[1], line, (size_t)n) != n) break;
+                if (write(desk_pipe[1], buf + i, 3) != 3) break;
             }
         }
         printf("desk: gone\n");
@@ -431,8 +494,16 @@ int main(int argc, char **argv)
     int port = snd_seq_create_simple_port(seq, "Chicco Piano WiFi",
                                           SND_SEQ_PORT_CAP_READ | SND_SEQ_PORT_CAP_SUBS_READ,
                                           SND_SEQ_PORT_TYPE_MIDI_GENERIC | SND_SEQ_PORT_TYPE_APPLICATION);
+    decks_out_t decks = {.seq = seq};
+    for (int d = 0; d < DECKS; d++) {
+        decks.port[d] = snd_seq_create_simple_port(
+            seq, d ? "Deck B" : "Deck A", SND_SEQ_PORT_CAP_READ | SND_SEQ_PORT_CAP_SUBS_READ,
+            SND_SEQ_PORT_TYPE_MIDI_GENERIC | SND_SEQ_PORT_TYPE_APPLICATION);
+    }
+    deck_player_init();
     snd_midi_event_t *parser;
     snd_midi_event_new(16, &parser);
+    decks.parser = parser;
 
     int sock = socket(AF_INET, SOCK_DGRAM, 0);
     struct sockaddr_in any = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_ANY)};
@@ -495,6 +566,8 @@ int main(int argc, char **argv)
         for (int i = 0; i < n_pending; i++) {
             if (pending[i].at - now < wait) wait = pending[i].at - now;
         }
+        int64_t deck_next = deck_player_next();
+        if (deck_next != INT64_MAX && deck_next - toy_now() < wait) wait = deck_next - toy_now();
         if (wait < 0) wait = 0;
         struct timespec timeout = {.tv_sec = wait / 1000000, .tv_nsec = (wait % 1000000) * 1000};
         struct pollfd pfd[4] = {{.fd = sock, .events = POLLIN},
@@ -513,11 +586,18 @@ int main(int argc, char **argv)
             printf("bridge woke %lld ms late\n", (long long)(polled - wake_by) / 1000);
         }
         play_due(seq, port, parser);
-        if (ready > 0 && (pfd[2].revents & POLLIN)) { /* the desk's lines, down the cable */
-            char lines[512];
-            ssize_t got = read(desk_pipe[0], lines, sizeof(lines));
-            if (got > 0 && ser >= 0 && write(ser, lines, (size_t)got) != got)
-                printf("cable: desk line lost\n");
+        deck_player_run(toy_now(), deck_out, &decks);
+        if (ready > 0
+            && (pfd[2].revents & POLLIN)) { /* the desk: the mix to the synth, the rest down the cable */
+            uint8_t msgs[3 * 64];
+            ssize_t got = read(desk_pipe[0], msgs, sizeof(msgs));
+            for (ssize_t i = 0; i + 2 < got; i += 3) {
+                if (desk_mix(&decks, msgs + i)) continue;
+                char line[24];
+                int n =
+                    snprintf(line, sizeof(line), "DESK %02x %02x %02x\n", msgs[i], msgs[i + 1], msgs[i + 2]);
+                if (ser >= 0 && write(ser, line, (size_t)n) != n) printf("cable: desk line lost\n");
+            }
         }
         if (ready > 0 && scope >= 0 && (pfd[3].revents & POLLIN)) { /* a wave for the Scope screen */
             char line[400];
@@ -568,6 +648,10 @@ int main(int argc, char **argv)
             int64_t arrived = now_us();
             /* Every copy is a clock sample. */
             int64_t sent = clock_map((uint32_t)buf[2] << 24 | buf[3] << 16 | buf[4] << 8 | buf[5], arrived);
+            if (clk.restarted) { /* the toy knows of no songs on its decks now */
+                clk.restarted = false;
+                deck_player_reset(deck_out, &decks);
+            }
             uint16_t sq = (uint16_t)(buf[0] << 8 | buf[1]);
             if (is_copy(sq)) {
                 /* A late one's other copy: together = the PC held both, much later = the cable was fine */
@@ -589,6 +673,7 @@ int main(int argc, char **argv)
             int delay = (buf[6] << 8 | buf[7]) * 100;
             int len = (int)n - HEADER;
             const uint8_t *msg = &buf[HEADER];
+            deck_player_heard(clk.sent + delay, msg, len);
             bool note_on = len == 3 && (msg[0] & 0xf0) == 0x90 && msg[2];
             if (delay == 0 || len > 3) {
                 /* A live key: how much slower than the fastest recent packet it came. */

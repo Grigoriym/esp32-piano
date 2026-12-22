@@ -24,7 +24,7 @@ Keep this file short: rules, traps in a line, the current state. Stories, dates 
 | `docs/key-board-notes.md`, `docs/MATRIX.md`, `docs/key-board-map.html` | the key board: read before testing keys or chords or opening the toy |
 | `docs/boombox-and-tape.md`, `docs/boombox-base.html`, `docs/recorder-wiring.html`, `docs/tape-ideas.html` | boom box, tape recorders |
 | `docs/screen-holder.html`, `enclosure/` | printed parts, `enclosure/pages/caliper.html` = sizes inside the toy |
-| `docs/dj-desk.html` | how DJs use two decks, every Hercules control (now / idea), the three options offered |
+| `docs/dj-desk.html` | how DJs use two decks, every Hercules control, how to put songs on the decks |
 | `docs/how-scan-works.html` | the key scan and ghosts, animated |
 | `docs/HISTORY.md` | old states, decisions, closed items |
 | `archive/` | finished try-outs and dropped plans; nothing uses them |
@@ -107,7 +107,10 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - `ui.c` (pure) draws, `screen.c` runs it on core 1. **A new `ui_state_t` field also goes in `screen.c`'s `same()`.**
   Screens: Status, Play, Layers, Beat, Debug, Spectrum, Check.
 - `fireworks.c` + `dots.c`: the 32x8 matrix; `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses. `leds.c` + `strip.c`: 1-4 the
-  layers, 5-8 the beat's count. `groove.c`: the beat's step grid. `desk.c`: the Hercules.
+  layers, 5-8 the beat's count. `groove.c`: the beat's step grid. `desk.c`: the Hercules' buttons.
+- `deck.c`: **the two decks** (Load A / Load B: the playing loop + beat goes to the PC at a bar line, the looper is empty
+  again). The toy says when (`DECK  L|P|S ...` log lines with a checksum, on its clock); a playing deck sets everyone's
+  bars and tempo (`rhythm.lock_bpm`, `deck_clock`), kept until nothing made to it is left.
 - `midi_link.c`: MIDI in frames between the log lines, 921600 baud; the beat, DEMO and loop run 150 ms ahead with a send
   time, live keys play at once. `wifi.c` is off (`USE_WIFI 0`).
 - In git only: BLE-MIDI `923500c`, 8x8 matrix `007f8a5`, line-pair finder `233c8c3`.
@@ -117,6 +120,9 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
   `live_server.py` (http://127.0.0.1:21929/ and `/beats`). **On demand only, never enabled** (the user's call). Log:
   `journalctl --user -u chicco-piano`. App menu: `chicco-piano.desktop`. Paths are hardcoded to `~/proj/grappim/esp32-piano`.
 - **Never block in the bridge's main loop** (it made the hiccups).
+- `deck_player.c` (pure, `test_deck_player.c`): the decks. It keeps what the synth was sent and replays the loop's last
+  pass, settings included, into ALSA ports 1 and 2 = synth channels 17-32, 33-48. The desk's faders, EQ and crossfader go
+  from the bridge straight to the synth's strips (`strip_block`), not to the toy; up and flat until first moved.
 - `chicco_synth.c` renders each part apart (Drive, Phaser per part); at 0 it equals `fluidsynth`. `-F out.wav song.mid`
   renders offline. SoundFonts: `gen_edm_kit_sf2.py` (kit 30), `gen_growl_sf2.py` (program 38), `gen_cat_sf2.py` (off the
   buttons, kept at the user's ask).
@@ -156,8 +162,8 @@ beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, S
 the loop growing it, `docs/live.html`.
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
 that builds a beat step by step with sound (steps as boxes in a row); later effects Crush, Echo amount.
-**DJ desk (2026-12-22):** explained in `docs/dj-desk.html`; offered: 1 real DJing in Mixxx (stop the service first, it holds the
-desk), 2 DJ the saved songs (one per deck, played by the PC), 3 finish the layer mixing. Suggested 1, then 2; the user picks.
+**Decks MVP (2026-12-22, the user's idea: make song B while the desk plays song A; everyone hears both for now):** built,
+**not yet tried by the user**. Steps: `docs/dj-desk.html` part 4. Later: song B in the headset only, saved songs on a deck.
 
 - **Style buttons** (all EDM: A natural minor, 7 keys an octave, key 1 = A1; RESET gives the chromatic piano): SLOW ROCK
   techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124, DISCO `MONDAY` "Eighties" 130, MARCH industrial 150, WALTZ
@@ -179,13 +185,14 @@ desk), 2 DJ the saved songs (one per deck, played by the PC), 3 finish the layer
 - **The matrix's 5 V needs the board's `IN-OUT` solder bridge closed; open it before any battery or supply feeds 5Vin.**
   Spare S3s ship with it open.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
-- Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`. Its
-  buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2, BASS knobs and crossfader not tried.
+- Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
+  its faders, EQ and crossfader mix the decks (before, the loop layers). Its
+  buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2 not tried.
 - Tape: plan, not started: head -> TA7668 -> the S3's ADC -> PC. Recording to the Nordmende from `tape/` works; the SL 53
   needs a belt.
 
 ## Open
-- The cheat sheet lacks the Hercules. DEMO's channel (MIDI 2) is not under the master volume (`send_volume`).
+- DEMO's channel (MIDI 2) is not under the master volume (`send_volume`).
 - `docs/live.html` doesn't know the layers' echo channels (7, 8, 14, 15).
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
