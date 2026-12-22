@@ -167,3 +167,182 @@ replaced 2026-12-17, the knobs moved to the plate and the ADS1115s; CLAUDE.md ha
   `ui.c` (sound, volume, octave, beat, loop, DEMO, PC link); the user checked
   it. Knob: CLK D18, DT D19, SW D23, + on 3V3. Pots (2026-11-09): metronome volume on D33 and tempo on VN (ADC1); beat, keys, filter, reverb on ADS1115 #2 (0x49) A0-A3; pluck, glide, release, tremolo on #1 (0x48) A0-A3, both on D21/D22; dot matrix DIN D25, CLK D26, CS D27, VCC on VIN; LED strip data on TX2 (GPIO17), V on 3V3. The amp is off the wiring doc (2026-11-04, not used; it was planned on D26/D25/D27).
 - The BLE-MIDI version (NimBLE, `ble_midi.c`) is in git at `923500c`.
+
+## The Build section of CLAUDE.md as of 2026-12-20 (moved 2026-12-22)
+
+Word for word, the most recent of the notes in this file.
+
+ESP-IDF project at the repo root, target **esp32s3** since 2026-11-21 (`sdkconfig.defaults`: 16 MB flash in DIO,
+large single app partition, PSRAM off; `bootloader_components/` = the patched bootloader the board's XMC flash needs,
+copied from `../esp32-hw-checks/s3-selftest`, must match the IDF version) plus a 1000 Hz tick (the key scan aims to run
+every 2 ms). First build in a fresh checkout: `cp main/wifi_secrets.h.example
+main/wifi_secrets.h` (fill in, gitignored; same network as mukklet), then
+`. ~/esp/esp-idf/export.sh && idf.py set-target esp32s3 && idf.py build`. Flash
+with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
+`rm sdkconfig` and build again.
+- `main/display.c`, `canvas.c`, `font.c`, `font_data.c` (+ `tools/gen_font.py`)
+  are lifted from mukklet (pins changed); `ui.c` (pure, host-tested) draws
+  the screen, `screen.c` runs it in its own task on core 1 and redraws when
+  the state `main.c` hands it (`screen_set`, every scan) changes.
+- `main/main.c`: key scan through the MCP23017 (I2C 0x20 on D21/D22; rows
+  `AB0`–`AB7` on port A pulled low one at a time, columns `EF0`–`EF7` on port B
+  read, the chip's pull-ups), serial log, glue. The logic is in pure files
+  (no ESP-IDF includes, host-tested): `matrix.c` (debounce 3 scans, ghost
+  rectangles; a press that may be a ghost is held back), `keymap.c` (names
+  and what every key and button plays), `demo.c` (DEMO: Megalovania intro,
+  channel 2, 100 bpm, velocity 70), `looper.c` (RECORD/REPLAY/BLUE BIRD: a looper
+  that starts at the first note; with the beat on, or else the metronome clicking (2026-11-06: a loop to
+  the metronome alone was 3709 ms against its 3692 ms 2 bars and drifted) (`looper_set_grid`, from main
+  every scan) it starts on that note's bar line, its length is first note to
+  RECORD rounded to whole bars (from the bar line, a bass begun on step 6 made a
+  5-bar loop with an empty bar, 2026-11-03), notes past the end before the first
+  note's place wrap to the start, a note held over the end rings on into the start, a late RECORD's next-pass notes
+  are dropped; an added layer (2026-12-16) wraps its notes past the end that come before its own first note, and if
+  any come later (a phrase longer than the loop) the loop grows a pass instead: the user wants nothing eaten and nothing
+  laid over the start (before, the held last note was cut at the wrap and a layer dropped everything past the end); RECORD while playing adds a layer, heard once closed; a closing RECORD before the end of the pass it rounds to keeps recording to that end (a second RECORD closes at once); **a take holds `LOOPER_DUB_EVENTS` 2048 events, the loop `LOOPER_MAX_EVENTS` 4096** (2026-12-17: they were 512/1024 and a 7.4 s layer with Arp + Echo, 257 notes, filled the take at ~6.4 s: the rest was dropped silently, the user's "eaten up at the end" twice; I first blamed the RECORD timing. Now the toy logs `loop: layer full, its end was dropped`; the toy log's `loop plays (N notes ...)` is the count to check); recorded over several passes (second RECORD rounded to
+  whole passes from the pass start nearest the first) the loop grows to that many passes, older layers repeated, up to
+  8 (the user, 2026-11-06: a part, then a pass of silence; before, every pass stacked into one) (up to 4, keys on
+  channels 3-6 each with its instrument, drums on 10), BLUE BIRD undoes
+  one and the passes it added (`length_before`, 2026-12-19: the loop stayed doubled, so the user's retaken 4-bar layer
+  played only every other 4 bars) (the knob's press until 2026-11-08; BLUE BIRD was an open hi-hat); `looper_mute` silences a layer and brings it
+  back, on the next bar line with a beat/metronome, else at once (2026-11-08, the Layers screen, below); RESET erases it), `rhythm.c` (SELECT: a drum
+  beat per style button, one bar of `x`/`X`/`.` steps per drum; while it plays a style button changes only the
+  keys' sound, not the beat or its kit (the user, 2026-11-06: it used to switch at the beat's bar line and moved the
+  beat off a playing loop); velocity 70, not recorded by the looper). They send through
+  `midi_out.h`'s callback. The line-pair finder that mapped the grid is in git (`233c8c3`).
+- Other firmware modules (pure = host-tested, no ESP-IDF includes). Their full history (why each choice, what was
+  tried and rejected): `docs/firmware-notes.md`.
+  - `encoder.c` + `encoder_decode.c`: KY-040; `main.c` turns knob events into the screen shown, logs `KNOB ...`.
+    Knob screens: Status, Play, Layers, Beat, Debug, Spectrum (enum `UI_SCREEN_SCOPE`), Check.
+  - `groove.c`: the beat's step grid (strip's and matrix's beat count); its press-timing functions are unused.
+  - `mixer.c`: the 10 plate knobs (2 on ADC1, 8 on the two ADS1115s), smoothed, mean of 8, `MIXER_WAKE` (a knob left
+    alone 0.5 s needs 2 levels to move), `MIXER_TURN` (LED bar only for a 3-level move). Beat scales the drums'
+    velocity; Keys is CC11 on channel 1 (held notes follow). A loop layer keeps the knob levels it was recorded with
+    (`mixer_freeze_layer`, the user: "we shouldn't touch the recordings") and records Drive/Keys/Filter/Reverb/Phaser moves during
+    its take (`looper_pot`, CC 102+knob). Sent at most every 30 ms and at link-up. **FluidSynth 2.3.4 ignores CC74 and
+    CC91 is inaudible**: Filter is the SF2 NRPN (99=120, 98=8 initialFilterFc, LSB 38 before MSB 6), 0 to -4800 cents;
+    Reverb the same NRPN on gen 16 (reverbEffectsSend), -100%..+100%. `chicco_synth.c` sets the room (size 1.0, damp 0,
+    level 1, width 1, the user's pick). Pluck/Glide/Release/Tremolo: see the 2026-11-10 notes in `docs/HISTORY.md`.
+    LED bar colours per knob: `leds.c`. An unwired ADC pin floats: wire before flashing.
+  - `metronome.c`: a woodblock click (program 115, notes 84/77) on its own channel 9 (`METRO_CH` 8), 150 ms ahead,
+    dry, never recorded; its tempo is the beat's, playing or not (`metro_follow`; a loop without a beat keeps its own), Metro volume = VOLUME +/-. Follows the beat's grid while it plays; on
+    during a playing loop it starts on the loop's bar line (`metro_align`). Header: `Click N bpm`, a dot flashing per
+    click, red on beat 1 (`metro_flash`).
+  - `fx.c`: the chicks (current list in Next step). Grid: the beat's, else the metronome's. Bend range 12 (RPN,
+    `fx_setup`). `send_midi` copies every CC and program on channel 1 to channels 11-13 (Echo 11, Wide 12-13).
+    **Chick numbers are the user's**: 1-4 the top row from the left, 5-8 the bottom row; chick 8 is at the BLUES end.
+    Bottom row of every screen shows their initials, cyan while on.
+  - `take.c`: the looper records the chicks' notes (Echo's repeats on the layer's own echo channel `LOOP_ECHO_CH`:
+    MIDI 7, 8, 14, 15 for layers 1-4). Not Wide (channel-wide copies).
+  - `leds.c` + `strip.c` (RMT, WS2812, channels capped at 24/255 on 3V3): LEDs 1-4 the layers (cyan/magenta/yellow/
+    orange, recording blinks red, muted dim), 5-8 the beat's count (`LEDS_TURN` 2: the strip lies in a circle); a knob
+    turned shows a bar for 1.5 s.
+  - Layers screen: one row per layer; the knob walks the rows, its press mutes at the next bar line.
+    `tools/loop_check.py` doesn't know mutes (a muted pass reads as missing notes).
+  - Spectrum screen: `tools/scope.py` (started by `pc_synth.sh` with a Python that has numpy; the service's
+    `/usr/bin/python3` has none) records the `chicco_tone` sink and sends 32 band levels as `SCOPE` lines to the bridge
+    on 127.0.0.1:21930, which writes them down the cable (`midi_link_scope`). UART RX buffer 2048 for the long lines.
+  - `stats.c`: the Debug screen (core loads, RAM, scan gap and pass time, uptime) and a `STATS ...` line every 10 s.
+  - `chord.c` names held keys for the Play screen (`FONT_BIG`, ASCII only).
+- `main/midi_link.c` (+ `main/wifi.c`, off since 2026-12-14): protocol in `main/midi_link.h`. The PC says `HELLO`
+  once a second; the toy sends each MIDI message twice with a sequence number. Packets carry the toy's send time: the
+  beat, DEMO and loop run `MIDI_LINK_LEAD_US` (150 ms) ahead and the bridge plays them at their time; live keys play at
+  once. **Over the USB cable**: console UART at 921600, frames `0xF5 len packet sum` between the log lines; the toy's
+  log goes to `build-host/toy-serial.log` (truncated at each service start). With WiFi on, the bridge plays whichever
+  copy comes first and logs `playing what comes over the cable|WiFi`. Stall logs: toy `SCAN  stalled X ms`, bridge
+  `bridge busy`, `late: X ms ...`, `slow key: X ms ...`. **Never block in the bridge's main loop** (2026-11-04: a
+  once-a-second mDNS lookup there blocked ~250 ms every ~2 min: the hiccups). History: `docs/firmware-notes.md`.
+- `tools/piano_bridge.c` (PC, links `-lasound`): owns the ALSA port
+  "Chicco Piano" (stays while it runs, toy on or off), says HELLO, drops the
+  copies. `tools/pc_synth.sh` builds it into `build-host/`, starts it with
+  FluidSynth and keeps the route between them.
+- `tools/chicco-piano.service`: systemd user service running `pc_synth.sh`.
+  **On demand only, never enabled** (no `[Install]` section since 2026-10-24,
+  the user's call: running all day it made the desktop's audio crackle, see
+  Traps). Linked, not enabled, in `~/.config/systemd/user/`. Log:
+  `journalctl --user -u chicco-piano`. The path in it is hardcoded to
+  `~/proj/grappim/esp32-piano`.
+- `tools/chicco-piano.desktop`: "Chicco Piano" in the app menu (symlink in
+  `~/.local/share/applications/`, 2026-10-22), runs
+  `tools/chicco-piano-launch.sh`: links the unit if it isn't (a `disable`
+  removes the link) and (re)starts it; right-click **Stop** stops it. Path
+  hardcoded too.
+- `docs/cheatsheet.html`: what every button and knob does (only that since 2026-11-07, the user's ask; the keyboard,
+  the Megalovania opening, the metronome and the Sinan Sakić chords are in git at `81a7e2d`). Local only: the user
+  doesn't use artifacts (2026-11-05: "all docs we have offline"); an old published
+  copy exists, don't republish it.
+- EDM mode (the user makes simple electronic music, doesn't learn piano): every style button (current list in Next
+  step); RESET gives the chromatic piano. Keys play only A natural minor (`keymap_key_note`: key 1 = A1, 7 keys an
+  octave), velocity 55. Drums: kit 30 (`EDM_KIT`, `tools/gen_edm_kit_sf2.py`, tanh drive 2.5, loaded after FluidR3 by
+  `pc_synth.sh`). ROCK's growl bass is program 38 from `tools/gen_growl_sf2.py` (voice `reese_square`, the user's
+  pick "E" of 7; disliked: filter-sweep and vowel wobbles). `tools/gen_cat_sf2.py` (cat meows, off the buttons, kept at
+  the user's ask). FluidSynth refuses an SF2 whose INFO strings have an odd length. History: `docs/firmware-notes.md`.
+- `docs/riffs.html`: the songs page. Each piece is `PIECES` data at the top of its script (layers of keys as `notes`,
+  `octave: -1`, a layer's `program`, `octave`, `chicks`, `fx` knob levels and the song's `drive`, `beat_level`
+  from `tools/save_song.py`); `compact: true` opens on a one-screen summary; each song is its own view
+  (`#<slug>`) and names its `button` and `beat`. Listen plays "as the toy plays it" (clips from `tools/render_riffs.py`:
+  FluidSynth + FluidR3, beat and velocities read from the firmware sources, into gitignored `docs/riffs-audio/`; rerun
+  after changing a piece, `render_riffs.py "#20"` for one song) or "page synth" (WebAudio). The page synth's `BEATS` copies `main/rhythm.c` (change both).
+  After changing a chord or `matrix_diodes`: `tools/check_riff_chords.py`. Songs #1-#20 and what each is (layers, keys,
+  capture file): `docs/riffs-notes.md`.
+- `docs/live.html` + `tools/live_server.py` (2026-11-06, the user's ask): what the PC plays, live, at
+  http://127.0.0.1:21929/ (started by `pc_synth.sh`, so it's up while the service runs). The server runs `aseqdump`
+  on the "Chicco Piano" port and streams each message to the page (Server-Sent Events); the page draws a scrolling
+  piano roll: keys white, loop layers in the LED strip's colours, chick copies faint, drum lanes, the metronome's bar
+  lines, tempo and bar:beat from its clicks (else from the kicks). Sounds sent before the server started are unknown
+  (no name on the chip). Tested from a recorded stream in headless Firefox (call `resize()` and `draw()` before the
+  screenshot, or it catches an empty frame); not yet seen by the user.
+- `docs/boombox-base.html`: the boom box knob base (2026-11-30), see `docs/boombox-and-tape.md`.
+- **Beat maker** (2026-12-19, the user's ask; picked layout B on the try-out page `archive/docs/beat-maker.html`): switch on
+  RADIO = the keys make **the draft** (`RHYTHM_DRAFT`, a ninth beat on no button, since 2026-12-20: the user, "saved beats better
+  not to be assigned to any beat button"; a button changes only from the page) (1-16 steps, 17-26 the drum (26 = Rumble), 27 nothing (a gap, the user's ask), 28 the other bar of a two-bar beat, 29 save to the PC's list, 30 undo, 31 copies the
+  style button's beat, 32 empty), TAPE = notes. `beat_edit.c` (pure), `beat_store.c` (NVS, saved 2 s after the last change,
+  a flash write stops both cores for ms), `ui.c` `beat_screen` (comes up by itself on RADIO). Each style button has its
+  own beat: `rhythm_t.own`, else `STYLES`; both play as bits per drum through `rhythm_beat`, hits sent in the toy's lane
+  order. Logged as `BEAT  NAME own` + a line per drum on SELECT and on saving; `save_song.py` keeps it as `own_beat`, the
+  riffs page and `render_riffs.py` play it. A style's `STYLES` entry changed later doesn't touch a saved own beat.
+  On RADIO the Phaser knob (Beat tempo there) sets the beat's tempo (`beat_tempo`, 2026-12-20; a real turn only, not under a playing
+  loop); on TAPE it's the phaser. An own beat keeps its own tempo, length and loudness (`rhythm_beat_t` bpm, steps, `from`): **read a beat that plays
+  through `rhythm_now()`, not `rhythm_style()`**.
+- **My beats** (2026-12-20, the user's ask): `docs/beats.html` at http://127.0.0.1:21929/beats (while the service runs;
+  right-click Chicco Piano in the app menu): what each style button has, the draft, and the saved beats: listen, put on a button,
+  edit, duplicate, delete. The list is `docs/beats.json` (commit it when it changed), `tools/beats.py` behind
+  `live_server.py`. PC -> toy: `BEAT <line>` / `BEAT ?` / `KEPT <text>` datagrams to the bridge's port 21930, down the
+  cable (`main/beat_line.h`, with a checksum); toy -> PC: `OWN   y|n <line>` and `KEEP  <line>` in its log. The bridge passes
+  nothing down in its first 3.5 s. `test/test_beats.py` runs it against a fake toy (in `tools/test.sh`). Listen plays the
+  kit's sounds in the browser, rendered once into `build-host/beat_kit.wav`.
+  `test/beats_page/run.sh` clicks through the page in headless Firefox against a fake toy (run it after changing the page).
+  **A new drum changes `rhythm_beat_t`, so the beats in flash**: read the old layout too (`beat_store.c` `nine_t`).
+- `docs/how-scan-works.html`: animated explainer of the row-by-row scan and the ghost (local page).
+- **Board: ESP32-S3 DevKitC-1** since 2026-11-21 (Homebox unit `cc:68:c7:97:ee:4c`; its XMC flash 20 70 18 needs the
+  bootloader fix from `../esp32-hw-checks` s3-selftest; port `/dev/ttyACM0`, CH343, the bridge's open doesn't reset
+  it). **The matrix's 5 V needs the board's `IN-OUT` solder bridge closed** (closed 2026-11-21; open, 5Vin read 0.6 V
+  and the matrix stayed dark with no error). Open it again before any battery or supply feeds 5Vin. Spare S3s ship
+  with it open. Old notes naming D-pins, `/dev/ttyUSB0` or CP2102 are the earlier DevKit's.
+- `docs/wiring.html`: **the wiring doc**, every ESP32-S3 pin and what goes on it (local page). The only source for
+  pins: read it, don't trust pin names in notes. Update it with every wiring change, in the same step as the wiring
+  (2026-11-07 the matrix went on without it until the user asked).
+- The BLE-MIDI version (NimBLE, `ble_midi.c`) is in git at `923500c`; the 8x8 LED matrix (`ledmx.c`, `viz.c`) at
+  `007f8a5`.
+- **32x8 MAX7219 matrix, fireworks** (2026-11-09, the user's pick D of 8 scenes in `archive/docs/matrix-random.html`),
+  mounted standing up (8 across, 32 tall): `fireworks.c` (pure: a note on channels 1-6 launches a rocket in its
+  pitch's column, the next beat bursts it; the bottom row counts the beat; dark 2 s after the beat stops) shown by
+  `dots.c` (core 1, SPI3, a frame only when it changed). `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses: the user hasn't
+  said which end is up.
+- **The four checks** (from mukklet, `FIRMWARE_PLAYBOOK.md`): `tools/test.sh`
+  (host tests in `test/`, gcc + ASan/UBSan, Unity from `$IDF_PATH`),
+  `tools/format.sh --check`, `tools/lint.sh` (clang-tidy, its own
+  `build/clang` tree), `tools/size_check.sh` (33% flash free, 2026-11-04). Format and lint only see git-tracked files: `git add` new
+  ones first. **Source `~/esp/esp-idf/export.sh` in the same shell first**: without `$IDF_PATH` test.sh and lint.sh
+  exit 1 with no failing test named (2026-11-08 a commit went out on "test 1 / lint 1" read too late; rerun in an
+  exported shell, both 0). `tools/test.sh` runs one binary per test file and exits 1 on any
+  failure: judge it by its exit code, not `| tail` (2026-10-25/26 a `tail` showed
+  the last file's OK and hid two `test_matrix` failures until CI caught them;
+  the matrix tests use the real `matrix_diodes`, so changing it can break them).
+  `.github/workflows/ci.yml` runs them on every push to
+  https://github.com/Grigoriym/esp32-piano (public since 2026-10-22, like the
+  siblings). First run green 2026-10-13. `tools/piano_bridge.c` is formatted, not
+  linted or tested. Right after a push, `gh run list -L1` still shows the
+  previous run for a few seconds: wait until the new commit's run is listed
+  before `gh run watch`.
+- Firmware: ESP-IDF in C, like the siblings. No Arduino.

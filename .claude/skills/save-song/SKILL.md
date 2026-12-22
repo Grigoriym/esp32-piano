@@ -77,13 +77,13 @@ python3 tools/render_riffs.py "#20"    # this song's clips, in docs/riffs-audio/
   one-screen summary, a row per layer (keys, sound, octave, chicks, the Volume and Effects knobs) over
   one pass of the loop. Leave it on; the full layers follow below it.
 - Screenshot the song's view (`#<n>-song-<m>`): serve `docs/` on 127.0.0.1 and use
-  `firefox --headless --profile <scratchpad>/ffprof --no-remote --screenshot` (CLAUDE.md: testing
+  `firefox --headless --profile <scratchpad>/ffprof --no-remote --screenshot` (docs/traps.md: testing
   the pages). Each layer must show its settings tiles.
 - Optional ear check of one layer against the capture: render the capture's own notes for that
   channel with the layer's `fx` (`render_riffs.layer_fx`) and compare.
 - Add a line to `songs/README.md` (layers, sounds, settings, passes captured), delete the
   `.log.tmp` (or keep it as `songs/<date>-song-<m>.log` if the user wants the raw log), add the
-  piece to CLAUDE.md's riffs list, commit and push.
+  piece to `docs/riffs-notes.md`, commit and push.
 
 Tell the user the song number, the layers in one line each, and that the settings are on the
 page. Don't paste the piece.

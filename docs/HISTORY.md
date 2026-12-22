@@ -2,6 +2,211 @@
 
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
 
+## CLAUDE.md's Next step, Milestones and Decisions as of 2026-12-20 (moved 2026-12-22)
+
+Word for word; "next session" and "now" in it mean 2026-12-20.
+
+Keep one current State here: when a new one is written, the previous moves to `docs/HISTORY.md` (this file is
+loaded every session; it was 127 KB before the 2026-12-17 split).
+
+**State 2026-12-20, afternoon (next session starts here).** All flashed (`a6d01dc`), committed and pushed. Done since noon:
+the Phaser on the old Metro tempo knob (the user, on hearing it: "seems nice"), Song #13 (in the mood of Smalltown Boy) and
+Song #14 (three layers, saved one at a time as the user built it). **Not yet judged by the user:** the hopping bass suggested for Song #13 (keys
+alternating 1 8 1 8 ..., the user: "closer to that"; saved with both keys held), Rumble by ear, Beat tempo on RADIO, putting a beat on a button, key 31,
+the undo fix (BLUE BIRD), the five new beats by ear, Song #12's suggested Pad and Hook. **Offered, not answered:** Pump following
+the kick's real hits (now it dips on every beat, so on the breakbeat and dubstep it isn't on the kicks), a strength for Pump, Pump in the
+riffs clips; a lesson page that builds up one beat step by step with sound (the user: making beats "is a huge topic which I
+don't know"; explain steps as boxes in a row, "all 16" and "between the kicks" weren't clear). **The DJ desk topic waits for
+the user** ("I will notify about DJ"): how DJs use two decks in general, then each control of the Hercules and what it could do
+for the piano; simply first, a local page.
+- **Style buttons (every one EDM mode: synth, A minor, EDM kit; `k->edm` set by a style button, cleared by RESET,
+  which gives the chromatic piano):** SLOW ROCK techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124 (was
+  MARCH's), DISCO `MONDAY` "Eighties" 130 (the user's "something like Blue Monday", pick A of `build-host/audition/monday/`),
+  MARCH industrial 150, WALTZ broken toms 132, SAMBA Detroit cowbell 128, BLUES minimal 125 (SELECT's beat before any
+  button). From `build-host/audition/techno/` (D dub techno left out). The cat, accordion, marimba, e-piano and their
+  beats left the buttons. A pattern may be 32 steps (MONDAY): `steps` is the pattern, `rhythm_bar_steps()` the bar for
+  looper/groove/metronome/dots. The screen says `Button` + plain words (`rhythm_title`, "Synth", "Dubstep bass").
+- **Control names, one set everywhere** (cheat sheet's Names section, Check screen, log, replies; memory
+  control-names): plate knobs, rows 3-4-3: Beat, Keys, Filter / Reverb, Pluck, Glide, Release / Tremolo, **Drive**,
+  **Phaser** (on RADIO: Beat tempo); boom box VOLUME slider (master), TONE slider, TAPE/RADIO switch (notes / beat maker), Screen knob. **VOLUME +/- =
+  Metro volume** (8 steps, header `Metro volume N%`). The Drive knob is GPIO2, Phaser GPIO1 (Metro tempo until 2026-12-20). Older notes saying click / metro / pot N / "Metronome: volume knob" are out of date.
+- **Check screen:** the knobs laid out as on the plate (name over level), then VOLUME/TONE/switch, the last press or
+  Screen knob move, the I2C chips. **Playing suggestions use the fixed template** (memory suggestion-template): chicks
+  ON only, all 10 knobs with a 0-127 number in the plate layout, keys per bar.
+- **Chicks (all switches):** 1 Echo, 2 Chord (key + A minor 3rd and 5th, `fx_chord`), 3 Octave, 4 Arp, 5 Pump (Keys
+  CC11 x `fx_pump_level`, 20% on the beat, back by 70%; a layer closed with it keeps pumping: `looper.pump`,
+  `layers_pump`), 6 Gate (held keys sound in the first half of each 16th only), 7 Sub (root an octave down), 8 Wide.
+  Screen letters `E C O A  P G S W`. Hold, Rise, Tape, Stutter are gone.
+- **Drive is per layer since 2026-12-19** (the user: "otherwise no uniformity"; before, on the whole PC mix):
+  `tools/chicco_synth.c` replaces the `fluidsynth` program: FluidSynth's library rendering each MIDI channel apart
+  (16 audio + 16 effects groups), summed per part (live keys + chick channels, DEMO, each layer + its echoes), a tanh
+  per part, then mixed. Drums and metronome stay clean. CC 116 on the part's own channel; a layer keeps its Drive
+  and Drive moves in a take are recorded (`LOOPER_POTS` 4). CC7/CC11 act after the tanh, so faders and Pump still work on
+  a driven layer. At Drive 0 it equals `fluidsynth`'s output within 1 LSB. `-F out.wav song.mid` renders offline
+  (`render_riffs.py` uses it). No FluidSynth headers installed: the prototypes are in the file. A layer's `fx.drive` in
+  the riffs data; songs #15-#17 have the old song-wide `drive` (ffmpeg tanh). Testing a filter-chain (TONE) without the
+  speakers: copy the conf with renamed nodes and
+  `node.autoconnect = false` on its output, `pw-play --target <sink>`, `pw-record --target <sink>_out`, set controls
+  with `pw-cli s <id> Props '{ params = [ ... ] }'` (id from pw-dump; pw-cli ls Node grep missed it).
+- **Phaser (2026-12-20, the user's ask: "the tempo is decided by the rhythm"):** the last plate knob, CC 115 per part in
+  `tools/chicco_synth.c` after Drive (6 all-passes, 250-3500 Hz, 0.27 Hz, right side a quarter sweep behind; at 0 bit for bit
+  the old sound). Kept per layer, moves in a take recorded (`LOOPER_POTS` 5). After RADIO it keeps its level until the knob is
+  turned (`mixer_radio`, `phaser_waits`). Flashed `a6d01dc`. Offered as later effects: Crush, Echo amount.
+- **Clipping:** the user's "harsh, croaking" held chords were the PC's output at +6.3 dB over full scale; FluidSynth's
+  `-g` went 1.0 -> 0.4 (`pc_synth.sh`, `LIVE_GAIN` in render_riffs). Measure with `pw-record --format f32 --target
+  chicco_tone_out` + `ffmpeg -af astats` (s16 clips the overshoot away). An offline re-render of a mid-session capture
+  can't judge levels (no programs/CC7 in it).
+- **Saving songs:** `save_song.py` pairs a press only with a note that key plays (the loop's own notes are logged during
+  a take: chords came out 17+19+19), takes Chord's/Sub's/Octave's notes out (`render_riffs.voices()` adds them back),
+  and keeps the song-wide `beat_level`. The riffs page shows all 10 knobs per layer in the
+  plate layout (`PLATE`); older songs show "not saved" for Beat. Song #11 is four layers now.
+- **The four checks gate a commit:** chain `git commit` after the checks with `&&`, don't read the numbers and commit
+  in the same call (2026-12-17 a commit went out with lint 1, cognitive complexity over 40 in a function that grew;
+  split it). `looper_tick` and `check_screen` sit near that limit.
+**Open from 2026-12-17 (the DJ desk day):** the cheat sheet lacks the desk; DEMO's channel (MIDI 2) is not under the master volume (`send_volume` skips it);
+the desk's LEDs are dark (OUT endpoint 0x03, not tried); the desk's CUE, SYNC, right pad 2, BASS knobs and crossfader
+not tried by the user; a layer longer than the loop growing it (`2c22831`) not yet tried by the user.
+**Hardware now (2026-12-17; full detail in `docs/HISTORY.md`):**
+- **Hercules DJ Control MP3 e2 = the mixing desk.** Buttons have symbols, not words (PLAY is ▶‖; the user didn't find
+  "PLAY"). USB `06f8:b105`, not a MIDI device on Linux: the bridge reads it with libusb on endpoint 0x82 (3-byte MIDI
+  messages as in Mixxx's `Hercules-mp3e2-compat.js`) and writes `DESK ss dd dd` lines down the cable; `main/desk.c`,
+  map in `desk.h`, `main.c` `desk_poll`. Tried and working: right pad 1 = beat, ▶‖ = RECORD, left volume fader =
+  layer 1's level, left pad 1 = mute at the bar, jog = bend on live keys. Free: pads 5-8, right pads 3-8, mid/high
+  knobs, pitch encoders. Tempo on the jogs left out (a loop's length is fixed). Not in Homebox (offered).
+- **MCP23017 inside the piano** (flat in the back shell, 16 lines soldered, the toy's `VSS` on its `GND`), 4 wires out.
+  Temporary wiring in the boom box. All 10 plate knobs read (rows 3-4-3, see Control names above); KY-040 on 16/17/18.
+- **WiFi off since 2026-12-14** (`USE_WIFI 0` in `main.c`, the user's ask: the chip ran warm): MIDI over the cable only.
+- **Screen: Waveshare 2" ST7789VW 240x320**, same pins, BL on 3V3; landscape since 2026-12-16 (canvas 320x240,
+  `swap_xy`, `FLIP_180 1` upright in the holder, `UI_LEFT` 14). Holder printed and on the piano in the red plate's place
+  (`enclosure/screen/holder.scad`, `docs/screen-holder.html`: every measurement S1-S14, P1-P8).
+- **Boom box control block:** two log-taper slide pots and the TAPE/RADIO switch (lugs:
+  `docs/teardown/boombox/2026-12-16-*-lugs.jpg`, `docs/wiring.html`): front slider = **VOLUME** on GPIO 8 (wired
+  backwards, flipped in `bbox_read`), the master (CC7, `keymap_set_volume`); back slider = **TONE** on GPIO 9, a DJ
+  filter on the PC (CC 117 ch 16 -> `tools/tone.py` -> `tools/tone.conf`'s `chicco_tone` sink, low-pass at the bass end
+  down to 150 Hz, high-pass at the treble end up to 2.5 kHz; tone.py keeps FluidSynth linked with `pw-link`, since
+  `pw-metadata` didn't move the stream; `pc_synth.sh` restarts it if it dies). Both straightened in `bbox_straight`
+  (the log's `raw` is before it). Switch on GPIO 14: RADIO = high, TAPE = low. KY-040 in the old band selector's hole
+  (a folded paper under it keeps its click).
+- **The S3 has two USB ports: the cable goes in `UART`** (CH343, `1a86 USB_Single_Serial`). In the native `USB` port
+  the log stops after `sleep_gpio` and no MIDI comes over the cable. Check `udevadm info -n /dev/ttyACM0`.
+**The boom box and the tape recorders** (2026-11-21 to 2026-12-06; full notes `docs/boombox-and-tape.md`, page
+`docs/boombox-base.html`): the piano's parts live in a stripped "Tokyo Flipper TR-404AL" boom box; its old electronics
+are out, the cassette mechanism stays. The knob base and the 10-pot plate are printed and fastened with M3 brass
+inserts. Plan, not started: tape head -> TA7668 preamp -> the S3's ADC -> streamed to the PC over the cable. Recording
+to tape from an ESP + PCM5102 into the Nordmende MC 3060's `MIC` works (`tape/`, `tools/tape_play.py`,
+`docs/recorder-wiring.html`); the SL 53 needs a belt.
+**Older states (2026-10-13 to 2026-11-11)**, milestone 4 notes and the key diodes: `docs/HISTORY.md`. The facts still
+in force from there:
+- **Diodes (1N4148) on keys 1, 5, 6, 7, 8, 30, 31, 32** (`matrix_diodes`; key k is row `(k-1)/8`, bit `(k-1)%8`).
+  **Key 16 has none** (no copper carries 16 alone). Rule: diode in the bottom comb's own stretch, before another key's
+  line joins it, stripe toward the pad. Chords that still ghost and the per-key findings: `docs/HISTORY.md` (diodes)
+  and `docs/key-board-map.html`.
+- Milestone 4 steps: `archive/docs/MILESTONE4.md`. Measurements inside the toy: `enclosure/pages/caliper.html`.
+Future improvements:
+- The toy's own LED next to RECORD as a recording light (the user, 2026-11-05, for later). Its
+  path from the old chip was never measured; the toy has 2 LEDs, the other lights straight from
+  the batteries. Guess, not measured: the slot's `CD0` (the one non-key pin besides power/audio).
+  When the toy is open: batteries out, a sharp photo of the main board at the LED's legs, then
+  beep each leg to the slot pads (`CD0` first). If it reaches a pad, drive it from D25 through
+  the slot (check for a series resistor first). Instead of a separate plain LED (not needed:
+  the strip shows everything).
+- A custom key board with a diode on all 32 keys (the user's idea, 2026-10-30,
+  parked): the current board can't take them all. Same grid, the old board stays
+  as a fallback. The hard part is the fit (pads under the domes, screw holes,
+  outline), not the circuit. First: a 1:1 flatbed scan, the clearance behind the
+  key board, what's on the domes' underside.
+
+Open items:
+- **FluidSynth's file player runs ~0.13 s ahead after a song's first event** (2026-12-20, measured in the beat kit's clip:
+  hits at 1.37, 2.87 s instead of 1.5, 3.0). The riffs clips come from the same renderer, so after their first hit they
+  may be 0.13 s off the page's playhead: not checked, not fixed. Sliced clips: leave room before each hit.
+- Riffs clips don't play Pump (render_riffs); TONE isn't saved with a song. Pump sends CC11 in steps every 25 ms: if the
+  user hears a zipper, smooth it (smaller steps or a faster rate). `save_song.py` drops a pressed note that happens to be
+  another pressed note's Chord 3rd/5th at the same instant (heuristic). The cheat sheet still lacks the Hercules desk.
+- `docs/live.html` doesn't know the layers' echo channels (MIDI 7, 8, 14, 15 since 2026-12-16): a loop's echoes show
+  as unknown sounds. `tools/save_song.py` reads layers from channels 3-6 only (echoes come from the chicks there, fine).
+- **The key scan runs every ~7 ms, not 2** (Debug screen / `STATS`, 2026-11-06, the toy idle): a pass's work is
+  ~5.3 ms (worst 7.7) and core 0 ~60% busy, so debounce is ~21 ms, not ~6. Not the I2C clock (already 400 kHz).
+  Not looked into: time each part of the pass (the 8 MCP23017 row writes + reads, the pots' 8-sample ADC reads,
+  `show()`, the sequencers) with `esp_timer_get_time()` around each, printed in the STATS line. The user hasn't
+  noticed lag.
+  Worse since the beat or metronome runs (2026-11-07, matrix on): idle core 0 66-67%, pass ~6.4 ms (worst ~11),
+  scan gap ~12 ms; once FROG/SELECT start, core 1 (the screen) jumps 2% -> ~25%, the pass to ~7.8 ms (worst ~20-27)
+  and the longest gap to ~22 ms; `SCAN stalled` >20 ms was logged ~1600 times in one session. Whether the matrix
+  (1 kHz timer, `gpio_set_level` x50 a column) or the screen redrawing on every click/step causes it: not measured.
+  A key needs 3 equal scans, so ~60 ms with 20 ms gaps: a very short tap could be lost.
+- The knob's direction: checked 2026-12-16 (in the boom box block): turned right = `KNOB CW`, left = `CCW`, the
+  press registers with the cap (paper spacer). Pressing it mutes a layer on the Layers screen (2026-11-08; it was undo, now BLUE BIRD).
+- SELECT starts the beat at the press, not on a playing loop's bar line: stop the beat
+  under a loop recorded with it and start it again, and they drift apart (seen in the
+  code, 2026-11-03, not reported by the user). The song plans use REPLAY for the
+  breakdown so the beat never stops. A fix: start the beat at the loop's next bar line
+  (the looper would keep its bar length).
+- **Pots jitter at rest** (2026-11-04/05, then not seen): a board restart cleared it each time; suspect, not proven,
+  the LED strip's current on the shared 3V3/GND. `tools/pot_watch.py` flags it. Full log: `docs/HISTORY.md`.
+- **"Plays 3 times normally, the 4th time cuts the beginning"** (2026-11-07): MIDI showed nothing wrong; next time
+  `tools/loop_check.py record` first, then `pw-record` the sink. Details: `docs/HISTORY.md`.
+- No way to put a saved song back on the toy (asked 2026-12-20, "just asking"): the looper would need to take in a
+  ready-made loop; the beats' way down the cable could carry it.
+- No way to save a loop on the toy: a song is captured on the PC (`songs/README.md`)
+  and the capture holds no program changes, so its sounds are assumed.
+- The 1N4148 from the 2026-10-22 test in the `AB0` wire (`docs/wiring.html`,
+  "Diode test"): out or still in? Not confirmed. Two diodes in series on key 5
+  (~0.9 V) may exceed the MCP23017's input-low limit; key 5 played on
+  2026-10-23, so either it's out or it's fine. Update the wiring doc either way.
+- Homebox toy entry (needs the user's OK): the key board is modified, one trace
+  cut and 1N4148s on keys 1, 5, 6, 7, 8, 30, 31, 32 (2026-10-23 to 27).
+- Homebox, needs the user's OK: the WROVER's port is `/dev/ttyUSB0`, CH340
+  (`udevadm` ID_MODEL `USB_Serial`; the DevKit's is `CP2102_USB_to_UART...`),
+  the entry still says "port not checked".
+- Homebox, TFT 1.69" (needs the user's OK): the CS-on-GND result (blank with SPI mode 0).
+- Homebox, toy entry (needs the user's OK, not asked yet): key board
+  314 × 29 (25 wide from 191 on); removed chip board 75.75 × 15, 11.47 tall,
+  three 8-pad tabs, pads 2.52 apart.
+- Main board marking `9105C` is read off a photo only; read it on the board
+  next time the main board is unscrewed (not worth opening it just for this).
+- Button domes: white rubber with a black carbon pill (user's photos
+  2026-10-13, not measured); not in Homebox yet. Low value (every button
+  already works); seeing a dome needs the toy open. Pressed resistance can be
+  read from the breadboard without opening: DevKit USB unplugged, DEMO =
+  GPIO17 + GPIO33, Ω mode.
+
+### Milestones
+0. **Teardown and map** (no changes to the toy). Does it work as bought?
+   Open it; photos of both sides of every board into `docs/teardown/`.
+   Find: the sound chip, the key contacts (rubber domes on PCB pads? a
+   membrane?), how keys and buttons reach the chip (connector, ribbon, how
+   many lines), diodes or not, the battery wiring and on/off switch, the
+   speaker (impedance printed on it?). Write the matrix map to
+   `docs/MATRIX.md` (line → keys), add the physical facts to the toy's
+   Homebox entry.
+1. **Decide with the user**: direction A, B or both; keep the sound chip as
+   a fallback or remove it; how the ESP32 reaches the matrix (cut the
+   lines from the chip, or lift the connector); power (toy's batteries
+   through a regulator, or USB).
+2. **Key scan on the breadboard**: the ESP32 scans the matrix and prints
+   key down/up events over serial. Every key and button verified, chords
+   included (ghosting check).
+3. **Sound / MIDI**: whichever direction was chosen. Direction A done
+   2026-10-13 (MVP: every key and button over WiFi to FluidSynth).
+4. **Inside the toy**: power, mounting, the case closed, the battery life
+   checked.
+
+### Decisions
+Full text of each, and the ones since superseded (the amp and NiMH plan of 2026-10-17, the 1.69" TFT, the printed box
+of 2026-10-30, WALTZ as the Balkan button): `docs/HISTORY.md`.
+- 2026-10-11: the toy's sound chip is out of the loop (its daughterboard desoldered and bagged); the ESP32 reads the
+  key lines itself at 3.3 V.
+- 2026-10-12/13: direction A first (MIDI to FluidSynth + `FluidR3_GM.sf2` on the PC). WiFi instead of BLE (the user's
+  call: BLE dropped and popped notifications); custom UDP + a PC bridge for a fixed ALSA port. Since 2026-12-14 the
+  USB cable alone.
+- 2026-10-22: the 16 key lines go through an MCP23017 (I2C), freeing the pins.
+- 2026-11-03: the PC stays the sound source (no on-chip synth); fix the link instead.
+- 2026-11-03: the user makes simple electronic music (loops, layers, songs), not learning piano. Making parts easier
+  (quantizing, an on-the-beat bass) declined: "no need to make it easier"; timing feedback is welcome.
+- 2026-11-26: the parts live in the stripped boom box (`docs/boombox-and-tape.md`), not a printed box.
+- RESET and boot give full volume (127), the user's ask.
+
 ## 2026-12-19 and 2026-12-20
 
 2026-12-19: Drive per layer (the user: fine), the stuck key chip fix, BLUE BIRD takes back the passes a layer added, Song
