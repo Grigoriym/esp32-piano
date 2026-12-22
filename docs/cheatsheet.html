@@ -181,7 +181,7 @@ label.check { display: flex; gap: 6px; align-items: center; color: var(--muted);
           <tr><td>BLUE BIRD</td><td>Undo: drops the layer being added, or the last layer; the last one left erases the loop</td></tr>
           <tr><td>Screen knob turn</td><td>Next screen: Status, Play, Layers, Beat, Debug, Spectrum, Check. On Layers it first walks down the layers, one per click</td></tr>
           <tr><td>Screen knob press</td><td>On the Layers screen: mutes the highlighted layer, or brings it back. With the beat or metronome on it happens on the next bar line ("mute at bar"); the layer stays in the loop. Muted layers are dim on the LED strip</td></tr>
-          <tr><td>SELECT</td><td>Starts the drum beat of the last style button (BLUES's if none yet); press again to stop. A style button while it plays changes only the keys' sound: the beat (and a loop on it) keeps going. For another beat: SELECT off, the style button, SELECT on. Not recorded by the loop</td></tr>
+          <tr><td>SELECT</td><td>Starts the drum beat of the last style button (BLUES's if none yet); press again to stop. A style button while it plays changes only the keys' sound: the beat (and a loop on it) keeps going. For another beat: SELECT off, the style button, SELECT on. While a loop plays, the beat waits for the loop's next bar line and takes the loop's tempo. Not recorded by the loop</td></tr>
         </table>
       </div>
       <div class="group">

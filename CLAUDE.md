@@ -212,7 +212,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   3rd/5th at the same instant.
 - The key scan runs every ~7 ms, not 2 (worse with the beat on: gaps to ~22 ms, a very short tap could be lost); cause not
   measured. An effect knob turned fast still floods the link.
-- SELECT starts the beat at the press, not on a playing loop's bar line, so they can drift apart.
+- A loop recorded with no beat and no metronome has no bars: SELECT under it starts at the press, at the beat's own tempo.
 - A song can't be put back on the toy, nor a loop saved on it (the beats' way down the cable could carry it).
 - Seen once, watch for it: knobs jittering at rest (`tools/pot_watch.py`); "the 4th time cuts the beginning"
   (`loop_check.py`, then `pw-record`).

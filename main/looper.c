@@ -28,6 +28,12 @@ void looper_set_grid(looper_t *l, int64_t origin_us, int64_t bar_us)
     l->grid_bar_us = bar_us;
 }
 
+int looper_bpm(const looper_t *l)
+{
+    if (l->state != LOOPER_PLAYING || l->bar_us <= 0) return 0;
+    return (int)((4 * 60000000LL + l->bar_us / 2) / l->bar_us); /* 4/4, as every beat */
+}
+
 size_t looper_layers(const looper_t *l)
 {
     return l->n_layers + (l->dubbing ? 1 : 0);
@@ -211,6 +217,7 @@ static void close_loop(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx
     int64_t played = now_us - l->start_us;
     l->n_layers = 1;
     report_full(l, "loop: recording full, its end was dropped", send, ctx);
+    l->bar_us = l->grid_bar_us;
     if (l->grid_bar_us) {
         /* Bars as played: from the first note, which may come mid-bar. */
         int64_t phrase = played - first_note_t(l);

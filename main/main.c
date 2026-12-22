@@ -941,6 +941,7 @@ static void beat_tempo(int64_t now)
         beat_say("tempo: stop the loop", BEAT_NOTE_US);
         return;
     }
+    rhythm.loop_bpm = 0; /* the loop it was started under has stopped: the knob's again */
     size_t style = shown_beat();
     bool again = last && now - last < TEMPO_TURN_US && style == last_style;
     last = now;
@@ -1085,9 +1086,14 @@ static void on_cell(size_t r, size_t c, bool down, void *ctx)
         case KEYMAP_SELECT:
             if (!rhythm.on) { /* the last style's kit: a style button doesn't send it while a beat plays */
                 send_kit(shown_beat());
+                rhythm.loop_bpm = (uint8_t)looper_bpm(&looper);
             }
             rhythm_toggle(&rhythm, shown_beat(), now, send_at, &at);
-            if (rhythm.lock_bpm) rhythm_align(&rhythm, deck_clock.origin_us, deck_clock.bar_us, at);
+            if (rhythm.lock_bpm) {
+                rhythm_align(&rhythm, deck_clock.origin_us, deck_clock.bar_us, at);
+            } else if (rhythm.loop_bpm) {
+                rhythm_align_bar(&rhythm, looper.start_us, looper.bar_us, at);
+            }
             if (rhythm.on) log_beat(rhythm.style);
             break;
         case KEYMAP_STYLE: break; /* the keys' sound only: a playing beat stays as it is */

@@ -9,7 +9,8 @@
 /* SELECT button: a drum beat for each style button, on the drum channel.
  * SELECT starts the beat of the last style picked, or stops it; a style
  * button while it plays switches the beat at the next bar line, so it stays
- * in time. Pure: the caller passes the time.
+ * in time. Under a playing loop the beat starts on the loop's next bar line, at
+ * the loop's tempo. Pure: the caller passes the time.
  *
  * A beat is one bar of steps, a lane per drum: 'x' a hit, 'X' an accented
  * hit, '.' nothing. Each hit stops when the next step starts. */
@@ -60,6 +61,8 @@ typedef struct {
     uint16_t own_set;                /* bit per style and the draft: own has the user's beat for it */
     rhythm_beat_t own[RHYTHM_BEATS]; /* the user's beats, instead of the toy's */
     uint8_t lock_bpm; /* every beat plays at this tempo: the song on a deck's (deck.h); 0: its own */
+    uint8_t
+        loop_bpm; /* the same for a beat started under a playing loop: the loop's tempo, until the beat stops */
 } rhythm_t;
 
 const rhythm_style_t *rhythm_style(size_t style);
@@ -96,6 +99,10 @@ void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send,
 /* Right after rhythm_toggle: the first step the first one at or after from_us on the bars that start at
  * origin_us, so a beat put under a playing song falls in with it instead of starting at the press. */
 void rhythm_align(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_us);
+
+/* The same, but waits for a whole bar: the first step is on the first of those bar lines at or after from_us
+ * (SELECT under a playing loop). */
+void rhythm_align_bar(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_us);
 
 /* Style's beat instead of the one playing, on at the same place in the bar; nothing when none plays. */
 void rhythm_switch(rhythm_t *r, size_t style);

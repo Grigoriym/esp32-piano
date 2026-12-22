@@ -183,6 +183,7 @@ rhythm_style_t rhythm_now(const rhythm_t *r, size_t style)
         s.bpm = b->bpm;
         s.steps = b->steps;
     }
+    if (r->loop_bpm) s.bpm = r->loop_bpm;
     if (r->lock_bpm) s.bpm = r->lock_bpm;
     return s;
 }
@@ -252,6 +253,7 @@ void rhythm_toggle(rhythm_t *r, size_t style, int64_t now_us, midi_send_fn send,
         rhythm_style_t s = rhythm_now(r, style);
         log_style("start", &s, send, ctx);
     } else {
+        r->loop_bpm = 0;
         send(NULL, 0, "beat stop", ctx);
     }
 }
@@ -268,6 +270,14 @@ void rhythm_align(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_u
     int64_t n = (from_us - base + step - 1) / step;
     r->next_us = base + n * step;
     r->step = (size_t)(n % s.steps);
+}
+
+void rhythm_align_bar(rhythm_t *r, int64_t origin_us, int64_t bar_us, int64_t from_us)
+{
+    if (bar_us <= 0) return;
+    int64_t since = from_us - origin_us;
+    int64_t bars = since / bar_us + (since % bar_us > 0);
+    rhythm_align(r, origin_us, bar_us, origin_us + bars * bar_us);
 }
 
 void rhythm_switch(rhythm_t *r, size_t style)

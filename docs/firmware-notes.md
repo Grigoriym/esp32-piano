@@ -393,3 +393,12 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
 - **VOLUME and TONE hopped at rest** (tone 52, 55, 52, 57... hundreds of times an evening): the readings were not
   smoothed. `slider.c`, ~80 ms behind the hand.
 - DEMO follows the VOLUME slider.
+
+## SELECT under a playing loop (2026-12-22)
+
+- The beat started at the press, at its own tempo, so it ran apart from the loop. Now it waits for the loop's next bar line
+  (`rhythm_align_bar`) and plays at the loop's tempo (`rhythm.loop_bpm`), also a beat made at another one, until it stops.
+- The loop keeps the bar it was closed with (`looper.bar_us`, `looper_bpm`): the grid follows whatever runs now, so it can't
+  be asked later. Recorded with no beat and no metronome it has none: SELECT starts at the press, as before.
+- With a stopped loop a new beat has its own tempo (the next song's). A playing deck's tempo and place go first. The tempo
+  knob on RADIO, once the loop has stopped, gives the beat its own tempo back.

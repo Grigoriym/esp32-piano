@@ -190,6 +190,36 @@ static void test_a_deck_sets_the_tempo_and_the_place(void)
     TEST_ASSERT_EQUAL(rhythm_style(0)->bpm, rhythm_now(&r, 0).bpm);
 }
 
+/* SELECT under a playing loop: at the loop's tempo, from its next bar line on, and still on it minutes later. */
+static void test_a_beat_under_a_loop_starts_on_its_bar_line(void)
+{
+    for (size_t style = 0; style < RHYTHM_STYLES; style++) {
+        r = (rhythm_t){.loop_bpm = 124};
+        rhythm_style_t s = rhythm_now(&r, style);
+        TEST_ASSERT_EQUAL(124, s.bpm);
+        const int64_t bar = rhythm_bar_steps(&s) * rhythm_step_us(&s);
+        const int64_t loop = 7000;
+        rhythm_toggle(&r, style, 0, midi_rec, &rec);
+        rhythm_align_bar(&r, loop, bar, loop + bar + 1); /* just past a line: the next one */
+        TEST_ASSERT_EQUAL_INT64(loop + 2 * bar, r.next_us);
+        TEST_ASSERT_EQUAL(0, r.step);
+        rhythm_align_bar(&r, loop, bar, loop + 2 * bar); /* right on one: that one */
+        TEST_ASSERT_EQUAL_INT64(loop + 2 * bar, r.next_us);
+        rhythm_align_bar(&r, loop, bar, loop - bar / 2); /* a loop still to start */
+        TEST_ASSERT_EQUAL_INT64(loop, r.next_us);
+        rec.n = 0;
+        rhythm_tick(&r, loop - 1, midi_rec, &rec);
+        TEST_ASSERT_EQUAL(0, rec.n); /* quiet until then */
+        for (int i = 0; i < 100 * rhythm_bar_steps(&s); i++) {
+            rhythm_tick(&r, r.next_us, midi_rec, &rec);
+            rec.n = 0;
+        }
+        TEST_ASSERT_EQUAL_INT64(loop + 100 * bar, r.next_us);
+        rhythm_toggle(&r, style, 0, midi_rec, &rec); /* stopped: its own tempo again */
+        TEST_ASSERT_EQUAL(rhythm_style(style)->bpm, rhythm_now(&r, style).bpm);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -202,5 +232,6 @@ int main(void)
     RUN_TEST(test_silent_once_stopped);
     RUN_TEST(test_edm_beat_is_loud);
     RUN_TEST(test_a_deck_sets_the_tempo_and_the_place);
+    RUN_TEST(test_a_beat_under_a_loop_starts_on_its_bar_line);
     return UNITY_END();
 }

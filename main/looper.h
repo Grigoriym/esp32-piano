@@ -79,10 +79,11 @@ typedef struct {
         int32_t t_us; /* from dub_base_us; <0: before it */
         uint8_t msg[3];
     } dub[LOOPER_DUB_EVENTS];
-    int64_t dub_base_us;                   /* the pass start nearest the RECORD that began the layer */
-    bool full;                             /* a take ran out of room: its end was dropped */
-    int64_t dub_end_us;                    /* RECORD before its pass end: records on to it; 0 none */
-    uint32_t length_us;                    /* 0: no loop */
+    int64_t dub_base_us; /* the pass start nearest the RECORD that began the layer */
+    bool full;           /* a take ran out of room: its end was dropped */
+    int64_t dub_end_us;  /* RECORD before its pass end: records on to it; 0 none */
+    uint32_t length_us;  /* 0: no loop */
+    int64_t bar_us;      /* its bars, the grid's when it was closed; 0: recorded without one */
     uint32_t length_before[LOOPER_LAYERS]; /* the loop's length before each layer was added (undo) */
     uint8_t program[LOOPER_LAYERS];        /* each layer's keys' instrument */
     uint8_t program_due;                   /* bit per layer: program change still to send */
@@ -137,6 +138,9 @@ void looper_pot(looper_t *l, int64_t now_us, int pot, uint8_t level);
 /* Call often (every scan): sends what is due by now_us. Each message's own time
  * is in l->due_us while it is sent. */
 void looper_tick(looper_t *l, int64_t now_us, midi_send_fn send, void *ctx);
+
+/* The playing loop's tempo; 0: none plays, or it isn't in bars. */
+int looper_bpm(const looper_t *l);
 
 /* Layers in the loop, the one being added included. */
 size_t looper_layers(const looper_t *l);

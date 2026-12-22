@@ -839,6 +839,30 @@ static void test_a_full_loop_keeps_room_for_the_last_note_off(void)
     TEST_ASSERT_EQUAL(LOOPER_PLAYING, l.state);
 }
 
+/* The loop's own tempo, for a beat started under it: the grid may be gone or another's by then. */
+static void test_a_loop_knows_its_tempo(void)
+{
+    for (int bpm = 60; bpm <= 200; bpm++) {
+        const int64_t bar = 60000000LL / (bpm * 4) * 16; /* as the beat's steps make it */
+        looper_init(&l);
+        looper_set_grid(&l, 0, bar);
+        looper_record(&l, 0, midi_rec, &rec);
+        note(bar, KEY_CH, 60, true);
+        note(bar + 1000, KEY_CH, 60, false);
+        TEST_ASSERT_EQUAL(0, looper_bpm(&l));
+        looper_record(&l, 3 * bar, midi_rec, &rec);
+        looper_set_grid(&l, 0, 0);
+        TEST_ASSERT_EQUAL(bpm, looper_bpm(&l));
+        looper_replay(&l, 4 * bar, midi_rec, &rec);
+        TEST_ASSERT_EQUAL(0, looper_bpm(&l)); /* stopped */
+        rec.n = 0;
+    }
+    looper_clear(&l, midi_rec, &rec);
+    record_one_note(); /* no beat, no metronome: no bars */
+    TEST_ASSERT_EQUAL(LOOPER_PLAYING, l.state);
+    TEST_ASSERT_EQUAL(0, looper_bpm(&l));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -892,6 +916,7 @@ int main(void)
     RUN_TEST(test_pots_left_alone_add_nothing);
     RUN_TEST(test_the_first_layer_keeps_its_pot_moves_without_moving_its_start);
     RUN_TEST(test_clear_forgets_the_loop);
+    RUN_TEST(test_a_loop_knows_its_tempo);
     RUN_TEST(test_a_full_loop_keeps_room_for_the_last_note_off);
     return UNITY_END();
 }
