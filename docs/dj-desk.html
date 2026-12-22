@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The DJ Desk</title>
+<style>
+:root{--bg:#f6f7fb;--panel:#fff;--ink:#1c2240;--muted:#5b6283;--line:#d9dcea;--a:#2e6bd8;--b:#d8343a;--ok:#2f9e57;--try:#c98a00;--free:#8a90ab;--key:#f5c518;--desk:#eceef6}
+@media(prefers-color-scheme:dark){:root{--bg:#12152a;--panel:#1b1f3a;--ink:#e8eaf6;--muted:#a2a8c8;--line:#2f3558;--a:#77a4ff;--b:#ff6b70;--ok:#5fd18a;--try:#f0b840;--free:#7f86a8;--desk:#242949;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Nunito,system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:34px}
+h1,h2,h3{font-family:Fredoka,Nunito,system-ui,sans-serif;margin:0;line-height:1.2}h1{font-size:2.3rem}h2{font-size:1.45rem;margin-bottom:12px}h3{font-size:1.05rem}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.steps .box{display:flex;flex-direction:column;gap:6px}
+.steps svg{width:100%;height:64px;display:block}
+.mix{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.deck{display:flex;flex-direction:column;gap:10px}
+.deck.a h3{color:var(--a)}.deck.b h3{color:var(--b)}
+label{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;font-size:.92rem}input[type=range]{width:100%}
+.a input{accent-color:var(--a)}.b input{accent-color:var(--b)}
+button{font:700 .95rem Nunito,system-ui,sans-serif;border:0;border-radius:999px;padding:9px 16px;background:var(--key);color:#3a2c00;cursor:pointer}
+button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.beats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.beats i{height:14px;border-radius:4px;background:var(--line)}
+.a .beats i.on{background:var(--a)}.b .beats i.on{background:var(--b)}
+#say{min-height:3em;margin-top:12px}
+#desk{width:100%;display:block}#desk .c{cursor:pointer}#desk .c:focus{outline:none}#desk text{font:600 15px Nunito,system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+#desk .c .s{stroke-width:4;fill:var(--panel)}#desk .c.sel .s{fill:var(--key)}#desk .c.sel text{fill:#3a2c00}
+.ok{stroke:var(--ok)}.try{stroke:var(--try)}.free{stroke:var(--free)}
+.leg{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 10px}.leg i{display:inline-block;width:13px;height:13px;border-radius:4px;border:3px solid;margin-right:6px;vertical-align:-2px}
+#info{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:12px}#info h3{grid-column:1/-1;font-size:1.2rem}#info b{display:block;color:var(--muted);font-size:.85rem}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.opts .box{display:flex;flex-direction:column;gap:8px}ul,ol{margin:0;padding-left:20px}
+@media(max-width:760px){.steps{grid-template-columns:1fr 1fr}.mix,.opts,#info{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<header><h1>The DJ desk</h1><p class="muted">What people do with two decks, then what yours could do for the piano.</p></header>
+
+<section><h2>1. The idea: the music never stops</h2>
+<p style="margin-bottom:12px">A deck is a player for one song. While the room hears deck A, the DJ gets the next song ready on deck B, then slides from one to the other with the beats lined up.</p>
+<div class="steps">
+<div class="box"><svg viewBox="0 0 200 64"><rect x="0" y="6" width="200" height="22" rx="5" fill="var(--a)"/><rect x="0" y="36" width="200" height="22" rx="5" fill="none" stroke="var(--b)" stroke-dasharray="5 4"/></svg><h3>A plays, B gets ready</h3><p class="muted">Pick the next song and find its first beat. Only the DJ hears B, in headphones.</p></div>
+<div class="box"><svg viewBox="0 0 200 64"><g fill="var(--a)"><rect x="8" y="6" width="10" height="22"/><rect x="58" y="6" width="10" height="22"/><rect x="108" y="6" width="10" height="22"/><rect x="158" y="6" width="10" height="22"/></g><g fill="var(--b)"><rect x="8" y="36" width="10" height="22"/><rect x="58" y="36" width="10" height="22"/><rect x="108" y="36" width="10" height="22"/><rect x="158" y="36" width="10" height="22"/></g></svg><h3>Match the beats</h3><p class="muted">Same tempo, kicks on top of each other. Sync does the tempo; the wheel nudges the rest.</p></div>
+<div class="box"><svg viewBox="0 0 200 64"><path d="M0 6H120L200 28H0Z" fill="var(--a)"/><path d="M0 58L80 36H200V58Z" fill="var(--b)"/></svg><h3>Swap the bass, then fade</h3><p class="muted">Two basses at once sound muddy. Bass down on A, up on B, then move the crossfader.</p></div>
+<div class="box"><svg viewBox="0 0 200 64"><rect x="0" y="6" width="200" height="22" rx="5" fill="none" stroke="var(--a)" stroke-dasharray="5 4"/><rect x="0" y="36" width="200" height="22" rx="5" fill="var(--b)"/></svg><h3>Now B plays, A is free</h3><p class="muted">Load the next song on A and do it again, the other way.</p></div>
+</div></section>
+
+<section><h2>2. Try it here</h2>
+<div class="box"><div class="row" style="margin-bottom:14px"><button id="auto">Show me a mix</button><span class="muted">or press Play on both and move things yourself</span></div>
+<div class="mix">
+<div class="deck a"><h3>Deck A, <span id="bpmA"></span> bpm</h3><div class="beats" id="beatsA"><i></i><i></i><i></i><i></i></div><div class="row"><button id="playA">Play</button></div><label>Bass<input type="range" id="bassA" min="0" max="100" value="100"></label><label>Volume<input type="range" id="volA" min="0" max="100" value="100"></label></div>
+<div class="deck" style="justify-content:flex-end"><h3 style="text-align:center">Crossfader</h3><input type="range" id="x" min="0" max="100" value="0" aria-label="Crossfader"><div class="row muted" style="justify-content:space-between"><span>only A</span><span>both</span><span>only B</span></div></div>
+<div class="deck b"><h3>Deck B, <span id="bpmB"></span> bpm</h3><div class="beats" id="beatsB"><i></i><i></i><i></i><i></i></div><div class="row"><button id="playB">Play</button><button id="sync">Sync</button></div><label>Bass<input type="range" id="bassB" min="0" max="100" value="100"></label><label>Volume<input type="range" id="volB" min="0" max="100" value="100"></label></div>
+</div><p id="say" aria-live="polite">Worth hearing: play both without Sync, crossfader in the middle. The kicks drift apart. Then press Sync.</p></div></section>
+
+<section><h2>3. Your desk, control by control</h2>
+<div class="box"><div class="leg"><span><i class="ok" style="border-color:var(--ok)"></i>works on the piano, you tried it</span><span><i style="border-color:var(--try)"></i>set up, not tried yet</span><span><i style="border-color:var(--free)"></i>free</span></div>
+<svg id="desk" viewBox="0 0 1420 985" role="group" aria-label="The desk from above. Click a control."></svg>
+<div id="info" aria-live="polite"></div></div></section>
+
+<section><h2>4. What we could do with it</h2><div class="opts">
+<div class="box"><h3>1. Real DJing, in Mixxx</h3><p>Two music files, the way DJs do it. Mixxx is on your PC and you already tried both decks in it.</p><p class="muted">Nothing to build. The piano is not part of it: Mixxx and the piano can't use the desk at the same time.</p></div>
+<div class="box"><h3>2. DJ your own songs</h3><p>Song #13 on deck A, Song #14 on deck B, mixed with the crossfader, and you play the keys on top.</p><p class="muted">Your songs are notes, not recordings, so any tempo can match any other without changing the pitch. The style-button songs also share the same 7 notes, so they should fit together. The biggest build: the PC has to play saved songs, one per deck.</p></div>
+<div class="box"><h3>3. Mix the loop you're building</h3><p>What it does today, finished: a fader or knob per layer, pads for mutes, crossfader between layers 1-2 and 3-4.</p><p class="muted">A small build. Best for one song growing and shrinking, not for going from one song to another.</p></div>
+</div>
+<div class="box" style="margin-top:14px"><h3>Suggested order</h3><ol><li>Real DJing for one evening, to feel what two decks are for.</li><li>Then DJing your own songs, if you liked it. The layer faders and pads can stay for the live loop.</li></ol></div></section>
+
+<section><h2>5. A first mix in Mixxx</h2><div class="box"><ol>
+<li>Stop the piano: right-click <b>Chicco Piano</b> in the app menu, <b>Stop</b>. It holds the desk otherwise.</li>
+<li>Plug in the desk, open Mixxx.</li>
+<li>Pick two songs with a steady beat and close tempos (house or techno, within about 5 bpm).</li>
+<li>Select one, press <b>Load A</b>. Select the other, press <b>Load B</b>.</li>
+<li>Crossfader fully left, both volume faders up. Press <b>▶‖</b> on deck A.</li>
+<li>Bass knob on deck B down.</li>
+<li>Near the end of A, press <b>▶‖</b> on deck B on a "one", then <b>Sync</b> on deck B.</li>
+<li>Crossfader slowly to the middle.</li>
+<li>Swap the bass: A's down, B's up.</li>
+<li>Crossfader fully right. That was a mix.</li></ol>
+<p class="muted" style="margin-top:10px">Hearing deck B only in headphones needs a second sound output, since the desk has no sound card. Skip it the first time.</p></div></section>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+/* ---- the little two-deck mixer ---- */
+let ctx, master, noise, timer, autoRun = 0;
+const START = {A: 124, B: 130};
+const decks = {
+  A: {bpm: 124, on: false, step: 0, next: 0, bass: [45,0,0,45, 0,0,45,0, 41,0,0,41, 0,0,43,0], tune: [69,72,76], lead: 'sawtooth', shown: []},
+  B: {bpm: 130, on: false, step: 0, next: 0, bass: [0,0,33,45, 0,0,33,45, 0,0,36,48, 0,0,31,43], tune: [76,81,84], lead: 'square', shown: []},
+};
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+function setup() {
+  if (ctx) { ctx.resume(); return; }
+  ctx = new AudioContext();
+  master = ctx.createDynamicsCompressor(); master.connect(ctx.destination);
+  noise = ctx.createBuffer(1, ctx.sampleRate / 10, ctx.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  for (const k in decks) {
+    const dk = decks[k];
+    dk.in = ctx.createGain();
+    dk.low = ctx.createBiquadFilter(); dk.low.type = 'lowshelf'; dk.low.frequency.value = 220;
+    dk.out = ctx.createGain(); dk.in.connect(dk.low).connect(dk.out).connect(master);
+  }
+  levels(); timer = setInterval(schedule, 25);
+}
+function levels() {
+  if (!ctx) return;
+  const x = $('x').value / 100, side = {A: Math.min(1, 2 - 2 * x), B: Math.min(1, 2 * x)};
+  for (const k in decks) {
+    decks[k].out.gain.setTargetAtTime($('vol' + k).value / 100 * side[k] * .45, ctx.currentTime, .02);
+    decks[k].low.gain.setTargetAtTime(($('bass' + k).value / 100 - 1) * 40, ctx.currentTime, .02);
+  }
+}
+function tone(dk, t, type, f, len, vol, f2) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + .09);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(dk.in); o.start(t); o.stop(t + len);
+}
+function hit(dk, k, s, t) {
+  if (s % 4 === 0) { tone(dk, t, 'sine', 150, .28, .9, 48); dk.shown.push([t, s / 4]); }
+  if (s % 4 === 2) {
+    const n = ctx.createBufferSource(), g = ctx.createGain(), h = ctx.createBiquadFilter();
+    n.buffer = noise; h.type = 'highpass'; h.frequency.value = 7000; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .06);
+    n.connect(h).connect(g).connect(dk.in); n.start(t);
+  }
+  if (dk.bass[s]) tone(dk, t, 'triangle', hz(dk.bass[s]), .16, .6);
+  if (k === 'A' ? s % 8 === 2 : s % 2 === 0) k === 'A' ? dk.tune.forEach(n => tone(dk, t, dk.lead, hz(n - 12), .3, .07)) : tone(dk, t, dk.lead, hz(dk.tune[s / 2 % 3]), .12, .06);
+}
+function schedule() {
+  for (const k in decks) {
+    const dk = decks[k];
+    if (dk.on && dk.next < ctx.currentTime - .2) dk.next = ctx.currentTime + .05; // a tab that slept
+    while (dk.on && dk.next < ctx.currentTime + .12) { hit(dk, k, dk.step, dk.next); dk.step = (dk.step + 1) % 16; dk.next += 15 / dk.bpm; }
+  }
+}
+function play(k, on) { setup(); const d = decks[k]; d.on = on; d.shown = []; if (on) { d.step = 0; d.next = ctx.currentTime + .06; } text(); }
+function sync() { setup(); const a = decks.A, b = decks.B; b.bpm = a.bpm; if (a.on && b.on) { b.step = a.step; b.next = a.next; } text(); }
+function text() { for (const k in decks) { $('bpm' + k).textContent = decks[k].bpm; $('play' + k).textContent = decks[k].on ? 'Stop' : 'Play'; } }
+function lights() {
+  if (ctx) for (const k in decks) {
+    const d = decks[k]; let b = -1;
+    while (d.shown.length > 1 && d.shown[1][0] <= ctx.currentTime) d.shown.shift();
+    if (d.on && d.shown.length && d.shown[0][0] <= ctx.currentTime) b = d.shown[0][1];
+    [...$('beats' + k).children].forEach((e, i) => e.classList.toggle('on', i === b));
+  }
+  requestAnimationFrame(lights);
+}
+function slide(id, to, ms, run) {
+  const from = +$(id).value, t0 = performance.now();
+  return new Promise(done => { const h = setInterval(() => {
+    if (run !== autoRun) { clearInterval(h); return done(); }
+    const p = Math.min(1, (performance.now() - t0) / ms); $(id).value = from + (to - from) * p; levels();
+    if (p === 1) { clearInterval(h); done(); } }, 30); });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function stopAuto() { autoRun++; $('auto').textContent = 'Show me a mix'; }
+async function auto() {
+  if ($('auto').textContent === 'Stop') { stopAuto(); play('A', false); play('B', false); $('say').textContent = 'Stopped.'; return; }
+  const run = ++autoRun; $('auto').textContent = 'Stop'; const live = () => run === autoRun, say = t => $('say').textContent = t;
+  play('B', false); $('x').value = 0; $('bassA').value = 100; $('bassB').value = 0; $('volA').value = $('volB').value = 100; levels();
+  decks.B.bpm = START.B; play('A', true); say('Deck A plays alone. Crossfader fully left.');
+  await wait(5000); if (!live()) return;
+  play('B', true); sync(); say("Deck B starts, synced to A. You can't hear it yet, and its bass is down.");
+  await wait(4000); if (!live()) return;
+  say('Crossfader to the middle: B comes in over A.'); await slide('x', 50, 5000, run); await wait(3000); if (!live()) return;
+  say('Bass swap: A down, B up.'); await Promise.all([slide('bassA', 0, 600, run), slide('bassB', 100, 600, run)]); await wait(5000); if (!live()) return;
+  say('Crossfader to the right: A leaves.'); await slide('x', 100, 5000, run); if (!live()) return;
+  play('A', false); say('Only B now. Deck A is free for the next song.'); await wait(5000); if (!live()) return;
+  play('B', false); stopAuto();
+}
+for (const k of ['A', 'B']) $('play' + k).onclick = () => { stopAuto(); play(k, !decks[k].on); };
+$('sync').onclick = () => { stopAuto(); sync(); };
+$('auto').onclick = auto;
+for (const id of ['x', 'volA', 'volB', 'bassA', 'bassB']) $(id).oninput = () => { stopAuto(); levels(); };
+text(); requestAnimationFrame(lights);
+
+/* ---- the desk: [shape, x, y, w or r, label, state, name, what DJs do, on the piano now, idea for own songs] ---- */
+const D = [];
+const add = (...c) => D.push(c);
+const DECK = [['A', 0, 1], ['B', 1129, 2]];
+for (const [k, dx, n] of DECK) {
+  const L = k === 'A', px = L ? 0 : 674;
+  add('btn', 138 + dx, 102, 78, '♪', 'free', `Master Tempo ♪, deck ${k}`, 'Keeps the song in its key when its tempo changes.', 'Nothing.', 'Not needed: notes keep their pitch at any tempo.');
+  add('knob', 138 + dx, 198, 38, '', 'free', `Pitch knob, deck ${k}`, "Sets the song's tempo, to match the other deck by hand.", 'Nothing.', `Deck ${k}'s tempo.`);
+  add('btn', 83 + dx, 300, 78, '−', 'free', `Pitch Bend −, deck ${k}`, 'Hold: the song runs a little slower, so its beat slips back into line.', 'Nothing.', 'Not needed: the PC can start both decks on the beat.');
+  add('btn', 194 + dx, 300, 78, '+', 'free', `Pitch Bend +, deck ${k}`, 'Hold: the song runs a little faster, so its beat catches up.', 'Nothing.', 'Not needed: the PC can start both decks on the beat.');
+  add('btn', 138 + dx, 384, 78, 'Sync', 'try', `Sync, deck ${k}`, "Gives this song the other deck's tempo.", 'Undo the last layer (BLUE BIRD).', `Deck ${k} takes the other deck's tempo.`);
+  add('btn', 366 + px, 102, 78, 'Shift', 'free', `Shift, deck ${k}`, 'Hold it and pads 1-4 become 5-8.', 'Nothing by itself.', 'Hold: the pads get a second job.');
+  [[310,189],[421,189],[310,272],[421,272]].forEach(([x, y], i) => add('btn', x + px, y, 78, i + 1, L ? (i ? 'try' : 'ok') : (i === 0 ? 'ok' : i === 1 ? 'try' : 'free'),
+    `Pad ${i + 1}, deck ${k}`, 'Repeats a short piece of the song (a loop), to stretch a good moment; with Shift, effects.',
+    L ? `Mutes loop layer ${i + 1}, or brings it back, on the bar.` : ['Beat on / off (SELECT).', 'Metronome on / off (FROG).', 'Nothing.', 'Nothing.'][i],
+    `Layer ${i + 1} of deck ${k}'s song on / off.`));
+  add('btn', 310 + px, 384, 78, '◀◀', 'free', `Back ◀◀, deck ${k}`, 'Moves back in the song.', 'Nothing.', `Previous song on deck ${k}.`);
+  add('btn', 421 + px, 384, 78, '▶▶', 'free', `Forward ▶▶, deck ${k}`, 'Moves forward in the song.', 'Nothing.', `Next song on deck ${k}.`);
+  add('jog', L ? 265 : 1141, 647, 180, '', 'ok', `Jog wheel, deck ${k}`, 'Nudges the song to line up the beats, like a finger on a record. With Scratch on: scratching.', 'Bends the keys you play up or down, back when you let go.', 'Stay as it is: bend on the live keys.');
+  add('btn', L ? 113 : 1152, 892, 78, 'CUE', 'try', `CUE, deck ${k}`, "Remembers a starting point (the first beat) and jumps back to it, so the song starts exactly there.", "Loop stop / play (REPLAY).", `Deck ${k} back to its first bar.`);
+  add('btn', L ? 255 : 1294, 892, 78, '▶‖', 'ok', `▶‖, deck ${k}`, 'Starts and stops the song.', 'RECORD.', `Deck ${k}'s song starts on the next bar, or stops. RECORD would stay on the piano.`);
+  const cx = L ? 535 : 872;
+  [['Treble', 102], ['Medium', 231], ['Bass', 360]].forEach(([t, y]) => add('knob', cx, y, 42, '', t === 'Bass' ? 'try' : 'free', `${t} knob, deck ${k}`,
+    {Treble: 'Turns the hats and sparkle up or down.', Medium: 'Turns voices and melodies up or down.', Bass: 'Turns the kick and bass up or down. The important one: only one deck should have bass at a time.'}[t],
+    t === 'Bass' ? `Loop layer ${L ? 3 : 4}'s level.` : 'Nothing.', `The same as for DJs, on deck ${k}'s song.`));
+  add('btn', cx, 455, 78, '🎧', 'free', `Headphones, deck ${k}`, 'Only the DJ hears this deck, to prepare the next song.', 'Nothing.', 'The same, if the PC plays to the speakers and to the headset.');
+  add('fader', L ? 545 : 862, 647, 270, '', L ? 'ok' : 'try', `Volume fader, deck ${k}`, "The song's loudness. Usually up; the crossfader does the switching.", `Loop layer ${n}'s level.`, `Deck ${k}'s loudness.`);
+}
+add('btn', 645, 102, 78, 'Scratch', 'free', 'Scratch', 'Makes the jog wheels grab the song like a real record.', 'Nothing.', 'Free.');
+add('btn', 762, 102, 78, 'Automix', 'free', 'Automix', 'The program mixes the songs by itself.', 'Nothing.', 'The mix from part 2, done for you over 8 bars.');
+add('btn', 703, 197, 78, '▲', 'free', 'Up ▲', 'Moves up in the song list.', 'Nothing.', 'Up in the list of your songs.');
+add('btn', 703, 365, 78, '▼', 'free', 'Down ▼', 'Moves down in the song list.', 'Nothing.', 'Down in the list of your songs.');
+add('btn', 627, 281, 78, 'Folder', 'free', 'Folder', 'Jumps to the list of folders.', 'Nothing.', 'Free.');
+add('btn', 780, 281, 78, 'Files', 'free', 'Files', 'Jumps to the list of songs.', 'Nothing.', 'Free.');
+add('btn', 645, 455, 78, 'Load A', 'free', 'Load A', 'Puts the chosen song on deck A.', 'Nothing.', 'The chosen song on deck A.');
+add('btn', 762, 455, 78, 'Load B', 'free', 'Load B', 'Puts the chosen song on deck B.', 'Nothing.', 'The chosen song on deck B.');
+add('cross', 703, 853, 260, '', 'try', 'Crossfader', 'Left: only deck A. Middle: both. Right: only deck B. This is the mix.', 'Left: layers 1-2 only. Middle: all. Right: layers 3-4 only.', 'From one of your songs to the other.');
+
+const svg = $('desk');
+let out = '<rect x="6" y="6" width="1408" height="960" rx="30" fill="var(--desk)" stroke="var(--line)" stroke-width="3"/>';
+const lab = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" style="fill:var(--muted)">${t}</text>`;
+out += lab(138, 257, 'Pitch') + lab(1267, 257, 'Pitch') + lab(138, 348, 'Pitch Bend') + lab(1267, 348, 'Pitch Bend');
+for (const x of [535, 872]) out += lab(x, 163, 'Treble') + lab(x, 292, 'Medium') + lab(x, 421, 'Bass');
+out += '<text x="60" y="500" style="font-size:34px;fill:var(--a)">A</text><text x="1335" y="500" style="font-size:34px;fill:var(--b)">B</text>';
+D.forEach(([shape, x, y, w, t, st, name], i) => {
+  let s;
+  if (shape === 'btn') s = `<rect class="s ${st}" x="${x - w / 2}" y="${y - 22}" width="${w}" height="44" rx="8"/><text x="${x}" y="${y + 6}" text-anchor="middle">${t}</text>`;
+  else if (shape === 'knob') s = `<circle class="s ${st}" cx="${x}" cy="${y}" r="${w}"/><path class="${st}" d="M${x} ${y - 8}V${y - w + 8}" stroke-width="5"/>`;
+  else if (shape === 'jog') s = `<circle class="s ${st}" cx="${x}" cy="${y}" r="${w}"/><circle class="${st}" cx="${x}" cy="${y}" r="${w - 32}" fill="none" stroke-width="2"/><circle class="${st}" cx="${x + 90}" cy="${y}" r="32" fill="none" stroke-width="3"/>`;
+  else if (shape === 'fader') s = `<rect class="s ${st}" x="${x - 9}" y="${y - w / 2}" width="18" height="${w}" rx="9"/><rect class="s ${st}" x="${x - 46}" y="${y - 25}" width="92" height="50" rx="8"/>`;
+  else s = `<rect class="s ${st}" x="${x - w / 2}" y="${y - 9}" width="${w}" height="18" rx="9"/><rect class="s ${st}" x="${x - 25}" y="${y - 46}" width="50" height="92" rx="8"/>`;
+  out += `<g class="c" data-i="${i}" tabindex="0" role="button" aria-label="${name}">${s}</g>`;
+});
+svg.innerHTML = out;
+function show(i) {
+  const [, , , , , st, name, dj, now, idea] = D[i];
+  svg.querySelectorAll('.c').forEach(e => e.classList.toggle('sel', +e.dataset.i === i));
+  $('info').innerHTML = `<h3>${name}</h3><p><b>DJs use it for</b>${dj}</p><p><b>On the piano now${st === 'try' ? ' (not tried yet)' : ''}</b>${now}</p><p><b>If you DJ your own songs (idea)</b>${idea}</p>`;
+}
+svg.onclick = e => { const g = e.target.closest('.c'); if (g) show(+g.dataset.i); };
+svg.onkeydown = e => { const g = e.target.closest('.c'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show(+g.dataset.i); } };
+show(D.findIndex(c => c[6] === 'Crossfader'));
+</script></body></html>

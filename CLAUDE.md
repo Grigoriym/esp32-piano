@@ -24,6 +24,7 @@ Keep this file short: rules, traps in a line, the current state. Stories, dates 
 | `docs/key-board-notes.md`, `docs/MATRIX.md`, `docs/key-board-map.html` | the key board: read before testing keys or chords or opening the toy |
 | `docs/boombox-and-tape.md`, `docs/boombox-base.html`, `docs/recorder-wiring.html`, `docs/tape-ideas.html` | boom box, tape recorders |
 | `docs/screen-holder.html`, `enclosure/` | printed parts, `enclosure/pages/caliper.html` = sizes inside the toy |
+| `docs/dj-desk.html` | how DJs use two decks, every Hercules control (now / idea), the three options offered |
 | `docs/how-scan-works.html` | the key scan and ghosts, animated |
 | `docs/HISTORY.md` | old states, decisions, closed items |
 | `archive/` | finished try-outs and dropped plans; nothing uses them |
@@ -155,8 +156,8 @@ beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, S
 the loop growing it, `docs/live.html`.
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
 that builds a beat step by step with sound (steps as boxes in a row); later effects Crush, Echo amount.
-**The DJ desk topic waits for the user** ("I will notify about DJ"): how DJs use two decks, then each control of the
-Hercules and what it could do here; simply first, a local page.
+**DJ desk (2026-12-22):** explained in `docs/dj-desk.html`; offered: 1 real DJing in Mixxx (stop the service first, it holds the
+desk), 2 DJ the saved songs (one per deck, played by the PC), 3 finish the layer mixing. Suggested 1, then 2; the user picks.
 
 - **Style buttons** (all EDM: A natural minor, 7 keys an octave, key 1 = A1; RESET gives the chromatic piano): SLOW ROCK
   techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124, DISCO `MONDAY` "Eighties" 130, MARCH industrial 150, WALTZ
