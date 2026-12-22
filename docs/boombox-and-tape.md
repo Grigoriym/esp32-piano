@@ -180,3 +180,20 @@ resistors: the firmware keeps the signal tiny instead. Wiring: `docs/recorder-wi
 - Next (not said by the user): the SL 53 (needs a belt), the boom box strip. Offered: any file the user names.
 - `pkill -f tape_play.py` from a command that contains that text kills its own shell: use TaskStop or `pgrep -f 'tape_pla[y]'`.
 
+
+**TA7668 preamp, first power (2026-12-22):** tested alone on the PeakTech, 15 V. Order of the plan: preamp alone with
+headphones, then a separate ESP32 (not the piano's S3) listening to it, the motor's MOSFET later.
+- Middle pin of `IN` and of `OUT` = ground (0 Ohm to the middle leg of the regulator, a `TA7808S`, 8 V).
+- **The board stays dead (0 A) until the two `K` pins of the 4-pin `DJ` connector are joined**: the supply goes through
+  them on its way to the rectifier (likely meant for the deck's switch; `DJ` likely = motor, its other 2 pins not measured).
+- With `K`-`K` joined: a short jump at switch-on (~0.05 A), then a steady 0.011 A; 8.03 V after the regulator.
+- The blue supply terminal was replaced by the user (one screw of the original didn't clamp).
+- `OUT`'s outer pins: 1.2 V right after switch-on, falling steadily (output capacitors draining into the meter).
+- Photos: `docs/teardown/boombox/2026-12-22-*`.
+**The deck's heads (2026-12-22, the photos):** the metal head in the middle has red + white and the cable's shield on the
+frame: it plays. The cream plastic head beside it has the thin red + brown pair: likely the erase head, leave it off.
+The user desoldered the old wires (the photos show where they were); the motor's wire is unchanged.
+**Next (the user: tomorrow):** PSU off; playing head: one pin -> either outer pin of `IN`, the other pin **and** the
+metal frame -> `IN`'s middle pin (which head pin is which doesn't matter; ~2 s per joint, short wires or the old shielded
+cable). `K`-`K` stays joined. Then headphones on `OUT` (asked, not answered: a 3.5 mm socket or an old audio cable?),
+then a tape with the motor on its own supply (white `+`, 5-6 V), then the ESP32.
