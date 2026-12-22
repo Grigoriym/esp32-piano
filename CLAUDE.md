@@ -166,8 +166,8 @@ the loop growing it, `docs/live.html`.
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
 that builds a beat step by step with sound (steps as boxes in a row); later effects Crush, Echo amount.
 **Decks MVP (2026-12-22, the user's idea: make song B while the desk plays song A; everyone hears both for now):** built,
-flashed. The user's first Load A (4 bars) went through, no late notes in the logs; **how it sounded, song B, ▶‖, the EQ
-and the crossfader: not heard from the user yet, ask.** Steps: `docs/dj-desk.html` part 4. Later: song B in the headset
+flashed. The user loaded A and B (4 bars each, 124 bpm) and was given the mix steps (EQ, bass swap, crossfader, ▶‖):
+"seems fine", no details on single controls. Steps: `docs/dj-desk.html` part 4. Later: song B in the headset
 only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, last section.
 
 - **Style buttons** (all EDM: A natural minor, 7 keys an octave, key 1 = A1; RESET gives the chromatic piano): SLOW ROCK
