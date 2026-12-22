@@ -103,11 +103,11 @@
 #define USE_WIFI        0     /* 0: MIDI over the USB cable only, radio off (the chip ran warm, 2026-12-14) */
 #define WIFI_TIMEOUT_MS 10000 /* boot waits this long, then scans anyway */
 #define SETTLE_US       50    /* pull-up (100k) against the toy's wiring */
-#define SCAN_PERIOD_MS  2
+#define SCAN_PERIOD_MS  1     /* the pause after a pass; the I2C waits leave core 0 its idle time too */
 #define SCAN_STALL_US   20000 /* a scan pass this late is logged */
 #define POT_PERIOD_US   10000 /* the pots are read this often */
 #define POT_READS       8     /* averaged per pot per read (~10 us each) */
-#define ADS_PERIOD_US   2000  /* an ADS1115 step: each board moves to its next input (a pot every ~4 steps) */
+#define ADS_PERIOD_US   2000 /* an ADS1115 step: each board moves to its next input (a pot every ~8 passes) */
 #define FX_PERIOD_US    30000 /* the filter and reverb are sent at most this often */
 #define LEDS_PERIOD_US  20000 /* the strip is redrawn this often (when it changed) */
 
@@ -401,6 +401,32 @@ static const struct {
     int mid;   /* the reading (after flip) with the lever in the slot's middle: log-taper tracks */
 } BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true, 1011}, {"tone", ADC_CHANNEL_8, false, 3114}};
 
+/* The ESP32's own ADC inputs, the ADC_POTS knobs and then the sliders, read on core 1 (2026-12-22: 32 readings
+ * of ~50 us each held up the key scan). Each the mean of POT_READS readings, one alone is noisy; -1: none yet. */
+#define ADC_INPUTS (ADC_POTS + 2)
+static volatile int adc_mean[ADC_INPUTS] = {-1, -1, -1, -1};
+
+static void adc_task(void *arg)
+{
+    (void)arg;
+    while (true) {
+        for (size_t i = 0; i < ADC_INPUTS; i++) {
+            adc_channel_t ch = i < ADC_POTS ? ADC_POT[i].ch : BBOX_SLIDER[i - ADC_POTS].ch;
+            int sum = 0;
+            int n = 0;
+            for (int r = 0; r < POT_READS; r++) {
+                int raw;
+                if (adc_oneshot_read(adc, ch, &raw) == ESP_OK) {
+                    sum += raw;
+                    n++;
+                }
+            }
+            if (n) adc_mean[i] = sum / n;
+        }
+        vTaskDelay(pdMS_TO_TICKS(POT_PERIOD_US / 1000));
+    }
+}
+
 static void bbox_init(void)
 {
     adc_oneshot_chan_cfg_t ch = {.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
@@ -408,6 +434,7 @@ static void bbox_init(void)
     gpio_config_t sw = {
         .pin_bit_mask = 1ULL << BBOX_SWITCH, .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE};
     gpio_config(&sw);
+    if (xTaskCreatePinnedToCore(adc_task, "adc", 3072, NULL, 3, NULL, 1) != pdPASS) printf("pots: no task\n");
 }
 
 /* The TONE slider, for tools/tone.py's DJ filter on the PC: CC 117 on channel 16 (FluidSynth ignores
@@ -425,18 +452,9 @@ static void send_tone(void)
 static void bbox_read(void)
 {
     static slider_t slider[2];
-    for (size_t i = 0; adc && i < 2; i++) {
-        int sum = 0;
-        int n = 0;
-        for (int r = 0; r < POT_READS; r++) {
-            int raw;
-            if (adc_oneshot_read(adc, BBOX_SLIDER[i].ch, &raw) == ESP_OK) {
-                sum += raw;
-                n++;
-            }
-        }
-        if (!n) continue;
-        int raw = sum / n;
+    for (size_t i = 0; i < 2; i++) {
+        int raw = adc_mean[ADC_POTS + i];
+        if (raw < 0) continue;
         if (BBOX_SLIDER[i].flip) raw = 4095 - raw;
         int adc_raw = raw;
         if (slider_feed(&slider[i], raw, BBOX_SLIDER[i].mid)) {
@@ -483,30 +501,20 @@ static void pot_reading(size_t i, int raw, int64_t now)
     }
 }
 
-/* The ADS1115 pots: one step of each board. */
+/* The ADS1115 pots: one step of one board, the boards in turn (both every pass took as long as two rows of keys). */
 static void ads_read(int64_t now)
 {
-    for (int b = 0; b < ADS_N; b++) {
-        int raw;
-        int in = ads_step(b, &raw);
-        if (in >= 0) pot_reading(ADS_POT[b][in], raw, now);
-    }
+    static int b;
+    int raw;
+    int in = ads_step(b, &raw);
+    if (in >= 0) pot_reading(ADS_POT[b][in], raw, now);
+    b = (b + 1) % ADS_N;
 }
 
 static void pots_read(int64_t now)
 {
-    for (size_t i = 0; adc && i < ADC_POTS; i++) {
-        /* The mean of POT_READS readings: one oneshot read is noisy. */
-        int sum = 0;
-        int n = 0;
-        for (int r = 0; r < POT_READS; r++) {
-            int raw;
-            if (adc_oneshot_read(adc, ADC_POT[i].ch, &raw) == ESP_OK) {
-                sum += raw;
-                n++;
-            }
-        }
-        if (n) pot_reading(ADC_POT[i].pot, sum / n, now);
+    for (size_t i = 0; i < ADC_POTS; i++) {
+        if (adc_mean[i] >= 0) pot_reading(ADC_POT[i].pot, adc_mean[i], now);
     }
     bbox_read();
     /* A PC that just said HELLO (the bridge or FluidSynth restarted) gets the effects again. */
@@ -1478,7 +1486,9 @@ void app_main(void)
             printf("SCAN  stalled %lld ms\n", (long long)(pass - last_pass) / 1000);
         }
         last_pass = pass;
+        stats_begin(pass);
         scan(now);
+        stats_lap(STATS_KEYS);
         desk_poll(pass);
         grids_update();
         if (matrix_feed(&matrix, now, prev)) {
@@ -1486,6 +1496,7 @@ void app_main(void)
             matrix_sync(&matrix, on_cell, NULL);
         }
         knob_events();
+        stats_lap(STATS_EVENTS);
         int64_t t = esp_timer_get_time();
         /* The sequencers run MIDI_LINK_LEAD_US ahead; the PC plays each message at
          * its time. The beat sends at most one step a call, due at its next_us;
@@ -1500,14 +1511,17 @@ void app_main(void)
         pass_mark(t, ahead);
         rhythm_tick(&rhythm, ahead, send_beat, &beat_due);
         clicks_run(ahead);
+        stats_lap(STATS_SOUND);
         if (t >= next_pots) {
             next_pots = t + POT_PERIOD_US;
             pots_read(t);
         }
+        stats_lap(STATS_SLIDERS);
         if (t >= next_ads) {
             next_ads = t + ADS_PERIOD_US;
             ads_read(t);
         }
+        stats_lap(STATS_POTS);
         /* A layer just added keeps the filter and reverb it was played with. */
         static size_t frozen;
         if (looper.n_layers < frozen) frozen = looper.n_layers; /* undone or erased */
@@ -1531,8 +1545,11 @@ void app_main(void)
             next_leds = t + LEDS_PERIOD_US;
             leds_update(t);
         }
+        stats_lap(STATS_REST);
         stats_update(&debug_stats, t);
+        stats_begin(esp_timer_get_time()); /* the log lines above aren't a part */
         show(&matrix);
+        stats_lap(STATS_SHOW);
         stats_scan(pass, esp_timer_get_time() - pass);
         vTaskDelay(pdMS_TO_TICKS(SCAN_PERIOD_MS));
     }

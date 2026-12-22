@@ -4,6 +4,7 @@
 
 #include "esp_heap_caps.h"
 #include "esp_system.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -22,6 +23,40 @@ void stats_scan(int64_t start_us, int64_t work_us)
     if (work_us > s_work_max) s_work_max = work_us;
     s_work_sum += work_us;
     s_passes++;
+}
+
+static const char *const PART_NAME[STATS_PARTS] = {"keys", "events", "sound", "adc", "pots", "rest", "show"};
+static int64_t s_lap;
+static int64_t s_part_sum[STATS_PARTS], s_part_max[STATS_PARTS];
+static int64_t s_part_passes;
+
+void stats_begin(int64_t now_us)
+{
+    s_lap = now_us;
+}
+
+void stats_lap(stats_part_t part)
+{
+    int64_t now = esp_timer_get_time();
+    int64_t took = now - s_lap;
+    if (part == STATS_KEYS) s_part_passes++;
+    s_lap = now;
+    s_part_sum[part] += took;
+    if (took > s_part_max[part]) s_part_max[part] = took;
+}
+
+/* Over the whole time since the last line, not only its last STATS_PERIOD_US. */
+static void log_parts(void)
+{
+    char line[160];
+    int n = 0;
+    for (int p = 0; p < STATS_PARTS; p++) {
+        n += snprintf(line + n, sizeof(line) - (size_t)n, "%s %s %d/%d", p ? "," : "", PART_NAME[p],
+                      (int)(s_part_sum[p] / (s_part_passes ? s_part_passes : 1)), (int)s_part_max[p]);
+        s_part_sum[p] = s_part_max[p] = 0;
+    }
+    printf("PASS %s us, %d passes\n", line, (int)s_part_passes);
+    s_part_passes = 0;
 }
 
 int stats_update(ui_debug_t *d, int64_t now_us)
@@ -57,6 +92,7 @@ int stats_update(ui_debug_t *d, int64_t now_us)
                "(worst %d)\n",
                d->load[0], d->load[1], d->heap_kb, d->heap_min_kb, d->rssi, d->scan_gap_ms, d->scan_work_us,
                d->scan_work_max_us);
+        log_parts();
     }
     last_us = now_us;
     return 1;
