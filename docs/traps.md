@@ -146,6 +146,10 @@ line for each. A new trap: the story here, the rule there.
   session). Now 256 (`pw-top` shows the sink at 256 while it runs). Don't go
   back below 256; if latency matters, try 128 and check `pw-top`'s ERR column.
 
+- **"No failures" from a test run that never started** (2026-12-22, the decks): `tools/test.sh | grep FAIL` in a shell
+  without `$IDF_PATH` printed nothing, read as a pass; the next run's exit code showed no test had run. Same cause as
+  2026-11-08. The scripts now source ESP-IDF themselves (`tools/idf_env.sh`); print the exit code anyway.
+
 ## Project rules, with the stories behind them
 
 - **Nothing irreversible without the user's OK**: no cutting traces,

@@ -346,3 +346,32 @@ with the `esp32-flash-verify` skill. After changing `sdkconfig.defaults`:
   previous run for a few seconds: wait until the new commit's run is listed
   before `gh run watch`.
 - Firmware: ESP-IDF in C, like the siblings. No Arduino.
+
+## The two decks (2026-12-22)
+
+The user's idea: "creating song A and putting it on the DJ control, and while it plays song A, I am preparing song B".
+Song B is heard by everyone for now ("make it simple for now, to test the MVP").
+
+- **Why the PC plays them, not the toy:** core 0 was ~50-65% busy with scan gaps to ~22 ms with a beat on, and all 16
+  MIDI channels are taken. The bridge already gets every message with its time, so a deck replays what was *heard*
+  in the loop's last pass (`tools/deck_player.c`): layers, echoes, beat, Pump, knob moves and mutes need no code of
+  their own there.
+- **Load:** the toy picks a bar line at least a whole pass after the last change (layer, mute, beat), plays up to it,
+  clears the looper, stops the beat, prints `DECK  L`. The bridge cuts the pass at that time, not when the order comes
+  (150 ms before): the last notes are still on their way then. An odd number of bars with a two-bar beat is taken twice.
+- **Times come up to 100 us early** (the packet's delay is in 100 us steps, rounded down): the pass is cut 300 us
+  early on both ends, or the first downbeat would be missing, and per channel the order of arrival is kept.
+- **Clock:** decks run on the toy's clock (`clk.offset`). A quiet toy empties the 5 s window, so the last offset is kept and
+  the toy sends CC 114 on channel 16 once a second while a deck has a song. The toy's clock going back empties the decks.
+- **Tempo:** a deck started while something plays is stretched to its bar (`scale`); alone it plays at its own.
+- **Synth:** 48 channels, each with its own reverb: ~6% of a core against ~2% in an offline render, 13% live. Channels
+  26 and 42 have to be made drum channels (`fluid_synth_set_channel_type`). Offline renders stay at 16 channels, bit
+  for bit as before. The EQ is Linkwitz-Riley at 250 and 2500 Hz, measured: flat 0.0 dB; Bass at 0 = -56 dB at 50 Hz,
+  -32 at 100. The master volume is on the deck's strip (CC7 of the keys' channel).
+- **Checked:** `test_deck_player.c` runs the real looper and beat into it and compares five rounds; `test/bridge_deck.py`
+  runs the real bridge against a fake toy on a pty: 0.07-0.31 ms off, the toy silent for 4 s.
+- **Known limits:** a drum pad hit live during the taken pass is in the song; a pad held over the hand-over is struck
+  again on the bar line; the desk's positions are unknown until each control moves; songs on decks are lost when the
+  service or the toy restarts; RESET leaves the decks playing.
+- The desk's ▶‖ was RECORD and its faders, Bass knobs and crossfader the layers' levels until then
+  (`keymap_set_layer_levels` is still there, called by nothing).

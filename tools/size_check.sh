@@ -6,6 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+. tools/idf_env.sh
 : "${IDF_PATH:?source ~/esp/esp-idf/export.sh first}"
 MIN_FREE_PCT=${MIN_FREE_PCT:-15}
 BIN=$(ls build/*.bin | grep -v -e bootloader -e partition | head -1)

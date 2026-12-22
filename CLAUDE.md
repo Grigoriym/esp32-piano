@@ -78,11 +78,13 @@ first, start it after. A flash **erases the loop on the toy** (capture it first 
 **truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved). `idf.py flash` already resets: no esptool
 call after it. Then wait for `App version` with the new hash.
 
-**The four checks**, after sourcing export.sh **in the same shell** (without `$IDF_PATH` they exit 1 and name no test):
-`tools/test.sh`, `tools/format.sh --check`, `tools/lint.sh`, `tools/size_check.sh`. Judge by exit code, not `| tail`; chain
+**The four checks** (they source export.sh themselves if the shell hasn't):
+`tools/test.sh`, `tools/format.sh --check`, `tools/lint.sh`, `tools/size_check.sh`. Judge by exit code, never by
+`| tail` or an empty `| grep FAIL`; chain
 `git commit` after them with `&&`. Format and lint only see tracked files: `git add` new ones first. CI runs them on every
 push (https://github.com/Grigoriym/esp32-piano, public). `looper_tick` and `check_screen` sit near lint's complexity limit
-(40). `tools/piano_bridge.c` is formatted, not linted or tested.
+(40). `tools/piano_bridge.c` is formatted, not linted; `test/bridge_deck.py` runs
+it against a fake toy (by hand, service stopped).
 
 ### Firmware (`main/`)
 Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs and glues. Full notes: `docs/firmware-notes.md`.
@@ -128,6 +130,7 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
   buttons, kept at the user's ask).
 - **Songs:** "save my song" = the `save-song` skill, a riffs-page piece. After changing a piece: `render_riffs.py "#20"`;
   after changing a chord or `matrix_diodes`: `check_riff_chords.py`.
+- **Save a song before Load A / B**: loading empties the looper, and the deck's song isn't stored anywhere.
 - Beats: commit `docs/beats.json` when it changed; after changing `beats.html` run `test/beats_page/run.sh`.
 
 ## Traps (stories in `docs/traps.md`)
@@ -156,14 +159,16 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-20** (all flashed, `a6d01dc`; docs cleaned up 2026-12-22).
+**State 2026-12-22 (next session starts here).** All flashed (`2369bb3`), committed, pushed; the docs cleaned up.
 **Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
 that builds a beat step by step with sound (steps as boxes in a row); later effects Crush, Echo amount.
 **Decks MVP (2026-12-22, the user's idea: make song B while the desk plays song A; everyone hears both for now):** built,
-**not yet tried by the user**. Steps: `docs/dj-desk.html` part 4. Later: song B in the headset only, saved songs on a deck.
+flashed. The user's first Load A (4 bars) went through, no late notes in the logs; **how it sounded, song B, ▶‖, the EQ
+and the crossfader: not heard from the user yet, ask.** Steps: `docs/dj-desk.html` part 4. Later: song B in the headset
+only, saved songs on a deck. Known limits: `docs/firmware-notes.md`, last section.
 
 - **Style buttons** (all EDM: A natural minor, 7 keys an octave, key 1 = A1; RESET gives the chromatic piano): SLOW ROCK
   techno 130, ROCK dubstep 140 (growl), NEW AGE breakbeat 124, DISCO `MONDAY` "Eighties" 130, MARCH industrial 150, WALTZ

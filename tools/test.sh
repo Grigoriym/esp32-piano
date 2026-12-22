@@ -5,6 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+. tools/idf_env.sh
 : "${IDF_PATH:?source ~/esp/esp-idf/export.sh first (Unity comes from ESP-IDF)}"
 UNITY="$IDF_PATH/components/unity/unity/src"
 
