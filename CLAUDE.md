@@ -77,7 +77,9 @@ flash needs, copied from `../esp32-hw-checks/s3-selftest`; must match the IDF ve
 first, start it after. A flash **erases the loop on the toy** (capture it first if the user may want it) and a service start
 **truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved)
 and **empties both decks**: ask before either. `idf.py flash` already resets: no esptool
-call after it. Then wait for `App version` with the new hash.
+call after it. The service starts after the boot, so its log often misses `App version`: the proof is esptool's `Hash of data
+verified` + `Done`, `cmp build/esp32_piano.bin build/esp32_piano_flashed.bin`, and the hash in the `.bin` (`grep -a -c`). Give
+the log ~5 s to be truncated before reading it, or it's the old firmware's.
 
 **The four checks** (they source export.sh themselves if the shell hasn't):
 `tools/test.sh`, `tools/format.sh --check`, `tools/lint.sh`, `tools/size_check.sh`. They can run side by side (~15 s). Judge by exit code, never by
@@ -90,7 +92,7 @@ it against a fake toy (by hand, service stopped; it runs the built `build-host/p
 
 ### Firmware (`main/`)
 Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs and glues. Full notes: `docs/firmware-notes.md`.
-- `matrix.c`: 8 rows x 8 columns through the MCP23017 (I2C 0x20), debounce 3 scans, a possible ghost press is held back.
+- `matrix.c`: 8 rows x 8 columns through the MCP23017 (I2C 0x20), a scan every ~4-5 ms, debounce 3 scans, a possible ghost press is held back.
   **Diodes on keys 1, 5, 6, 7, 8, 30, 31, 32** (`matrix_diodes`; key k = row `(k-1)/8`, bit `(k-1)%8`; key 16 can't have
   one). The matrix tests use the real `matrix_diodes`. `keymap.c`: what each key and button plays.
 - `looper.c`: starts at the first note, on its bar line when the beat or metronome runs; length rounds to whole bars; up to
@@ -164,11 +166,11 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
 **State 2026-12-22 (next session starts here).** On the toy: `6db6dd6` (SELECT on a playing loop's bar line, the
-faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds like the live keys (the user);
-a deck with a Wide layer: not heard yet.
-The two agreed improvements are done: SELECT's bar line ("seems ok", the user) and the key scan (the user played on it, log clean,
-no remark on doubled or missed notes). Next: nothing agreed.
-**Not yet judged by the user:** Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
+faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
+like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
+log clean. **Next: nothing agreed;** offered last: Pump following the kick's real hits.
+**Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
+layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
@@ -211,6 +213,8 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
   3rd/5th at the same instant.
 - An effect knob turned fast still floods the link.
+- The toy log's `DOWN` / `UP` lines have no time, so a doubled note (key bounce, likelier since the faster scan) can't be told
+  from a quick repeat: add the ms before looking into one.
 - A loop recorded with no beat and no metronome has no bars: SELECT under it starts at the press, at the beat's own tempo.
 - A song can't be put back on the toy, nor a loop saved on it (the beats' way down the cable could carry it).
 - Seen once, watch for it: knobs jittering at rest (`tools/pot_watch.py`); "the 4th time cuts the beginning"

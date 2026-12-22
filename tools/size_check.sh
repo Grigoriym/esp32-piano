@@ -13,6 +13,10 @@ BIN=$(ls build/*.bin | grep -v -e bootloader -e partition | head -1)
 TABLE=build/partition_table/partition-table.bin
 [ -f "$BIN" ] && [ -f "$TABLE" ] || { echo "no build output: run 'idf.py build' first" >&2; exit 2; }
 
+# A failed build leaves the old .bin, and this said OK to it (2026-12-22).
+NEWER=$(find main -name '*.[ch]' -newer "$BIN" | head -3)
+[ -z "$NEWER" ] || { echo "build is older than" $NEWER": run 'idf.py build' first" >&2; exit 2; }
+
 python "$IDF_PATH/components/partition_table/gen_esp32part.py" "$TABLE" 2>/dev/null \
     | python3 -c '
 import os, sys
