@@ -1,6 +1,7 @@
 # Session history
 
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
+The sound try-outs it names (`build-host/audition/`) were deleted 2026-12-22.
 
 ## CLAUDE.md's Next step, Milestones and Decisions as of 2026-12-20 (moved 2026-12-22)
 
