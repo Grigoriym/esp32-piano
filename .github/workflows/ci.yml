@@ -12,6 +12,10 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3] # both boards (main/board.h)
     container: espressif/idf:latest
     defaults:
       run:
@@ -31,7 +35,7 @@ jobs:
           command -v gcc >/dev/null || (apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev)
 
       - name: Firmware build
-        run: . "$IDF_PATH/export.sh" >/dev/null && idf.py build
+        run: . "$IDF_PATH/export.sh" >/dev/null && idf.py set-target ${{ matrix.target }} && idf.py build
 
       - name: Flash budget
         run: . "$IDF_PATH/export.sh" >/dev/null && tools/size_check.sh

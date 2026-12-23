@@ -1,0 +1,2 @@
+# The plain ESP32 DevKit (30 pins): 4 MB flash; the IDF default assumes 2 MB.
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

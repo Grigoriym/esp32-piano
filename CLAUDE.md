@@ -1,7 +1,7 @@
 # esp32-piano: new brains for a toy keyboard
 
 ## Concept
-A Chicco toy keyboard (flea market, 2026-10-11) with an ESP32-S3 that reads its keys and buttons and sends MIDI over the
+A Chicco toy keyboard (flea market, 2026-10-11) with an ESP32 that reads its keys and buttons and sends MIDI over the
 USB cable; FluidSynth on the PC makes the sound (the PC stays the sound source, 2026-11-03). The toy's own sound chip is
 out. The parts live in a stripped boom box next to it. The user makes simple electronic music (loops, layers, songs),
 doesn't learn piano; quantizing and "making it easier" were declined, timing feedback is welcome.
@@ -15,7 +15,7 @@ The planning home is `../grappim-watcher` (ESP32 sphere, `docs/esp32/`).
 Keep this file short: rules, traps in a line, the current state. Stories, dates and measurements go in the files below.
 | File | What |
 |---|---|
-| `docs/wiring.html` | **every pin and what goes on it**, the only source for pins; update it in the same step as the wiring |
+| `docs/wiring.html` | **every pin and what goes on it**, a tab per ESP32 board (`BOARDS` in it = `main/board.h`: change both); update it in the same step as the wiring |
 | `docs/cheatsheet.html` | what every button and knob does, the control names |
 | `docs/riffs.html`, `docs/riffs-notes.md` | the songs page; what each song is, its capture |
 | `docs/beats.html` + `docs/beats.json`, `docs/live.html` | My beats and the live piano roll, served while the service runs |
@@ -68,12 +68,14 @@ milestones.
 - Pages are local HTML, never published as artifacts.
 
 ## Build
-ESP-IDF in C (no Arduino), target **esp32s3**. `. ~/esp/esp-idf/export.sh && idf.py build`; fresh checkout first:
-`cp main/wifi_secrets.h.example main/wifi_secrets.h` (fill in, gitignored) and `idf.py set-target esp32s3`. After changing
-`sdkconfig.defaults`: `rm sdkconfig` and build again. `bootloader_components/` = the patched bootloader this board's XMC
-flash needs, copied from `../esp32-hw-checks/s3-selftest`; must match the IDF version.
+ESP-IDF in C (no Arduino), **two boards, the target picks the pins (`main/board.h`): `esp32` = the plain DevKit, on the toy
+now; `esp32s3` = the S3, coming back** (keep both building; CI builds both). `. ~/esp/esp-idf/export.sh && idf.py build`; fresh
+checkout or another board: `cp main/wifi_secrets.h.example main/wifi_secrets.h` (fill in, gitignored) and `idf.py set-target
+esp32` (it wipes `build/` and `sdkconfig`). Settings: `sdkconfig.defaults` + `.esp32` / `.esp32s3`. After changing
+`sdkconfig.defaults`: `rm sdkconfig` and build again. `bootloader_components/` = the patched bootloader the old S3's XMC
+flash needed (it changes nothing for other flash chips), copied from `../esp32-hw-checks/s3-selftest`; must match the IDF version.
 
-**Flashing:** the `esp32-flash-verify` skill. Port `/dev/ttyACM0`; the service holds it: `systemctl --user stop chicco-piano`
+**Flashing:** the `esp32-flash-verify` skill. Port `/dev/ttyUSB0` (DevKit) or `/dev/ttyACM0` (S3); the service holds it: `systemctl --user stop chicco-piano`
 first, start it after. A flash **erases the loop on the toy** (capture it first if the user may want it) and a service start
 **truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved)
 and **empties both decks**: ask before either. `idf.py flash` already resets: no esptool
@@ -142,7 +144,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Traps (stories in `docs/traps.md`)
 **Look at the toy's Check screen first when "something is off".**
 - **No sound, but the matrix reacts:** the audio sink (`pw-top -b -n 2`, `pw-link -l`), then `aseqdump -p "Chicco Piano"`.
-- **No sound and an empty toy log after swapping the ESP32:** `CABLE` in `tools/pc_synth.sh` names one board's USB serial number.
+- **No sound and an empty toy log after swapping the ESP32:** `CABLE` in `tools/pc_synth.sh` names one board's USB serial number
+  (all CP2102 DevKits share `0001`: a second one plugged in, e.g. the tape's, clashes).
 - **Every key pressed, `GHOST?` with all 64:** the MCP23017's registers; unplug the USB cable.
 - **Nothing on I2C answers:** a shared wire, not a module; unplug the newest branch first.
 - **A knob jumps mid-range at both ends:** its ADC pin floats (wire or joint). Wire a pin before flashing code that reads it.
@@ -166,7 +169,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-22 (next session starts here).** On the toy: `6db6dd6` (SELECT on a playing loop's bar line, the
+**State 2026-12-23 (next session starts here).** The toy is being rewired from the S3 to a plain ESP32 DevKit (Hardware, below).
+Firmware as before the swap: `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean. **Next: the cassette deck** (the user, 2026-12-22): solder the playing head to the TA7668 preamp, headphones on it, then a
@@ -199,10 +203,12 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   --target chicco_tone_out` + `ffmpeg -af astats`.
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
-- ESP32-S3 DevKitC-1 (MAC `9c:96:d5:e7:d9:b8`, Boya flash, self-test passed; since 2026-12-23, the one before, `cc:68:c7:97:ee:4c`, goes back to
-  the shop) on an extension board, with the 10-knob plate (2 on ADC1, 8 on two ADS1115s),
+- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`), flashed 2026-12-23, **not wired yet**. The 3-pack of S3s goes back to the
+  shop, all erased: two had a low 3V3 (3.12 and 3.19 V bare on the PC's USB; the good one 3.35 V). On the toy one of them gave 3.04 V, the knobs
+  stopped at 120 and the screen flickered. New S3s are to be ordered, then the toy moves back to the S3 (`set-target esp32s3`, the
+  S3 tab, `CABLE`). **Measure 3V3 on a new board first** (`WIRING_RULES.md`). The board has the 10-knob plate (2 on ADC1, 8 on two ADS1115s),
   the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
-- **The matrix's 5 V needs the board's `IN-OUT` solder bridge closed; open it before any battery or supply feeds 5Vin.**
+- Matrix 5 V: the DevKit's `VIN`. **On an S3 it needs the board's `IN-OUT` solder bridge closed; open it before any battery or supply feeds 5Vin.**
   Spare S3s ship with it open.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22

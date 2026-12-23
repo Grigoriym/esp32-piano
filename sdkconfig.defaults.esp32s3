@@ -1,0 +1,7 @@
+# ESP32-S3 DevKitC-1 clone (Binghe N16R8, since 2026-11-21): 16 MB flash, DIO (its XMC
+# flash fails QIO; bootloader_components/ is the patched bootloader it needs, from
+# esp32-hw-checks/s3-selftest). The octal PSRAM stays off (not needed).
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+# No copy of the log on the S3's native USB port (unused).
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y

@@ -1,4 +1,6 @@
 #include "display.h"
+
+#include "board.h"
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_panel_io.h"
@@ -8,14 +10,14 @@
 #include "freertos/semphr.h"
 
 // The Waveshare 2inch LCD Module (ST7789VW, 240x320; Homebox: gap 0, inversion on, RGB passed its check).
-// ESP32-S3 pins (docs/wiring.html), through the GPIO matrix: the S3's SPI2 IO_MUX
-// pins include 12/13, shorted on one of the three boards. BL on 3V3: backlight always on.
+// Pins: board.h. On the S3 through the GPIO matrix: its SPI2 IO_MUX pins include 12/13,
+// shorted on one of the boards. BL on 3V3: backlight always on.
 #define SPI_HOST_ID SPI2_HOST
-#define PIN_SCLK    4 // module "CLK"
-#define PIN_MOSI    5 // module "DIN"
-#define PIN_CS      6
-#define PIN_RST     15 // module "RST"
-#define PIN_DC      7
+#define PIN_SCLK    PIN_TFT_SCLK // module "CLK"
+#define PIN_MOSI    PIN_TFT_MOSI // module "DIN"
+#define PIN_CS      PIN_TFT_CS
+#define PIN_RST     PIN_TFT_RST // module "RST"
+#define PIN_DC      PIN_TFT_DC
 #define PCLK_HZ     (40 * 1000 * 1000)
 // Landscape (2026-12-16, the screen holder): the panel's 240x320 RAM written as 320 wide, 240 tall.
 // 1: the picture turned 180 degrees from 0; 1 is upright in the holder (the user, 2026-12-16).

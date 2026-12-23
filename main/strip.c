@@ -2,14 +2,43 @@
 
 #include <string.h>
 
+#include "board.h"
+#include "driver/gpio.h"
 #include "driver/rmt_tx.h"
 
-#define STRIP_GPIO GPIO_NUM_38
+#define STRIP_GPIO PIN_STRIP
 #define RES_HZ     10000000 /* 0.1 us a tick */
 
 static rmt_channel_handle_t chan;
 static rmt_encoder_handle_t enc;
 static uint8_t buf[LEDS_N * 3];
+
+#ifdef PIN_BOARD_LED
+/* The board's own LED keeps its last colour through a reset (the self-test leaves it green): one black pixel at
+ * boot. Its channel is freed again and the pin held low, so noise can't light it. */
+static void board_led_off(void)
+{
+    static const uint8_t black[3] = {0};
+    rmt_tx_channel_config_t cfg = {
+        .gpio_num = PIN_BOARD_LED,
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = RES_HZ,
+        .mem_block_symbols = 64,
+        .trans_queue_depth = 1,
+    };
+    rmt_channel_handle_t led;
+    if (rmt_new_tx_channel(&cfg, &led) != ESP_OK) return;
+    if (rmt_enable(led) == ESP_OK) {
+        rmt_transmit_config_t tx = {.loop_count = 0};
+        if (rmt_transmit(led, enc, black, sizeof(black), &tx) == ESP_OK) rmt_tx_wait_all_done(led, 10);
+        rmt_disable(led);
+    }
+    rmt_del_channel(led);
+    gpio_reset_pin(PIN_BOARD_LED);
+    gpio_set_level(PIN_BOARD_LED, 0);
+    gpio_set_direction(PIN_BOARD_LED, GPIO_MODE_OUTPUT);
+}
+#endif
 
 esp_err_t strip_init(void)
 {
@@ -28,6 +57,9 @@ esp_err_t strip_init(void)
         .flags.msb_first = 1,
     };
     if (err == ESP_OK) err = rmt_new_bytes_encoder(&bits, &enc);
+#ifdef PIN_BOARD_LED
+    if (err == ESP_OK) board_led_off();
+#endif
     if (err == ESP_OK) err = rmt_enable(chan);
     return err;
 }

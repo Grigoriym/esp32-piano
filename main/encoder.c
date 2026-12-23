@@ -1,5 +1,6 @@
 #include "encoder.h"
 
+#include "board.h"
 #include "driver/gpio.h"
 #include "encoder_decode.h"
 #include "freertos/FreeRTOS.h"
@@ -7,9 +8,9 @@
 #include "freertos/task.h"
 
 /* From mukklet, without its press gestures: nothing here needs them yet. */
-#define ENC_CLK_GPIO    GPIO_NUM_16
-#define ENC_DT_GPIO     GPIO_NUM_17
-#define ENC_SW_GPIO     GPIO_NUM_18
+#define ENC_CLK_GPIO    PIN_KNOB_CLK
+#define ENC_DT_GPIO     PIN_KNOB_DT
+#define ENC_SW_GPIO     PIN_KNOB_SW
 #define BTN_POLL_MS     10
 #define BTN_DEBOUNCE_MS 30
 

@@ -41,6 +41,7 @@
 #include "beat_edit.h"
 #include "beat_line.h"
 #include "beat_store.h"
+#include "board.h"
 #include "demo.h"
 #include "dots.h"
 #include "driver/i2c_master.h"
@@ -73,8 +74,8 @@
 
 /* The MCP23017 (address 0x20: A0-A2 pulled down on the board). IOCON.BANK = 0,
  * the reset default: each A register is followed by its B twin. */
-#define I2C_SDA    GPIO_NUM_10
-#define I2C_SCL    GPIO_NUM_11
+#define I2C_SDA    PIN_I2C_SDA
+#define I2C_SCL    PIN_I2C_SCL
 #define I2C_HZ     400000
 #define MCP_ADDR   0x20
 #define MCP_IODIRA 0x00 /* 1 = input */
@@ -118,8 +119,8 @@ static const struct {
     mixer_pot_t pot;
     adc_channel_t ch;
 } ADC_POT[ADC_POTS] = {
-    {MIXER_PHASER, ADC_CHANNEL_0}, /* GPIO1: the bottom row's last knob */
-    {MIXER_DRIVE, ADC_CHANNEL_1},  /* GPIO2: the bottom row's middle (the user swapped them, 2026-12-17) */
+    {MIXER_PHASER, ADC_CH_PHASER}, /* the bottom row's last knob */
+    {MIXER_DRIVE, ADC_CH_DRIVE},   /* the bottom row's middle (the user swapped them, 2026-12-17) */
 };
 /* Each ADS1115's A0-A3. */
 static const mixer_pot_t ADS_POT[ADS_N][4] = {
@@ -390,16 +391,16 @@ static void pots_init(void)
 static bool fx_due[MIXER_POTS];
 
 /* The boom box's own controls (docs/wiring.html), only logged until they get jobs:
- * VOLUME (the front slider) on GPIO 8 and TONE (the back one) on 9 (ADC1 channels 7 and 8),
- * the TAPE/RADIO switch's lug 1 on GPIO 14 (pull-up; low = TAPE). VOLUME reads 100 at max,
+ * VOLUME (the front slider) and TONE (the back one) on ADC1,
+ * the TAPE/RADIO switch's lug 1 on PIN_SWITCH (pull-up; low = TAPE). VOLUME reads 100 at max,
  * TONE 100 at bass. */
-#define BBOX_SWITCH GPIO_NUM_14
+#define BBOX_SWITCH PIN_SWITCH
 static const struct {
     const char *name;
     adc_channel_t ch;
     bool flip; /* wired backwards: VOLUME's max end is on GND */
     int mid;   /* the reading (after flip) with the lever in the slot's middle: log-taper tracks */
-} BBOX_SLIDER[2] = {{"volume", ADC_CHANNEL_7, true, 1011}, {"tone", ADC_CHANNEL_8, false, 3114}};
+} BBOX_SLIDER[2] = {{"volume", ADC_CH_VOLUME, true, 1011}, {"tone", ADC_CH_TONE, false, 3114}};
 
 /* The ESP32's own ADC inputs, the ADC_POTS knobs and then the sliders, read on core 1 (2026-12-22: 32 readings
  * of ~50 us each held up the key scan). Each the mean of POT_READS readings, one alone is noisy; -1: none yet. */

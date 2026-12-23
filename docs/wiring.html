@@ -67,19 +67,34 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
 .row { color: var(--row); } .col { color: var(--col); } .tft { color: var(--tft); } .power { color: var(--power); } .gnd { color: var(--gnd); } .i2c { color: var(--i2c); } .amp { color: var(--amp); }
 .wire { margin-left: 12px; font-family: var(--font-body); font-size: .88rem; color: var(--muted); }
 .wire i { display: inline-block; width: 22px; height: 8px; border-radius: 4px; border: 1px solid var(--muted); margin-right: 6px; vertical-align: 1px; }
+.tabs { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.tabs button { font: 600 1rem var(--font-display); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--board); color: #e8eaf6; border-color: var(--board); }
+.tabs button:focus-visible { outline: 2px solid var(--col); outline-offset: 2px; }
+.pins { border-collapse: collapse; font-family: var(--font-mono); font-size: .9rem; width: 100%; }
+.pins th { font-family: var(--font-body); text-align: left; color: var(--muted); font-weight: 600; }
+.pins td, .pins th { padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pins td b { font-weight: 700; }
 .note { border-left: 4px solid var(--power); padding: 4px 12px; }
 </style>
 
 <div class="wrap">
   <header>
     <h1>Chicco Piano wiring</h1>
-    <p class="muted">ESP32-S3 DevKitC-1 (since 2026-11-21; the old DevKit pin names are in git). With the MCP23017. Toy batteries out.</p>
+    <p class="muted">Pick the board that is in the piano; every drawing below follows. With the MCP23017. Toy batteries out. The same pins are in <code>main/board.h</code>.</p>
+    <div class="tabs" role="tablist" aria-label="Which ESP32 board">
+      <button role="tab" data-board="esp32">ESP32 DevKit, 30 pins (now)</button>
+      <button role="tab" data-board="s3">ESP32-S3 DevKitC-1, 44 pins</button>
+    </div>
   </header>
 
   <section>
-    <h2>ESP32-S3 DevKitC-1</h2>
-    <p class="muted">Pins as printed on the board (just the number). Left empty on purpose: 0, 3, 45, 46 (boot pins), 35-37 (the PSRAM's), 19/20 (USB), TX/RX (the cable's serial), 48 (the board's own RGB LED), 12/13 (shorted on one of the three boards).</p>
-    <div class="box"><svg id="board" viewBox="0 0 1060 250" role="img" aria-label="ESP32-S3 pins and what plugs into each"></svg></div>
+    <h2 id="boardname"></h2>
+    <p class="muted" id="boardnote"></p>
+    <div class="box"><svg id="board" viewBox="0 0 1060 250" role="img" aria-label="The ESP32 board's pins and what plugs into each"></svg></div>
+    <p class="note" id="powernote"></p>
+    <h2>All wires to the ESP32</h2>
+    <div class="box"><table class="pins"><thead><tr><th>Part</th><th>Part's pin → ESP32 pin</th></tr></thead><tbody id="pinrows"></tbody></table></div>
     <h2>Toy slot</h2>
     <div class="box"><svg id="slot" viewBox="0 30 760 145" role="img" aria-label="The toy's slot pads and the MCP23017 pin each goes to"></svg></div>
     <h2>MCP23017</h2>
@@ -101,18 +116,18 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <div class="box"><svg id="pot3" viewBox="0 30 760 145" role="img" aria-label="A1, Volume: keys: ends to the rails, wiper to ADS1115 #2 A1"></svg></div>
     <div class="box"><svg id="pot4" viewBox="0 30 760 145" role="img" aria-label="A2, Effects: filter: ends to the rails, wiper to ADS1115 #2 A2"></svg></div>
     <div class="box"><svg id="pot5" viewBox="0 30 760 145" role="img" aria-label="A3, Effects: reverb: ends to the rails, wiper to ADS1115 #2 A3"></svg></div>
-    <h2>Drive and Phaser pots, on the S3</h2>
-    <div class="box"><svg id="pot6" viewBox="0 30 760 145" role="img" aria-label="Drive: ends to the rails, wiper to pin 2"></svg></div>
-    <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Phaser: ends to the rails, wiper to pin 1"></svg></div>
-    <h2>Boom box sliders and TAPE/RADIO switch, on the S3</h2>
-    <p class="muted">The boom box's own controls, drawn as you see them with the lugs facing you, as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16). Not in the firmware yet: their jobs are open.</p>
-    <div class="box"><svg id="bbfront" viewBox="0 0 760 200" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to pin 8, lug 3 to 3V3, lug 4 empty"></svg></div>
-    <div class="box"><svg id="bbback" viewBox="0 0 760 200" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to pin 9, lug 3 to 3V3, lug 4 empty"></svg></div>
-    <div class="box"><svg id="bbswitch" viewBox="0 0 760 330" role="img" aria-label="TAPE/RADIO switch: lug 1 to pin 14, lug 2 to GND, the other ten empty"></svg></div>
+    <h2>Drive and Phaser pots, straight to the ESP32</h2>
+    <div class="box"><svg id="pot6" viewBox="0 30 760 145" role="img" aria-label="Drive: ends to the rails, wiper to the ESP32"></svg></div>
+    <div class="box"><svg id="pot2" viewBox="0 30 760 145" role="img" aria-label="Phaser: ends to the rails, wiper to the ESP32"></svg></div>
+    <h2>Boom box sliders and TAPE/RADIO switch, straight to the ESP32</h2>
+    <p class="muted">The boom box's own controls, drawn as you see them with the lugs facing you, as on <code>docs/teardown/boombox/2026-12-16-slider-lugs.jpg</code> and <code>…-tape-radio-switch-lugs.jpg</code> (measured 2026-12-16).</p>
+    <div class="box"><svg id="bbfront" viewBox="0 0 760 200" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to the ESP32, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbback" viewBox="0 0 760 200" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to the ESP32, lug 3 to 3V3, lug 4 empty"></svg></div>
+    <div class="box"><svg id="bbswitch" viewBox="0 0 760 330" role="img" aria-label="TAPE/RADIO switch: lug 1 to the ESP32, lug 2 to GND, the other ten empty"></svg></div>
     <h2>Dot matrix (32×8, MAX7219), IN header</h2>
-    <div class="box"><svg id="dots" viewBox="0 30 760 145" role="img" aria-label="The dot matrix's IN header: VCC to 5Vin, GND, DIN to pin 42, CS to pin 40, CLK to pin 41"></svg></div>
+    <div class="box"><svg id="dots" viewBox="0 30 760 145" role="img" aria-label="The dot matrix's IN header: VCC to 5 V, GND, and DIN, CS, CLK to the ESP32"></svg></div>
     <h2>LED strip (8 × WS2812), IN side</h2>
-    <div class="box"><svg id="strip" viewBox="0 30 760 145" role="img" aria-label="The LED strip's IN side: S to pin 38, V to 3V3, G to GND"></svg></div>
+    <div class="box"><svg id="strip" viewBox="0 30 760 145" role="img" aria-label="The LED strip's IN side: S to the ESP32, V to 3V3, G to GND"></svg></div>
     <h2>Diode test (temporary)</h2>
     <div class="box"><svg id="diode" viewBox="0 30 760 130" role="img" aria-label="A 1N4148 between the toy's AB0 wire and the MCP23017's A0, stripe toward A0"></svg></div>
   </section>
@@ -131,18 +146,39 @@ const GROUPS = [
 ];
 const WIRE = { white: "#ffffff", green: "#1fa83a", yellow: "#f2c200", black: "#111111" };
 
-// The board: pins from the antenna end (left) to the USB end (right), as in Homebox.
-const topRow = ["3V3","3V3","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5Vin","GND"];
-const botRow = ["GND","TX","RX","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GND","GND"];
-const role = { "3V3": ["power", "+rail"], GND: ["gnd", "−rail"],
-  "4": ["tft", "SCL"], "5": ["tft", "SDA"], "6": ["tft", "CS"], "7": ["tft", "DC"], "15": ["tft", "RES"],
-  "10": ["i2c", "SDA"], "11": ["i2c", "SCL"],
-  "16": ["knob", "CLK"], "17": ["knob", "DT"], "18": ["knob", "SW"],
-  "1": ["pot", "VOL"], "2": ["pot", "TEMPO"], "38": ["led", "LED"],
-  "8": ["bb", "FRONT"], "9": ["bb", "BACK"], "14": ["bb", "T/R"],
-  "42": ["mx", "DIN"], "41": ["mx", "CLK"], "40": ["mx", "CS"], "5Vin": ["mx", "5V"] };
-let svg = document.getElementById("board");
+// The boards: every pin as printed, from the antenna end (left) to the USB end (right), as in Homebox.
+// pins: the same as main/board.h, change both. v5 = the pin that gives the dot matrix its 5 V.
+const BOARDS = {
+  esp32: {
+    name: "ESP32 DevKit, 30 pins (ELEGOO or diymore)",
+    note: "Pins as printed on the board. Left empty on purpose: D2 and D12 (boot pins: a part on D12 can stop the board from starting), TX0/RX0 (the cable's serial), EN. VP and VN are free (inputs only).",
+    power: "Dot matrix VCC on VIN: USB's 5 V comes out there, nothing to solder. Never feed VIN from a battery or supply while the USB cable is in.",
+    top: ["D23","D22","TX0","RX0","D21","D19","D18","D5","TX2","RX2","D4","D2","D15","GND","3V3"],
+    bottom: ["EN","VP","VN","D34","D35","D32","D33","D25","D26","D27","D14","D12","D13","GND","VIN"],
+    pins: { sda: "D21", scl: "D22", sclk: "D14", mosi: "D13", cs: "D15", dc: "D4", rst: "D5", kclk: "D18", kdt: "D19", ksw: "D23",
+      phaser: "D33", drive: "D32", volume: "D34", tone: "D35", sw: "RX2", strip: "TX2", din: "D25", clk: "D26", dcs: "D27", v5: "VIN" },
+    v5note: ["VCC on VIN, not 3V3: USB's 5 V comes out there.", "No battery or supply on VIN while USB is in.", "", "Standing up, 8 across and 32 tall."],
+    stripnote: "TX2 is on the side with D23, between D5 and RX2.",
+  },
+  s3: {
+    name: "ESP32-S3 DevKitC-1, 44 pins",
+    note: "Pins as printed on the board (just the number). Left empty on purpose: 0, 3, 45, 46 (boot pins), 35-37 (the PSRAM's), 19/20 (USB), TX/RX (the cable's serial), 48 (the board's own RGB LED), 12/13 (shorted on one of the boards).",
+    power: "Dot matrix VCC on 5Vin: it carries USB's 5 V only with the board's IN-OUT solder bridge closed (new boards come with it open). Measure 3V3 before soldering anything; open the bridge again before a battery or supply feeds 5Vin. The USB cable goes in UART.",
+    top: ["3V3","3V3","RST","4","5","6","7","15","16","17","18","8","3","46","9","10","11","12","13","14","5Vin","GND"],
+    bottom: ["GND","TX","RX","1","2","42","41","40","39","38","37","36","35","0","45","48","47","21","20","19","GND","GND"],
+    pins: { sda: "10", scl: "11", sclk: "4", mosi: "5", cs: "6", dc: "7", rst: "15", kclk: "16", kdt: "17", ksw: "18",
+      phaser: "1", drive: "2", volume: "8", tone: "9", sw: "14", strip: "38", din: "42", clk: "41", dcs: "40", v5: "5Vin" },
+    v5note: ["VCC on 5Vin, not 3V3. 5Vin carries USB power only with the", "IN-OUT bridge closed (2026-11-21: 4.4 V; open: 0.6 V).", "Open it again before any battery feeds 5Vin.", "Standing up, 8 across and 32 tall."],
+    stripnote: "38 is on the bottom row, between 39 and 37.",
+  },
+};
+// What each pin does: [key in pins, group colour, tag on the drawing].
+const JOBS = [["sclk", "tft", "CLK"], ["mosi", "tft", "DIN"], ["cs", "tft", "CS"], ["dc", "tft", "DC"], ["rst", "tft", "RST"],
+  ["sda", "i2c", "SDA"], ["scl", "i2c", "SCL"], ["kclk", "knob", "CLK"], ["kdt", "knob", "DT"], ["ksw", "knob", "SW"],
+  ["phaser", "pot", "PHAS"], ["drive", "pot", "DRIVE"], ["volume", "bb", "VOL"], ["tone", "bb", "TONE"], ["sw", "bb", "T/R"],
+  ["strip", "led", "LED"], ["din", "mx", "DIN"], ["clk", "mx", "CLK"], ["dcs", "mx", "CS"], ["v5", "mx", "5V"]];
 const NS = "http://www.w3.org/2000/svg";
+let svg;
 const el = (name, attrs, text) => {
   const e = document.createElementNS(NS, name);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -150,10 +186,40 @@ const el = (name, attrs, text) => {
   svg.appendChild(e);
   return e;
 };
-const step = 44, left = 64;
-el("rect", { x: 34, y: 62, width: 21 * step + 60, height: 126, rx: 10, fill: "var(--board)" });
-el("rect", { x: 34 + 21 * step + 60, y: 106, width: 34, height: 38, rx: 6, fill: "var(--pin)" });
-el("text", { x: 51 + 21 * step + 60, y: 166, fill: "var(--muted)", "font-size": 11, "text-anchor": "middle" }, "USB");
+
+function draw(which) {
+const B = BOARDS[which], P = B.pins;
+document.querySelectorAll("svg").forEach((e) => e.replaceChildren());
+document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.board === which));
+document.getElementById("boardname").textContent = B.name;
+document.getElementById("boardnote").textContent = B.note;
+document.getElementById("powernote").textContent = B.power;
+const role = { "3V3": ["power", "+rail"], GND: ["gnd", "−rail"] };
+JOBS.forEach(([key, kind, tag]) => { role[P[key]] = [kind, tag]; });
+const wires = [["Screen", "tft", [["DIN", P.mosi], ["CLK", P.sclk], ["CS", P.cs], ["DC", P.dc], ["RST", P.rst]]],
+  ["MCP23017 and both ADS1115s", "i2c", [["SDA", P.sda], ["SCL", P.scl]]],
+  ["Screen knob", "knob", [["CLK", P.kclk], ["DT", P.kdt], ["SW", P.ksw]]],
+  ["Plate knobs, wipers", "pot", [["Drive", P.drive], ["Phaser", P.phaser]]],
+  ["Boom box", "bb", [["VOLUME", P.volume], ["TONE", P.tone], ["TAPE/RADIO", P.sw]]],
+  ["Dot matrix", "mx", [["VCC", P.v5], ["DIN", P.din], ["CS", P.dcs], ["CLK", P.clk]]],
+  ["LED strip", "led", [["S", P.strip]]],
+  ["Rails", "power", [["+ rail", "3V3"], ["− rail", "GND"]]]];
+document.getElementById("pinrows").replaceChildren(...wires.map(([part, kind, list]) => {
+  const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
+  a.textContent = part; a.style.color = `var(--${kind})`;
+  list.forEach(([from, to], i) => {
+    const bold = document.createElement("b"); bold.textContent = to;
+    b.append(`${i ? " \u00a0 " : ""}${from}\u00a0→\u00a0`, bold);
+  });
+  tr.append(a, b); return tr;
+}));
+
+svg = document.getElementById("board");
+const n = B.top.length, step = 44, left = 64;
+svg.setAttribute("viewBox", `0 0 ${(n - 1) * step + 136} 250`);
+el("rect", { x: 34, y: 62, width: (n - 1) * step + 60, height: 126, rx: 10, fill: "var(--board)" });
+el("rect", { x: 34 + (n - 1) * step + 60, y: 106, width: 34, height: 38, rx: 6, fill: "var(--pin)" });
+el("text", { x: 51 + (n - 1) * step + 60, y: 166, fill: "var(--muted)", "font-size": 11, "text-anchor": "middle" }, "USB");
 el("text", { x: 20, y: 130, fill: "var(--muted)", "font-size": 11, "text-anchor": "middle", transform: "rotate(-90 20 125)" }, "antenna");
 function row(names, y, labelY, tagY) {
   names.forEach((n, i) => {
@@ -165,9 +231,9 @@ function row(names, y, labelY, tagY) {
     if (tag) el("text", { x, y: tagY, fill: `var(--${kind})`, "font-size": 12, "font-weight": 700, "text-anchor": "middle" }, tag);
   });
 }
-row(topRow, 80, 106, 46);
-row(botRow, 170, 152, 214);
-el("text", { x: 34, y: 244, fill: "var(--muted)", "font-size": 11 }, "teal = MCP23017 + ADS1115   gold = knob   green = screen   orange = pots   blue-violet = LEDs   amber = dot matrix   olive = boom box   red = 3V3   blue = GND");
+row(B.top, 80, 106, 46);
+row(B.bottom, 170, 152, 214);
+el("text", { x: 34, y: 244, fill: "var(--muted)", "font-size": n > 20 ? 11 : 8 }, "teal = MCP23017 + ADS1115   gold = knob   green = screen   orange = pots   blue-violet = LEDs   amber = dot matrix   olive = boom box   red = 3V3   blue = GND");
 
 // The slot: 3 groups of 8 pads, EF7 first. AUD1 and AUD2 share one solder place.
 svg = document.getElementById("slot");
@@ -208,14 +274,14 @@ function header(id, pins, note) {
 }
 
 // The screen (Waveshare 2inch LCD Module, ST7789VW, 240x320), in its header's order.
-header("screen", [["VCC", "+rail", "power"], ["GND", "−rail", "gnd"], ["DIN", "5", "tft"], ["CLK", "4", "tft"],
-  ["CS", "6", "tft"], ["DC", "7", "tft"], ["RST", "15", "tft"], ["BL", "+rail", "power"]],
+header("screen", [["VCC", "+rail", "power"], ["GND", "−rail", "gnd"], ["DIN", P.mosi, "tft"], ["CLK", P.sclk, "tft"],
+  ["CS", P.cs, "tft"], ["DC", P.dc, "tft"], ["RST", P.rst, "tft"], ["BL", "+rail", "power"]],
   ["Waveshare 2\" (was the 1.69\"):", "BL on 3V3 = backlight on."]);
 
 // The MCP23017 board's single row. RESET and A0-A2 have resistors on the board (seller's
 // schematic: RESET up, A0-A2 down, address 0x20); the check confirms them, so they stay empty.
 header("mcp", [["A2", null], ["A1", null], ["A0", null], ["RESET", null], ["NC/SO", null], ["NC/CS", null],
-  ["SDA/SI", "10", "i2c"], ["SCL/SCK", "11", "i2c"], ["GND", "−rail", "gnd"], ["VCC", "+rail", "power"]],
+  ["SDA/SI", P.sda, "i2c"], ["SCL/SCK", P.scl, "i2c"], ["GND", "−rail", "gnd"], ["VCC", "+rail", "power"]],
   []);
 
 // Its double row, pairs as printed (B0/A0 ...): GPAn takes ABn, GPBn takes EFn.
@@ -223,12 +289,12 @@ header("mcp2", [["VCC/GND", null], ["ITB/ITA", null],
   ...[0, 1, 2, 3, 4, 5, 6, 7].map((n) => [`B${n}/A${n}`, `EF${n}/AB${n}`, "col"])], []);
 
 // The knob, in board order.
-header("knob", [["CLK", "16", "knob"], ["DT", "17", "knob"], ["SW", "18", "knob"], ["+", "+rail", "power"], ["GND", "−rail", "gnd"]],
+header("knob", [["CLK", P.kclk, "knob"], ["DT", P.kdt, "knob"], ["SW", P.ksw, "knob"], ["+", "+rail", "power"], ["GND", "−rail", "gnd"]],
   ["+ goes to 3V3, not 5 V: the board's pull-ups hang from it."]);
 
 // The pots, pins facing you, legs down: end, wiper, end. Left end to GND and right
 // end to 3V3 should make clockwise louder; if it's the other way, swap the two ends.
-[["pot1", "#2 A0", "beat"], ["pot2", "1", "Phaser"], ["pot3", "#2 A1", "the live keys"], ["pot4", "#2 A2", "the filter"], ["pot5", "#2 A3", "the reverb"], ["pot6", "2", "Drive"]].forEach(([id, pin, what]) =>
+[["pot1", "#2 A0", "beat"], ["pot2", P.phaser, "Phaser"], ["pot3", "#2 A1", "the live keys"], ["pot4", "#2 A2", "the filter"], ["pot5", "#2 A3", "the reverb"], ["pot6", P.drive, "Drive"]].forEach(([id, pin, what]) =>
   header(id, [["left end", "−rail", "gnd"], ["wiper", pin, "pot"], ["right end", "+rail", "power"]],
     [{ pot1: "A0: Volume: beat.", pot2: "Phaser (the bottom row's last knob).", pot3: "A1: Volume: keys.", pot4: "A2: Effects: filter.", pot5: "A3: Effects: reverb.", pot6: "Drive (the bottom row's middle knob)." }[id],
      id === "pot4" ? "The filter: clockwise brighter, fully left dark (keys, DEMO and the loop, not the drums). Use a B10K."
@@ -238,12 +304,12 @@ header("knob", [["CLK", "16", "knob"], ["DT", "17", "knob"], ["SW", "18", "knob"
      : id === "pot3" ? "The live keys' fader: held notes follow it too (not the loop or the beat)."
      : `Sets the loudness of ${what}.`, "Clockwise the wrong way? Swap the two ends."]));
 
-// The ADS1115, its single row as printed. On the same I2C wires as the MCP23017 (pins 10/11);
-// ADDR left open = 0x48 (checked 2026-11-09). On the S3: SDA 10, SCL 11.
-header("ads", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", "11", "i2c"], ["SDA", "10", "i2c"],
+// The ADS1115, its single row as printed. On the same I2C wires as the MCP23017 ;
+// ADDR left open = 0x48 (checked 2026-11-09).
+header("ads", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", P.scl, "i2c"], ["SDA", P.sda, "i2c"],
   ["ADDR", null], ["ALRT", null], ["A0", "pluck", "pot"], ["A1", "glide", "pot"], ["A2", "release", "pot"], ["A3", "tremolo", "pot"]],
-  ["ADDR empty. SCL and SDA share 11 and 10", "with the MCP23017 and #2. VDD on 3V3, not 5 V."]);
-header("ads2", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", "11", "i2c"], ["SDA", "10", "i2c"],
+  [`ADDR empty. SCL and SDA share ${P.scl} and ${P.sda}`, "with the MCP23017 and #2. VDD on 3V3, not 5 V."]);
+header("ads2", [["VDD", "+rail", "power"], ["GND", "−rail", "gnd"], ["SCL", P.scl, "i2c"], ["SDA", P.sda, "i2c"],
   ["ADDR", "+rail", "power"], ["ALRT", null], ["A0", "beat", "pot"], ["A1", "keys", "pot"], ["A2", "filter", "pot"], ["A3", "reverb", "pot"]],
   ["ADDR to 3V3: that makes it 0x49.", "Same SCL, SDA, VDD, GND as #1."]);
 
@@ -278,8 +344,8 @@ function slider(id, pin, title, track) {
   [title, track, "Backwards? Swap GND and 3V3."].forEach((line, i) =>
     el("text", { x: 530, y: 82 + i * 18, fill: i ? "var(--muted)" : "var(--ink)", "font-size": 12, "font-weight": i ? 400 : 700 }, line));
 }
-slider("bbfront", "pin 8", "Front slider = VOLUME", "Backwards (0 V at max): the firmware flips it.");
-slider("bbback", "pin 9", "Back slider = TONE", "Reads 100 at bass, 0 at treble.");
+slider("bbfront", P.volume, "Front slider = VOLUME", "Backwards (0 V at max): the firmware flips it.");
+slider("bbback", P.tone, "Back slider = TONE", "Reads 100 at bass, 0 at treble.");
 
 // The TAPE/RADIO switch, lugs facing you, the bent metal strap below the middle
 // (photo docs/teardown/boombox/2026-12-16-tape-radio-switch-lugs.jpg). 12 lugs in two
@@ -294,20 +360,20 @@ svg = document.getElementById("bbswitch");
     const k = c === 0 && r === 0 ? "bb" : c === 0 && r === 1 ? "gnd" : null;
     lug(x, y, k);
   }));
-  lugTag(xs[0], ys[0], X - 70, ys[0] + 4, "pin 14", "bb");
+  lugTag(xs[0], ys[0], X - 70, ys[0] + 4, P.sw, "bb");
   lugTag(xs[0], ys[1], X - 70, ys[1] + 4, "GND", "gnd");
   el("text", { x: X + W + 14, y: ys[0] + 4, fill: "var(--muted)", "font-size": 11 }, "the other ten lugs: empty");
-  ["TAPE: pin 14 reads low.", "RADIO: high (pull-up).", "(the knob toward the top lugs = TAPE)"].forEach((line, i) =>
+  [`TAPE: ${P.sw} reads low.`, "RADIO: high (pull-up).", "(the knob toward the top lugs = TAPE)"].forEach((line, i) =>
     el("text", { x: X + W + 14, y: 290 + i * 16 - 40, fill: "var(--muted)", "font-size": 12 }, line));
 }
 
 // The dot matrix's IN header, as printed (the OUT end's holes stay empty).
-header("dots", [["VCC", "5Vin", "mx"], ["GND", "−rail", "gnd"], ["DIN", "42", "mx"], ["CS", "40", "mx"], ["CLK", "41", "mx"]],
-  ["VCC on 5Vin, not 3V3. 5Vin carries USB power only with the", "IN-OUT bridge closed (done 2026-11-21: 4.4 V; open: 0.6 V).", "Open it again before any battery feeds 5Vin.", "Standing up, 8 across and 32 tall."]);
+header("dots", [["VCC", P.v5, "mx"], ["GND", "−rail", "gnd"], ["DIN", P.din, "mx"], ["CS", P.dcs, "mx"], ["CLK", P.clk, "mx"]],
+  B.v5note);
 
 // The LED strip's IN side (the OUT side chains more strips: leave it empty).
-header("strip", [["S", "38", "led"], ["V", "+rail", "power"], ["G", "−rail", "gnd"]],
-  ["The IN side's S, V, G; the OUT side (for chaining) stays empty.", "38 is on the bottom row, between 39 and 37.",
+header("strip", [["S", P.strip, "led"], ["V", "+rail", "power"], ["G", "−rail", "gnd"]],
+  ["The IN side's S, V, G; the OUT side (for chaining) stays empty.", B.stripnote,
    "V on 3V3, not 5 V: the data is 3.3 V; the firmware keeps", "the LEDs dim (full white would be ~480 mA)."]);
 
 // Diode test: keys 1-8 through a 1N4148 in the AB0 wire. The row pulls current in,
@@ -325,4 +391,14 @@ el("line", { x1: 430, y1: 95, x2: 661, y2: 95, stroke: "var(--row)", "stroke-wid
 el("circle", { cx: 670, cy: 95, r: 9, fill: "var(--row)" });
 el("text", { x: 670, y: 68, fill: "var(--ink)", "font-size": 12, "font-weight": 700, "text-anchor": "middle" }, "A0");
 el("text", { x: 670, y: 128, fill: "var(--muted)", "font-size": 11, "text-anchor": "middle" }, "pair B0/A0");
+}
+
+// The tab is kept in the address (#s3), so a reload or a link opens the same board.
+const show = () => draw(location.hash === "#s3" ? "s3" : "esp32");
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  history.replaceState(null, "", b.dataset.board === "s3" ? "#s3" : "#esp32");
+  show();
+}));
+addEventListener("hashchange", show);
+show();
 </script>
