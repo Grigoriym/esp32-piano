@@ -169,7 +169,7 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-23 (next session starts here).** The toy is being rewired from the S3 to a plain ESP32 DevKit (Hardware, below).
+**State 2026-12-23 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below).
 Firmware as before the swap: `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
@@ -203,7 +203,9 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   --target chicco_tone_out` + `ffmpeg -af astats`.
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
-- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`), flashed 2026-12-23, **not wired yet**. The 3-pack of S3s goes back to the
+- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`), wired and playing since 2026-12-23. **The 32x8 matrix and the LED strip
+  aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect them. At power-up the board sometimes restarts over
+  and over, then sits silent (junk in the toy log); `EN` brings it back, cause open. The 3-pack of S3s goes back to the
   shop, all erased: two had a low 3V3 (3.12 and 3.19 V bare on the PC's USB; the good one 3.35 V). On the toy one of them gave 3.04 V, the knobs
   stopped at 120 and the screen flickered. New S3s are to be ordered, then the toy moves back to the S3 (`set-target esp32s3`, the
   S3 tab, `CABLE`). **Measure 3V3 on a new board first** (`WIRING_RULES.md`). The board has the 10-knob plate (2 on ADC1, 8 on two ADS1115s),

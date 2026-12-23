@@ -124,9 +124,9 @@ li input:checked + span { color: var(--muted); text-decoration: line-through; }
     <div class="box"><svg id="bbfront" viewBox="0 0 760 200" role="img" aria-label="Front slider: lug 1 to GND, lug 2 to the ESP32, lug 3 to 3V3, lug 4 empty"></svg></div>
     <div class="box"><svg id="bbback" viewBox="0 0 760 200" role="img" aria-label="Back slider: lug 1 to GND, lug 2 to the ESP32, lug 3 to 3V3, lug 4 empty"></svg></div>
     <div class="box"><svg id="bbswitch" viewBox="0 0 760 330" role="img" aria-label="TAPE/RADIO switch: lug 1 to the ESP32, lug 2 to GND, the other ten empty"></svg></div>
-    <h2>Dot matrix (32×8, MAX7219), IN header</h2>
+    <h2>Dot matrix (32×8, MAX7219), IN header: not connected now</h2>
     <div class="box"><svg id="dots" viewBox="0 30 760 145" role="img" aria-label="The dot matrix's IN header: VCC to 5 V, GND, and DIN, CS, CLK to the ESP32"></svg></div>
-    <h2>LED strip (8 × WS2812), IN side</h2>
+    <h2>LED strip (8 × WS2812), IN side: not connected now</h2>
     <div class="box"><svg id="strip" viewBox="0 30 760 145" role="img" aria-label="The LED strip's IN side: S to the ESP32, V to 3V3, G to GND"></svg></div>
     <h2>Diode test (temporary)</h2>
     <div class="box"><svg id="diode" viewBox="0 30 760 130" role="img" aria-label="A 1N4148 between the toy's AB0 wire and the MCP23017's A0, stripe toward A0"></svg></div>
@@ -201,8 +201,8 @@ const wires = [["Screen", "tft", [["DIN", P.mosi], ["CLK", P.sclk], ["CS", P.cs]
   ["Screen knob", "knob", [["CLK", P.kclk], ["DT", P.kdt], ["SW", P.ksw]]],
   ["Plate knobs, wipers", "pot", [["Drive", P.drive], ["Phaser", P.phaser]]],
   ["Boom box", "bb", [["VOLUME", P.volume], ["TONE", P.tone], ["TAPE/RADIO", P.sw]]],
-  ["Dot matrix", "mx", [["VCC", P.v5], ["DIN", P.din], ["CS", P.dcs], ["CLK", P.clk]]],
-  ["LED strip", "led", [["S", P.strip]]],
+  ["Dot matrix (not connected now)", "mx", [["VCC", P.v5], ["DIN", P.din], ["CS", P.dcs], ["CLK", P.clk]]],
+  ["LED strip (not connected now)", "led", [["S", P.strip]]],
   ["Rails", "power", [["+ rail", "3V3"], ["− rail", "GND"]]]];
 document.getElementById("pinrows").replaceChildren(...wires.map(([part, kind, list]) => {
   const tr = document.createElement("tr"), a = document.createElement("td"), b = document.createElement("td");
