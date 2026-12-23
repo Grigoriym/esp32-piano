@@ -7,9 +7,10 @@
 set -u
 cd "$(dirname "$0")/.."
 SF2=${SF2:-/usr/share/sounds/sf2/FluidR3_GM.sf2}
-# The toy's DevKit on the USB cable (CP2102): MIDI comes that way too when plugged
-# in. The bridge holds it exclusively: stop the service to flash.
-CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5D33081582-if00}
+# The toy's ESP32-S3 on the USB cable (CH343): MIDI comes that way. The bridge holds it exclusively: stop the
+# service to flash. The serial number is this one board's (another board may be plugged in too): after swapping
+# the board, put the new one here (ls /dev/serial/by-id), or there is no sound and the toy's log stays empty.
+CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5D4F014986-if00}
 
 BRIDGE_SRC=(tools/piano_bridge.c tools/deck_player.c main/deck.c)
 if [ ! -x build-host/piano_bridge ] || [ -n "$(find "${BRIDGE_SRC[@]}" tools/deck_player.h main/deck.h main/keymap.h main/mixer.h -newer build-host/piano_bridge)" ]; then

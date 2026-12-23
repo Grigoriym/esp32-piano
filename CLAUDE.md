@@ -142,6 +142,7 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Traps (stories in `docs/traps.md`)
 **Look at the toy's Check screen first when "something is off".**
 - **No sound, but the matrix reacts:** the audio sink (`pw-top -b -n 2`, `pw-link -l`), then `aseqdump -p "Chicco Piano"`.
+- **No sound and an empty toy log after swapping the ESP32:** `CABLE` in `tools/pc_synth.sh` names one board's USB serial number.
 - **Every key pressed, `GHOST?` with all 64:** the MCP23017's registers; unplug the USB cable.
 - **Nothing on I2C answers:** a shared wire, not a module; unplug the newest branch first.
 - **A knob jumps mid-range at both ends:** its ADC pin floats (wire or joint). Wire a pin before flashing code that reads it.
@@ -198,7 +199,8 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   --target chicco_tone_out` + `ffmpeg -af astats`.
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
-- ESP32-S3 DevKitC-1 (Homebox `cc:68:c7:97:ee:4c`) in the boom box, with the 10-knob plate (2 on ADC1, 8 on two ADS1115s),
+- ESP32-S3 DevKitC-1 (MAC `9c:96:d5:e7:d9:b8`, Boya flash, self-test passed; since 2026-12-23, the one before, `cc:68:c7:97:ee:4c`, goes back to
+  the shop) on an extension board, with the 10-knob plate (2 on ADC1, 8 on two ADS1115s),
   the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
 - **The matrix's 5 V needs the board's `IN-OUT` solder bridge closed; open it before any battery or supply feeds 5Vin.**
   Spare S3s ship with it open.
