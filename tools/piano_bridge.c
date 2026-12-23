@@ -333,8 +333,18 @@ typedef struct {
     int n, want; /* want 0: in text */
     char line[256];
     int line_n;
+    bool heard; /* a whole frame or a readable line came since the cable was opened */
     FILE *log;
 } serial_parser_t;
+
+static bool readable(const char *s, int n)
+{
+    if (n < 5) return false;
+    for (int i = 0; i < n; i++) {
+        if (s[i] < 0x20 || s[i] > 0x7e) return false;
+    }
+    return true;
+}
 
 /* Feeds one byte; returns the packet length when a frame completed (in p->buf). */
 static int serial_feed(serial_parser_t *p, uint8_t c)
@@ -346,6 +356,7 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
         }
         if (c == '\n' || p->line_n == (int)sizeof(p->line) - 1) {
             p->line[p->line_n] = 0;
+            if (readable(p->line, p->line_n)) p->heard = true;
             deck_line(p->line);
             if (p->log) {
                 fprintf(p->log, "%.*s\n", p->line_n, p->line);
@@ -377,7 +388,9 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
     p->want = 0;
     uint8_t sum = 0;
     for (int i = 0; i < len; i++) sum += p->buf[i];
-    return sum == p->buf[len] ? len : 0;
+    if (sum != p->buf[len]) return 0;
+    p->heard = true;
+    return len;
 }
 
 typedef struct {
@@ -387,6 +400,7 @@ typedef struct {
 static late_t late_seq[LATE_KEPT];
 static int late_next;
 
+#define CABLE_DEAF_S  3.0 /* no sense from the toy this long after a HELLO: open the cable again */
 #define HELLO_QUIET_S 3.5 /* the toy's HELLO timeout (main/midi_link.c) + a margin */
 
 /* FluidSynth reads from the port: the route to the synth exists. By name: the live
@@ -483,6 +497,7 @@ int main(int argc, char **argv)
     const char *serial_path = argc > 2 ? argv[2] : NULL;
     int ser = -1;
     double next_serial_try = 0;
+    double hello_since = 0; /* the first HELLO on the cable since it was opened, 0: none yet */
     serial_parser_t sp = {.log = fopen(SERIAL_LOG, "w")};
     setvbuf(stdout, NULL, _IOLBF, 0);
 
@@ -549,9 +564,23 @@ int main(int argc, char **argv)
             if (have_toy && listening) {
                 sendto(sock, "HELLO", 5, 0, (struct sockaddr *)&toy, sizeof(toy));
             }
+            /* The first opening after a plug-in can come up garbled both ways: junk or nothing from the toy, and
+             * it never hears HELLO. A second opening is fine (2026-12-23, a CP2102). A good toy answers the
+             * first HELLO at once, with its settings. */
+            if (ser >= 0 && !sp.heard && hello_since > 0 && t - hello_since >= CABLE_DEAF_S) {
+                printf("cable: no sense from the toy, opening it again\n");
+                tcflush(ser, TCIOFLUSH); /* or close() waits for what can't be sent */
+                close(ser);
+                ser = -1;
+                next_serial_try = 0;
+            }
             if (serial_path && ser < 0 && t >= next_serial_try) {
                 next_serial_try = t + 2.0;
                 ser = serial_open(serial_path);
+                sp.heard = false;
+                sp.want = 0;
+                sp.line_n = 0;
+                hello_since = 0;
                 if (ser >= 0) printf("cable: %s open\n", serial_path);
             }
             if (ser >= 0 && listening && write(ser, "HELLO\n", 6) != 6) {
@@ -559,6 +588,7 @@ int main(int argc, char **argv)
                 close(ser);
                 ser = -1;
             }
+            if (ser >= 0 && listening && hello_since <= 0) hello_since = t;
         }
 
         /* Wake for the next due message, or the next HELLO. */
@@ -651,6 +681,7 @@ int main(int argc, char **argv)
             int64_t sent = clock_map((uint32_t)buf[2] << 24 | buf[3] << 16 | buf[4] << 8 | buf[5], arrived);
             if (clk.restarted) { /* the toy knows of no songs on its decks now */
                 clk.restarted = false;
+                any_seen = false; /* its numbers start at 0 again: not copies of the old ones */
                 deck_player_reset(deck_out, &decks);
             }
             uint16_t sq = (uint16_t)(buf[0] << 8 | buf[1]);

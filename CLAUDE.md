@@ -88,8 +88,8 @@ the log ~5 s to be truncated before reading it, or it's the old firmware's.
 `| tail` or an empty `| grep FAIL`; chain
 `git commit` after them with `&&`. Format and lint only see tracked files: `git add` new ones first. CI runs them on every
 push (https://github.com/Grigoriym/esp32-piano, public). `looper_tick` and `check_screen` sit near lint's complexity limit
-(40). `tools/piano_bridge.c` is formatted, not linted; `test/bridge_deck.py` runs
-it against a fake toy (by hand, service stopped; it runs the built `build-host/piano_bridge`, so build that first as
+(40). `tools/piano_bridge.c` is formatted, not linted; `test/bridge_deck.py` and
+`test/bridge_replug.py` run it against a fake toy (by hand, service stopped; it runs the built `build-host/piano_bridge`, so build that first as
 `pc_synth.sh` does, or it tests the old one).
 
 ### Firmware (`main/`)
@@ -150,7 +150,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - **Nothing on I2C answers:** a shared wire, not a module; unplug the newest branch first.
 - **A knob jumps mid-range at both ends:** its ADC pin floats (wire or joint). Wire a pin before flashing code that reads it.
 - **Toy log empty after a flash:** the app isn't running; stop the service, `tools/serial_log.py`, start it.
-- **Toy log is junk (mostly 0xF8):** the cable came up garbled; restart the service.
+- **Toy log is junk (mostly 0xF8):** the cable came up garbled (the first opening after a plug-in). The bridge opens it again by
+  itself after ~3 s since 2026-12-23 (`no sense from the toy` in the journal); if not, restart the service.
 - **Log stops after `sleep_gpio`, no MIDI:** the cable is in the S3's `USB` port, it goes in `UART`.
 - **A button pressed during a test can make the toy quiet:** RESET restores the defaults.
 - **A recording plays back wrong:** `tools/loop_check.py record`, ~20 s (background, no `| tail`); it doesn't know mutes. Add
@@ -204,8 +205,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
 - **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`), wired and playing since 2026-12-23. **The 32x8 matrix and the LED strip
-  aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect them. At power-up the board sometimes restarts over
-  and over, then sits silent (junk in the toy log); `EN` brings it back, cause open. The 3-pack of S3s goes back to the
+  aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect them. The 3-pack of S3s goes back to the
   shop, all erased: two had a low 3V3 (3.12 and 3.19 V bare on the PC's USB; the good one 3.35 V). On the toy one of them gave 3.04 V, the knobs
   stopped at 120 and the screen flickered. New S3s are to be ordered, then the toy moves back to the S3 (`set-target esp32s3`, the
   S3 tab, `CABLE`). **Measure 3V3 on a new board first** (`WIRING_RULES.md`). The board has the 10-knob plate (2 on ADC1, 8 on two ADS1115s),

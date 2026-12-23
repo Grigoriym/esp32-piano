@@ -59,6 +59,14 @@ line for each. A new trap: the story here, the rule there.
   read junk until a `systemctl --user restart chicco-piano` (no board reset needed). Again 2026-11-08 (junk from the
   service start, WiFi carried everything and lost RESET's tail, see the burst trap); a flash + service start fixed it. Check
   `build-host/toy-serial.log` is readable text.
+  **Found 2026-12-23** (a CP2102 DevKit, garbled at every replug): the board runs all along (its uptime starts at the
+  plug-in), only the PC's first opening of the port is garbled, both ways, so the toy never hears HELLO either
+  (`not connected` in its log); a second opening is fine. The bridge does that when neither a whole frame nor a readable
+  line came within 3 s of its first HELLO. It looked like a restart loop, and a supply fault was suspected first: compare
+  the uptime in the log (`I (24521) midi_link`) with the kernel's `now attached` before blaming the board.
+- **No sound after a replug though the toy log shows `note on`** (2026-12-23, fixed): the toy's message numbers start at 0
+  again and the bridge dropped them as copies of the old ones, until the count passed the old one (it saw a restart only
+  from 2000 back). It now forgets the old numbers when the toy's clock went back. `test/bridge_replug.py`.
 - **Nothing at all from the toy after a flash (`toy-serial.log` 0 bytes) = the chip isn't running the app** (2026-12-20, after
   an extra `esptool chip-id` right after the flash; likely left in flashing mode, not proven): stop the service, reset it with
   `tools/serial_log.py`, start the service. `idf.py flash` already resets: no esptool call after it.
