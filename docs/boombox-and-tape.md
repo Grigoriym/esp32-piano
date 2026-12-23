@@ -197,3 +197,7 @@ The user desoldered the old wires (the photos show where they were); the motor's
 metal frame -> `IN`'s middle pin (which head pin is which doesn't matter; ~2 s per joint, short wires or the old shielded
 cable). `K`-`K` stays joined. Then headphones on `OUT` (asked, not answered: a 3.5 mm socket or an old audio cable?),
 then a tape with the motor on its own supply (white `+`, 5-6 V), then the ESP32.
+**Head wired (2026-12-23, the user's photo `2026-12-23-head-new-wires.jpg`):** new wires on the playing head: white = the pin nearer the
+cream head, green = the other pin, black = the frame. On `IN`: white -> `R`, green + black -> `GND`. `IN` and `OUT` are both
+printed L / GND / R on the board. Listening goes through the Freenove module's `L G R G` pins and the kit speaker on `R+`/`R-`
+(wired by the user, not powered yet; its jack not used: how it's wired inside isn't known). Every wire: `docs/tape-wiring.html`.

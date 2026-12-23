@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tape Wiring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { margin: 0; background: #f6f7fb; color: #1c2240; font: 16px system-ui, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 12px; }
+div { overflow-x: auto; background: #fff; border-radius: 14px; }
+svg { display: block; width: 100%; min-width: 720px; font-family: monospace; }
+</style>
+<main><h1>Tape wiring: head, preamp, Freenove module, speaker</h1><div id="d"></div></main>
+<script>
+const K = '#222', W = '#8a8f9c', G = '#1f8a5b', RED = '#c8323a', BL = '#2e6bd8', V = '#7b4fd0', O = '#c46a00';
+let s = '';
+const t = (x, y, w, c = '#1c2240', z = 15, a = 'middle') =>
+  s += `<text x="${x}" y="${y}" fill="${c}" font-size="${z}" text-anchor="${a}" font-weight="700">${w}</text>`;
+// One pin row: pins = [printed name, where the wire goes (none = empty), colour]
+function row(x, y, title, pins, step = 80, fill = '#23305e') {
+  t(x, y, title, undefined, 17, 'start');
+  s += `<rect x="${x}" y="${y + 14}" width="${pins.length * step}" height="64" rx="10" fill="${fill}"/>`;
+  pins.forEach(([name, to, c], i) => {
+    const px = x + step * (i + .5), py = y + 60;
+    s += `<circle cx="${px}" cy="${py}" r="8" fill="${to ? c : '#8087a6'}" stroke="#fff"/>`;
+    t(px, y + 40, name, '#fff', 14);
+    if (!to) return;
+    s += `<line x1="${px}" y1="${py + 9}" x2="${px}" y2="${py + 34}" stroke="${c}" stroke-width="3"/>`;
+    to.split('|').forEach((l, n) => t(px, py + 51 + n * 18, l, c));
+  });
+}
+row(20, 30, 'Playing head, piano keys away from you', [
+  ['frame', 'IN GND|(black)', K], ['pin', 'IN GND|(green)', G], ['pin', 'IN R|(white)', W]], 110, '#59607f');
+row(500, 30, 'Cream head', [['pin'], ['pin']], 110, '#a08f5c');
+
+const P = '#1b1d2b';
+row(20, 200, 'Preamp: IN', [['L'], ['GND', 'head|green + black', K], ['R', 'head|white', W]], 110, P);
+row(500, 200, 'Preamp: OUT', [
+  ['L', 'Freenove|L', BL], ['GND', 'Freenove|G', K], ['R', 'Freenove|R', V]], 110, P);
+row(20, 370, 'Preamp: VCC, blue screw terminal', [
+  ['screw', 'PSU 15 V', RED], ['screw', 'PSU 15 V', RED]], 110, P);
+row(500, 370, 'Preamp: DJ, the two K pins', [['K', ' ', O], ['K', ' ', O]], 110, P);
+s += `<polyline points="555,464 665,464" stroke="${O}" stroke-width="3"/>`;
+t(610, 486, 'joined together', O);
+
+const F = '#14532d';
+row(20, 540, 'Freenove: L G R G', [
+  ['L', 'OUT L', BL], ['G', 'OUT GND', K], ['R', 'OUT R', V], ['G']], 100, F);
+row(500, 540, 'Freenove: speaker pins', [['L+'], ['L-'], ['R+', 'speaker', O], ['R-', 'speaker', O]], 100, F);
+row(20, 710, 'Freenove: six-pin row', [
+  ['GND', 'ESP32 GND', K], ['VCC', 'ESP32 3V3', RED], ['LCK'], ['DIN'], ['BCK'], ['SCK']], 100, F);
+
+row(20, 880, 'ESP32 DevKit: second row, antenna end on the left (USB: phone charger)',
+  ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15'].map(n => [n])
+    .concat([['GND', 'GND', K], ['3V3', 'VCC', RED]]), 62);
+document.getElementById('d').innerHTML =
+  `<svg viewBox="0 0 980 1020" role="img" aria-label="Tape head to preamp to Freenove module to speaker wiring">${s}</svg>`;
+</script>
