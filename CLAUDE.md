@@ -176,8 +176,8 @@ knobs, screen and sound work, also after a replug (the user). The firmware does 
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
-Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), **but the tape spills in PLAY: the
-left spindle turns the wrong way**, not solved. Start at the end of `docs/boombox-and-tape.md`. Then a **separate ESP32** listens.
+Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), the tape spilled in PLAY
+(left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. Then a **separate ESP32** listens.
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
