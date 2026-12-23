@@ -200,4 +200,6 @@ then a tape with the motor on its own supply (white `+`, 5-6 V), then the ESP32.
 **Head wired (2026-12-23, the user's photo `2026-12-23-head-new-wires.jpg`):** new wires on the playing head: white = the pin nearer the
 cream head, green = the other pin, black = the frame. On `IN`: white -> `R`, green + black -> `GND`. `IN` and `OUT` are both
 printed L / GND / R on the board. Listening goes through the Freenove module's `L G R G` pins and the kit speaker on `R+`/`R-`
-(wired by the user, not powered yet; its jack not used: how it's wired inside isn't known). Every wire: `docs/tape-wiring.html`.
+(its jack not used: how it's wired inside isn't known). **Powered the same day:** the module from an ESP32's 3V3 on a phone
+charger = quiet hiss; the preamp's 15 V on = a bit louder hiss; touching white's joint on the head = buzz, so head wire -> preamp ->
+module -> speaker works. No tape yet. The PeakTech has one output: the motor is to run from the ESP32's `VIN` (not tried). Every wire: `docs/tape-wiring.html`.
