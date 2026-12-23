@@ -226,3 +226,7 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   wheel is outside the loop and turns against the motor, the flywheel with it. Worked out from the photos and the motor's measured
   direction (clockwise from the back). The wheel's spring seems to press it to the spindle (photo read), and a belt on its right pushes
   the same way. The user: "seems to helped, though I will observe". Not said: the spindle's direction now, or whether a cassette was in.
+- **First tape heard through the new electronics (2026-12-23, the user):** head -> TA7668 (PeakTech 15 V) -> Freenove -> speaker, the motor on
+  the ESP32's `VIN`: "I heard the sound, though not clear". The sound gets tuned once the setup is finished (the user's call).
+- **Plan, USB only (no PSU):** 5 V from the ESP32's `VIN` -> boost board 1 (6.0 V) -> motor; -> boost board 2 (15 V) -> preamp (the listing asks
+  for DC 12-22 V). Both from the 10-pack, never powered yet. Not known: whether they add a whine; the total current (estimate ~0.5 A).
