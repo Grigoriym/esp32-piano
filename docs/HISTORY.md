@@ -3,6 +3,14 @@
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
 The sound try-outs it names (`build-host/audition/`) were deleted 2026-12-22.
 
+## The S3s sent back (2026-12-23)
+
+The S3 on the toy (`cc:68:c7:97:ee:4c`) was to be replaced by one of a new 3-pack (Binghe). With `9c:96:d5:e7:d9:b8` wired in, the plate knobs
+stopped at 120 (the ADS1115s measure real volts, `ADS_FULL` is 3.242 V) and the screen flickered on key presses: its 3V3 pin gave 3.04 V.
+Bare boards, V on 3V3, phone charger / PC's USB: `f8:5b:1b:93:1c:44` 3.348 / 3.347 (3.349 with the piano firmware), `f8:5b:1b:93:2b:1c`
+3.260 / 3.117 (piano firmware), `9c:96:d5:e7:d9:b8` 3.314 / 3.194 (blank). All three passed the self-test, which can't see the supply. All erased, the
+pack goes back whole. The plain DevKit in their place gives 3.312 V wired: knobs at 127, no flicker.
+
 ## CLAUDE.md's Next step, Milestones and Decisions as of 2026-12-20 (moved 2026-12-22)
 
 Word for word; "next session" and "now" in it mean 2026-12-20.

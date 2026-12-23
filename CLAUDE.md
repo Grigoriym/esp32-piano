@@ -170,8 +170,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-23 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below).
-Firmware as before the swap: `6db6dd6` (SELECT on a playing loop's bar line, the
+**State 2026-12-23 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below): keys,
+knobs, screen and sound work, also after a replug (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean. **Next: the cassette deck** (the user, 2026-12-22): solder the playing head to the TA7668 preamp, headphones on it, then a
@@ -204,14 +204,14 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   --target chicco_tone_out` + `ffmpeg -af astats`.
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
-- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`), wired and playing since 2026-12-23. **The 32x8 matrix and the LED strip
-  aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect them. The 3-pack of S3s goes back to the
-  shop, all erased: two had a low 3V3 (3.12 and 3.19 V bare on the PC's USB; the good one 3.35 V). On the toy one of them gave 3.04 V, the knobs
-  stopped at 120 and the screen flickered. New S3s are to be ordered, then the toy moves back to the S3 (`set-target esp32s3`, the
-  S3 tab, `CABLE`). **Measure 3V3 on a new board first** (`WIRING_RULES.md`). The board has the 10-knob plate (2 on ADC1, 8 on two ADS1115s),
-  the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
-- Matrix 5 V: the DevKit's `VIN`. **On an S3 it needs the board's `IN-OUT` solder bridge closed; open it before any battery or supply feeds 5Vin.**
-  Spare S3s ship with it open.
+- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`) in the boom box since 2026-12-23, 3V3 = 3.312 V with everything wired. On it: the
+  10-knob plate (2 on ADC1, 8 on two ADS1115s), the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
+- **The 32x8 matrix and the LED strip aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect
+  them. If they come back: `docs/wiring.html` has their pins and 5 V (an S3 needs its `IN-OUT` bridge soldered).
+- **Going back to an S3:** the user orders new ones (a diymore 3-pack was looked at: same pin order, same regulator type). Measure 3V3
+  on each first, with the piano firmware running (`WIRING_RULES.md`); then `set-target esp32s3`, the S3 tab, `CABLE`. The old S3s are out of
+  Homebox; what was known about them: `../grappim-watcher/docs/esp32/inventory/removed/2026-12-23-esp32-s3-binghe/`. Why they went
+  back: `docs/HISTORY.md`.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
@@ -220,6 +220,8 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   needs a belt.
 
 ## Open
+- The S3 that was on the toy until 2026-12-23 (`cc:68:c7:97:ee:4c`) isn't erased: it may hold the WiFi password, erase it before it goes back.
+- An S3's big RGB LED is turned off at boot (`strip.c`): not seen on a board yet.
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord
