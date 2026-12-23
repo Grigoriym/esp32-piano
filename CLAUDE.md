@@ -175,9 +175,9 @@ Keep one current state here; when a new one is written, the old one moves to `do
 knobs, screen and sound work, also after a replug (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
-log clean. **Next: the cassette deck** (the user, 2026-12-22): solder the playing head to the TA7668 preamp, headphones on it, then a
-**separate ESP32** listens. The preamp works alone; its `DJ` plug's two `K` pins must be joined or it's dead. Steps: the end
-of `docs/boombox-and-tape.md`.
+log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
+Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), **but the tape spills in PLAY: the
+left spindle turns the wrong way**, not solved. Start at the end of `docs/boombox-and-tape.md`. Then a **separate ESP32** listens.
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
@@ -217,7 +217,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
   buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2 not tried.
-- Tape: started 2026-12-22: head -> TA7668 -> a separate ESP32's ADC -> PC (preamp powered, head not wired yet). Recording to the Nordmende from `tape/` works; the SL 53
+- Tape: started 2026-12-22: head -> TA7668 -> a separate ESP32's ADC -> PC (head and preamp work, the mechanism spills tape). Recording to the Nordmende from `tape/` works; the SL 53
   needs a belt.
 
 ## Open
@@ -235,7 +235,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Seen once, watch for it: knobs jittering at rest (`tools/pot_watch.py`); "the 4th time cuts the beginning"
   (`loop_check.py`, then `pw-record`).
 - The test 1N4148 in the `AB0` wire (2026-10-22): out or still in? Not confirmed; then fix `docs/wiring.html`.
-- Homebox, each needs the user's OK: the TA7668 preamp (not in it), the toy entry (cut trace, the diodes, board sizes), the WROVER's port (`/dev/ttyUSB0`,
+- Homebox, each needs the user's OK: the TA7668 preamp (not in it), the Freenove audio module (its input pins are `L G R G`, the entry says L/G/R), the toy entry (cut trace, the diodes, board sizes), the WROVER's port (`/dev/ttyUSB0`,
   CH340), the 1.69" TFT (blank with CS on GND, SPI mode 0), the Hercules (not in it).
 - Low value: read the main board's marking (`9105C`, photo only) and the button domes when the toy is open.
 - Ideas for later: the toy's own LED as a recording light, a custom key board with 32 diodes (both in `docs/HISTORY.md`).

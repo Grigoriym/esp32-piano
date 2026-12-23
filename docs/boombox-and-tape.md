@@ -68,7 +68,7 @@ TAPE + PLAY without a cassette: hiss in the speaker, 0.1+ A, the motor's brass p
 this deck (open edge up, head and roller at the top), so in PLAY the tape runs right to left and the **left** spindle
 winds. Check the cassette's orientation in a deck before naming spindles (I first gave the open-edge-down rule).
 **New belts (2026-11-28):** the main belt (motor -> flywheel and the big beige wheel under it) runs **uncrossed**:
-crossed it turned the capstan backwards (a paper strip between capstan and roller went right; it must go left). The
+(**its left spindle turns the wrong way, found 2026-12-23, see the end**) crossed it turned the capstan backwards (a paper strip between capstan and roller went right; it must go left). The
 crossed rubber band of 11-26 was right only for its own path. The thin take-up belt (flywheel -> small white wheel with
 a red dot) was replaced too; neither fixed the spill. With a cassette, the big beige wheel stopped now and then and
 the left spindle with it; **cleaning that wheel's groove, the belt, head, capstan and roller with isopropyl ended the
@@ -202,4 +202,22 @@ cream head, green = the other pin, black = the frame. On `IN`: white -> `R`, gre
 printed L / GND / R on the board. Listening goes through the Freenove module's `L G R G` pins and the kit speaker on `R+`/`R-`
 (its jack not used: how it's wired inside isn't known). **Powered the same day:** the module from an ESP32's 3V3 on a phone
 charger = quiet hiss; the preamp's 15 V on = a bit louder hiss; touching white's joint on the head = buzz, so head wire -> preamp ->
-module -> speaker works. No tape yet. The PeakTech has one output: the motor is to run from the ESP32's `VIN` (not tried). Every wire: `docs/tape-wiring.html`.
+module -> speaker works. The PeakTech has one output, so the motor runs from the ESP32's `VIN`. Every wire: `docs/tape-wiring.html`.
+
+**The tape spills in PLAY (2026-12-23, OPEN, the user stopped here).** Everything here is seen from the front with the deck's buttons at
+the top. The sound path is done and heard (above), no tape has been heard through it yet.
+- Motor on the ESP32's `VIN` = 4.7 V: turns. The left spindle (it winds the tape up in PLAY) didn't; the same at 6.0 V from the
+  PeakTech, so not the voltage. With a cassette the right reel turned (the tape pulls it) and the tape spilled.
+- The user found why it stood still: the belt passes the **big beige wheel** (it drives the left spindle) without gripping it; the
+  belt pushed closer by hand picks the wheel up. The user fixed that (how: not said; suggested was a small belt in its groove). Then both reels
+  turned with a cassette, the tape spilled only sometimes.
+- **The left spindle's top edge moves right in PLAY, no cassette (the user). It must move left** (both reels of a cassette turn the same
+  way, against the clock hands): so it pushes tape out. This is the finding to start from.
+- Tried last: the belt's motor-to-flywheel side (right side seen from the back, buttons up) moved to the other side of the beige wheel, to
+  reverse it. A path **worked out from the turning directions, never seen on this deck**. "It didn't help" (the user); what it did isn't
+  known, nor whether the belt was put back or the addition taken off.
+- Not known: the original belt path. The note of 2026-11-28 (uncrossed = the capstan right) didn't check the left spindle's direction.
+- Next: one look at the back as it is now (a photo), then the left spindle's direction. Isopropyl alone isn't wanted ("not a permanent
+  solution"). Other way out: another deck (the Nordmende plays tapes) into the preamp or the PC's line-in.
+- The motor was last on the PeakTech (6.0 V, 0.5 A), so the preamp has no 15 V: one output. For sound the motor goes back on `VIN`, as on
+  `docs/tape-wiring.html`.
