@@ -233,3 +233,6 @@ the top. The sound path is done and heard (above), no tape has been heard throug
 - **Boost boards (2026-12-24, the user's readings):** board 1 set to 6.0 V from 4.7 V, 5.9 V with the motor running from the ESP32's `VIN`.
   One board went into the PeakTech's current limit (0.3 A) while its screw was turned with no load, set aside as bad (cause not known).
   Board 2 set to 15 V for the preamp, not connected yet.
+- **A loud "eeee" with board 2 on the preamp (2026-12-24, the user):** louder than the tape, no tape needed. The same with the motor's board off;
+  "quieter for sure" with the PeakTech instead of board 2 (a rest stays, source not known). Being tried: 100 Ohm + 330 uF / 25 V
+  between board 2 and the preamp (drawn in `docs/tape-wiring.html`), not heard yet.
