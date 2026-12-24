@@ -261,14 +261,14 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   tooth, in the other (pressed harder) a gap opens, ~0.5 mm (estimate from the photo, not measured). Being tried: a thin strip in that gap, card first.
 - **The sound's levels on a page (2026-12-24):** http://127.0.0.1:21930/ while `tape-listen` runs (`tape_listen.py --page`, `tools/tape_levels.py`,
   `docs/tape-levels.html`). "Bright sound" (2-8 kHz) is the one for the head: about -47 dB with PLAY resting, -32 dB held down, -49.5 dB = only hiss.
-  It waits for the ESP32 when unplugged. Start it again: `systemd-run --user --unit=tape-listen -p Restart=always -p WorkingDirectory=$PWD
-  <IDF python> -u tools/tape_listen.py --page --port /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`.
+  It waits for the ESP32 when unplugged. Start and stop: `tools/tape.sh`, `tools/tape.sh stop`.
 - PLAY's pin can't take a heat-shrink tube (the spring wire is in the way, the user). Idea now: a 0.3-0.4 mm piece superglued under the tooth. Not tried.
 - Several cassettes sound the same (the user, 2026-12-24), so it's the deck; the levels page follows a finger on PLAY. The user's idea: a printed adapter at the head's two screws
   (`2026-12-24-head-screws.jpg`). Against it: 0.5 mm forward would make the new screw holes overlap the old, and a plate under the ears lifts the head off its track;
   the left screw is under old lacquer (already there with the old wires, `2026-12-22-heads-old-wires.jpg`), likely the factory's seal on the head's angle: leave it.
   Offered instead: a printed cap over the tooth.
 - **Decided (the user, 2026-12-24): PLAY and the head stay as they are**, no cap, glue or adapter: some songs already reach the page's "clear" mark. Why PLAY rests early isn't known.
+- **Names (the user, 2026-12-24):** tape booster = boost board 1 (6 V, the motor), preamp booster = board 2 (15 V, the preamp).
 - **The hum (2026-12-24):** -25 dB with no tape in the first recording (PeakTech on the preamp booster). Moving the PeakTech away: no change; the preamp's `IN` `R` shorted to `GND`: the
   Hum bar stayed, a quiet sound went away (the user). Later the same evening, still on the PeakTech, the whole sound without a tape was -36.6 dB, so the hum was already lower: why isn't known.
   With both boosters on the ESP32's `VIN` and no PeakTech: hum -45 dB, a faint whine at ~800 Hz. The log has the three levels each second since then.

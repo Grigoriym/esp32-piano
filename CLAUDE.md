@@ -23,7 +23,7 @@ Keep this file short: rules, traps in a line, the current state. Stories, dates 
 | `docs/traps.md` | the full story of each trap and rule below |
 | `docs/key-board-notes.md`, `docs/MATRIX.md`, `docs/key-board-map.html` | the key board: read before testing keys or chords or opening the toy |
 | `docs/boombox-and-tape.md`, `docs/boombox-base.html`, `docs/recorder-wiring.html`, `docs/tape-ideas.html` | boom box, tape recorders |
-| `docs/tape-wiring.html`, `tape-in/`, `tools/tape_listen.py`, `tools/tape_levels.py`, `docs/tape-levels.html` | the cassette deck: head, preamp, ESP32 to the PC; its firmware; the PC side; the levels page (http://127.0.0.1:21930/) (separate from the piano's page, the user, 2026-12-23) |
+| `docs/tape-wiring.html`, `tape-in/`, `tools/tape.sh`, `tools/tape_listen.py`, `tools/tape_levels.py`, `docs/tape-levels.html` | the cassette deck: head, preamp, ESP32 to the PC; its firmware; the PC side; the levels page (http://127.0.0.1:21930/) (separate from the piano's page, the user, 2026-12-23) |
 | `docs/screen-holder.html`, `enclosure/` | printed parts, `enclosure/pages/caliper.html` = sizes inside the toy |
 | `docs/dj-desk.html` | how DJs use two decks, every Hercules control, how to put songs on the decks |
 | `docs/how-scan-works.html` | the key scan and ghosts, animated |
@@ -174,17 +174,16 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
 **State 2026-12-24 (next session starts here).** The toy is on a new ESP32-S3 (Hardware, below): the user
-played on it, all works. **Next session: the tape** (below; wait for the user to start it). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
+played on it, all works. The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
-log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
-Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), the tape spilled in PLAY
-(left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. A tape was heard
-through it (not clear yet, tuned later). **Next: USB only, one cable**: the 6 V boost board runs the motor;
-the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), until then the PeakTech feeds it (4.7 V, 0.3 A).
-**The tape's sound into the PC works (2026-12-24)**: preamp -> `D34` of the deck's DevKit -> USB -> `tape-listen` (a transient unit, gone after a PC restart;
-how to start it and all findings: the end of `docs/boombox-and-tape.md`). It's a bit dull: PLAY rests early, the user keeps it so. Open: the 50 Hz hum (-23 dB, with no tape too),
-the B0515S-1W when it arrives. The deck takes 5 V from `VIN` (an S3's `5Vin` would need its `IN-OUT` bridge soldered).
+log clean.
+**The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
+wiring: `docs/tape-wiring.html`. `tools/tape.sh` starts it (needed after a PC restart), `tools/tape.sh stop` before a flash. A bit dull: PLAY rests early,
+the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
+output first), then USB only; read the levels page again (USB only today: loudness -36 dB, a whine). Until then the PeakTech feeds the preamp booster (4.7 V, 0.3 A).
+Seen in the log, not fixed: loud music hits the ADC's end now and then (27 of 918 loud seconds; a voltage divider at `D34` would help).
+The user is still watching the belt path. Story: the end of `docs/boombox-and-tape.md`.
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
@@ -223,7 +222,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
   buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2 not tried.
-- Tape: started 2026-12-22: head -> TA7668 -> a separate ESP32's ADC -> PC (a tape plays, dirty sound; tuned once the setup is done, the user). Recording to the Nordmende from `tape/` works; the SL 53
+- Tape: the deck plays through the PC (above); its DevKit is a diymore, CH340, MAC `b4:bf:e9:62:2b:e8`. The Freenove audio module is off it. Recording to the Nordmende from `tape/` works; the SL 53
   needs a belt.
 
 ## Open
