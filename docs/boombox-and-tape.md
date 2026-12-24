@@ -264,3 +264,7 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   It waits for the ESP32 when unplugged. Start it again: `systemd-run --user --unit=tape-listen -p Restart=always -p WorkingDirectory=$PWD
   <IDF python> -u tools/tape_listen.py --page --port /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`.
 - PLAY's pin can't take a heat-shrink tube (the spring wire is in the way, the user). Idea now: a 0.3-0.4 mm piece superglued under the tooth. Not tried.
+- Several cassettes sound the same (the user, 2026-12-24), so it's the deck; the levels page follows a finger on PLAY. The user's idea: a printed adapter at the head's two screws
+  (`2026-12-24-head-screws.jpg`). Against it: 0.5 mm forward would make the new screw holes overlap the old, and a plate under the ears lifts the head off its track;
+  the left screw is under old lacquer (already there with the old wires, `2026-12-22-heads-old-wires.jpg`), likely the factory's seal on the head's angle: leave it.
+  Offered instead: a printed cap over the tooth.
