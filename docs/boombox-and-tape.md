@@ -254,3 +254,6 @@ the top. The sound path is done and heard (above), no tape has been heard throug
 - It plays by itself while the ESP32 is plugged in: `tape-listen`, a transient user unit made with `systemd-run` (`Restart=always`, gone after a PC restart,
   log `journalctl --user -u tape-listen`). It holds the port: stop it before a flash.
   Record what plays: `pw-record --target alsa_playback.aplay`.
+- **Why it sounds underwater (2026-12-24, found): PLAY rests too early, so the head doesn't touch the tape firmly.** The head moves with the PLAY button
+  and slides back when the user lets go (the user, cassette out). Recorded with PLAY held down hard against PLAY resting: 1-2 kHz +11 dB, 2-4 kHz +15 dB,
+  4-8 kHz +12 dB (parts of the tape differ, so rough). Not the new head wires (the user). To do: make PLAY rest deeper, at its catch; not looked at yet.
