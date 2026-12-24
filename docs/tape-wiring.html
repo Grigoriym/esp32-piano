@@ -35,47 +35,41 @@ row(500, 30, 'Cream head', [['pin'], ['pin']], 110, '#a08f5c');
 const P = '#343850';
 row(20, 200, 'Preamp: IN', [['L'], ['GND', 'head|green + black', K], ['R', 'head|white', W]], 110, P);
 row(500, 200, 'Preamp: OUT', [
-  ['L'], ['GND', 'breadboard|column 16', K], ['R', 'breadboard|column 2', V]], 110, P);
+  ['L'], ['GND', 'ESP32|GND', K], ['R', '1 µF|stripe', V]], 110, P);
 row(20, 370, 'Preamp: VCC, blue screw terminal', [
   ['screw 1', '100 Ω,|cap long leg', BL], ['screw 2', 'VOUT-,|cap stripe', K]], 110, P);
 row(500, 370, 'Preamp: DJ, the two K pins', [['K', ' ', O], ['K', ' ', O]], 110, P);
 s += `<polyline points="555,464 665,464" stroke="${O}" stroke-width="3"/>`;
 t(610, 486, 'joined together', O);
 
-// The mini breadboard between the preamp and the ESP32, its upper half, parts where they go.
-t(20, 540, 'Mini breadboard, upper half (the 5 holes of a column are connected)', undefined, 17, 'start');
-const bx = c => 50 + c * 52, by = r => 606 + r * 42;
-s += `<rect x="20" y="556" width="960" height="244" rx="10" fill="#e9e6dc"/>`;
-const used = { 2: V, 3: '#1f9d61', 8: '#2f6fe0', 12: '#d93840', 16: '#555b70' };
-for (let c = 1; c <= 17; c++) {
-  t(bx(c), 580, c, used[c] || '#8a877c', used[c] ? 19 : 13);
-  if (used[c]) s += `<rect x="${bx(c) - 17}" y="588" width="34" height="204" rx="8" fill="${used[c]}" opacity=".3"/>`;
-  for (let r = 0; r < 5; r++) s += `<rect x="${bx(c) - 6}" y="${by(r) - 6}" width="12" height="12" fill="#77746a"/>`;
-}
-'abcde'.split('').forEach((l, r) => t(40, by(r) + 5, l, '#8a877c', 15));
-const leg = (c, r) => s += `<circle cx="${bx(c)}" cy="${by(r)}" r="8" fill="#111"/>`;
-const res = (c1, c2, r, name) => {
-  const m = (bx(c1) + bx(c2)) / 2;
-  s += `<line x1="${bx(c1)}" y1="${by(r)}" x2="${bx(c2)}" y2="${by(r)}" stroke="#111" stroke-width="4"/>`
-    + `<rect x="${m - 58}" y="${by(r) - 15}" width="116" height="30" rx="13" fill="#5aa7d6" stroke="#111" stroke-width="2"/>`;
-  t(m, by(r) + 6, name, '#111', 17); leg(c1, r); leg(c2, r);
+// Between the preamp and the ESP32
+t(20, 540, 'Between the preamp OUT and the ESP32', undefined, 17, 'start');
+const line = (pts, c) => s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="4"/>`;
+const box = (x, y, w, h, f) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${f}"/>`;
+const dot = (x, y, c) => s += `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#fff"/>`;
+box(20, 560, 170, 270, P); box(790, 560, 170, 270, '#23305e');
+t(85, 605, 'Preamp', '#fff'); t(85, 625, 'OUT', '#fff'); t(905, 645, 'ESP32', '#fff');
+t(150, 701, 'R', '#fff', 14, 'end'); t(150, 805, 'GND', '#fff', 14, 'end');
+t(830, 595, '3V3', '#fff', 14, 'start'); t(830, 701, 'D34', '#fff', 14, 'start'); t(830, 805, 'GND', '#fff', 14, 'start');
+line('170,696 480,696', V); line('480,696 810,696', BL);
+line('480,590 810,590', RED); line('480,590 480,696', RED);
+line('480,696 480,800', K); line('170,800 810,800', K);
+const resistor = (x, y, name) => {
+  s += `<rect x="${x - 45}" y="${y - 16}" width="90" height="32" rx="10" fill="#d9c08f"/>`;
+  t(x, y + 6, name, '#1a1d2a', 16);
 };
-s += `<rect x="${bx(2) - 12}" y="${by(0) - 17}" width="76" height="34" rx="6" fill="#26346e" stroke="#111" stroke-width="2"/>`
-  + `<rect x="${bx(2) - 12}" y="${by(0) - 17}" width="17" height="34" rx="4" fill="#dfe3f2"/>`;
-t(bx(3) + 20, by(0) + 6, '1 µF capacitor, stripe on the left', '#111', 15, 'start');
-leg(2, 0); leg(3, 0);
-res(3, 8, 1, '1k'); res(3, 12, 2, '10k'); res(3, 16, 3, '10k');
-[[2, 4, V, 'preamp|OUT R'], [8, 4, BL, 'ESP32|D34'], [12, 4, RED, 'ESP32|3V3'], [16, 4, K, 'ESP32 GND +|preamp OUT GND']].forEach(([c, r, col, to]) => {
-  s += `<g class="wire"><circle cx="${bx(c)}" cy="${by(r)}" r="8" fill="${col}" stroke="#111"/>`
-    + `<line x1="${bx(c)}" y1="${by(r) + 8}" x2="${bx(c)}" y2="815" stroke="${col}" stroke-width="5"/>`;
-  to.split('|').forEach((l, n) => t(bx(c), 832 + n * 17, l, col, 14));
-  s += '</g>';
-});
+resistor(480, 643, '10k'); resistor(480, 748, '10k'); resistor(650, 696, '1k');
+s += `<rect x="270" y="672" width="100" height="48" rx="8" fill="#2a4a8f" stroke="#fff"/>`
+  + `<rect x="270" y="672" width="22" height="48" rx="6" fill="#dfe3f2"/>`;
+t(331, 702, '1 µF', '#fff');
+t(281, 660, 'stripe (-)', K, 14); t(385, 660, 'long leg (+)', BL, 14);
+[[170, 696, V], [170, 800, K], [480, 696, BL], [480, 800, K], [810, 590, RED], [810, 696, BL], [810, 800, K]]
+  .forEach(a => dot(...a));
 row(20, 880, 'ESP32 DevKit: second row, antenna end on the left (USB: the PC)',
   ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15'].map(n => [n])
-    .concat([['GND', 'column|16', K], ['3V3', 'column|12', RED]]), 62);
+    .concat([['GND', 'OUT|GND', K], ['3V3', '10k', RED]]), 62);
 row(20, 1050, 'ESP32 DevKit: first row, antenna end on the left',
-  ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'].map(n => n === 'D34' ? [n, 'column|8', BL] : [n])
+  ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'].map(n => n === 'D34' ? [n, '1k', BL] : [n])
     .concat([['GND', '6 V|VIN-', K], ['VIN', '6 V|VIN+', RED]]), 62);
 row(20, 1220, 'Boost board 1, the 6 V one', [
   ['VIN+', 'ESP32|VIN', RED], ['VIN-', 'ESP32|GND', K], ['VOUT+', 'motor|white', O], ['VOUT-', 'motor|bare', K]], 110, '#1d4f8f');
@@ -85,9 +79,6 @@ row(20, 1400, 'Boost board 2, set to 15 V (until the B0515S-1W arrives)', [
   ['VIN+', 'PSU +|4.7 V', RED], ['VIN-', 'PSU -|0.3 A', K], ['VOUT+', '100 Ω', BL], ['VOUT-', 'preamp|screw 2', K]], 110, '#1d4f8f');
 // The filter between boost board 2 and the preamp
 t(20, 1590, 'Filter against the "eeee": between boost board 2 and the preamp', undefined, 17, 'start');
-const line = (pts, c) => s += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="4"/>`;
-const box = (x, y, w, h, f) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${f}"/>`;
-const dot = (x, y, c) => s += `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#fff"/>`;
 box(20, 1620, 170, 260, '#1d4f8f');
 t(95, 1755, 'Boost', '#fff'); t(95, 1775, 'board 2', '#fff');
 t(120, 1665, 'VOUT+', '#fff', 14); t(120, 1845, 'VOUT-', '#fff', 14);
