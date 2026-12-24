@@ -272,3 +272,8 @@ the top. The sound path is done and heard (above), no tape has been heard throug
 - **The hum (2026-12-24):** -25 dB with no tape in the first recording (PeakTech on the preamp booster). Moving the PeakTech away: no change; the preamp's `IN` `R` shorted to `GND`: the
   Hum bar stayed, a quiet sound went away (the user). Later the same evening, still on the PeakTech, the whole sound without a tape was -36.6 dB, so the hum was already lower: why isn't known.
   With both boosters on the ESP32's `VIN` and no PeakTech: hum -45 dB, a faint whine at ~800 Hz. The log has the three levels each second since then.
+
+  | No tape playing, the page's values | Hum | Loudness | Bright |
+  |---|---|---|---|
+  | 2026-12-24, ESP32's USB only (both boosters on its `VIN`) | -44 dB | -36 dB | -44 dB |
+  | the same with the PeakTech on the preamp booster (4.7 V, 0.3 A) | not read yet | | |
