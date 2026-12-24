@@ -243,3 +243,7 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   A second USB cable for the deck would do it, but the user doesn't want two cables (fine for an MVP). **Ordered: an isolated converter,
   B0515S-1W** (5 V -> 15 V, 67 mA), to replace board 2; the filter stays. Measure its output before connecting it (unregulated, the
   preamp takes up to 22 V). Not tested: whether the motor's board, on the same 5 V, adds noise too. Until it arrives: the PeakTech.
+- **The tape into the PC (2026-12-24, started):** `tape-in/` = the deck's ESP32 firmware (D34, 192 kHz readings summed by 6 to 32 kHz,
+  921600 baud), `tools/tape_listen.py` (IDF python env) plays it and saves a WAV. Flashed on a diymore DevKit (CH340, MAC
+  `b4:bf:e9:62:2b:e8`): 32000 samples/s, nothing lost in 12 s, D34 not wired yet (reads 0). The Freenove module and the speaker come off.
+  Between the preamp and D34, on a mini breadboard: 1 uF, two 10k, 1k (`docs/tape-wiring.html`), not built yet.

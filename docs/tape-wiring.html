@@ -9,7 +9,7 @@ h1 { font-size: 1.5rem; margin: 0 0 12px; }
 div { overflow-x: auto; background: #1a1d2a; border-radius: 14px; }
 svg { display: block; width: 100%; min-width: 720px; font-family: monospace; }
 </style>
-<main><h1>Tape wiring: head, preamp, Freenove module, speaker, boost boards, motor</h1><div id="d"></div></main>
+<main><h1>Tape wiring: head, preamp, ESP32 to the PC, boost boards, motor</h1><div id="d"></div></main>
 <script>
 const K = '#aab1c6', W = '#ffffff', G = '#4fd394', RED = '#ff6b70', BL = '#6ea8ff', V = '#b794ff', O = '#ffa640';
 let s = '';
@@ -35,25 +35,34 @@ row(500, 30, 'Cream head', [['pin'], ['pin']], 110, '#a08f5c');
 const P = '#343850';
 row(20, 200, 'Preamp: IN', [['L'], ['GND', 'head|green + black', K], ['R', 'head|white', W]], 110, P);
 row(500, 200, 'Preamp: OUT', [
-  ['L', 'Freenove|L', BL], ['GND', 'Freenove|G', K], ['R', 'Freenove|R', V]], 110, P);
+  ['L'], ['GND', 'breadboard|column 5', K], ['R', 'breadboard|column 1', V]], 110, P);
 row(20, 370, 'Preamp: VCC, blue screw terminal', [
   ['screw 1', '100 Ω,|cap long leg', BL], ['screw 2', 'VOUT-,|cap stripe', K]], 110, P);
 row(500, 370, 'Preamp: DJ, the two K pins', [['K', ' ', O], ['K', ' ', O]], 110, P);
 s += `<polyline points="555,464 665,464" stroke="${O}" stroke-width="3"/>`;
 t(610, 486, 'joined together', O);
 
-const F = '#14532d';
-row(20, 540, 'Freenove: L G R G', [
-  ['L', 'OUT L', BL], ['G', 'OUT GND', K], ['R', 'OUT R', V], ['G']], 100, F);
-row(500, 540, 'Freenove: speaker pins', [['L+'], ['L-'], ['R+', 'speaker', O], ['R-', 'speaker', O]], 100, F);
-row(20, 710, 'Freenove: six-pin row', [
-  ['GND', 'ESP32 GND', K], ['VCC', 'ESP32 3V3', RED], ['LCK'], ['DIN'], ['BCK'], ['SCK']], 100, F);
-
-row(20, 880, 'ESP32 DevKit: second row, antenna end on the left (USB: phone charger)',
+// The mini breadboard between the preamp and the ESP32: a column's holes are one connection.
+t(20, 540, 'Mini breadboard: what goes in each column', undefined, 17, 'start');
+[['1', V, 'wire: preamp OUT R', 'capacitor: stripe leg'],
+  ['2', G, 'capacitor: long leg', '10k no. 1', '10k no. 2', '1k'],
+  ['3', BL, '1k: other leg', 'wire: ESP32 D34'],
+  ['4', RED, '10k no. 1: other leg', 'wire: ESP32 3V3'],
+  ['5', K, '10k no. 2: other leg', 'wire: ESP32 GND', 'wire: preamp OUT GND']].forEach(([n, c, ...holes], i) => {
+  const x = 20 + i * 192;
+  s += `<rect x="${x}" y="556" width="180" height="250" rx="10" fill="#343850" stroke="${c}" stroke-width="3"/>`;
+  t(x + 90, 582, 'column ' + n, c, 16);
+  holes.forEach((l, k) => {
+    s += `<circle cx="${x + 90}" cy="${606 + k * 50}" r="6" fill="${c}"/>`;
+    t(x + 90, 630 + k * 50, l, '#fff', 13);
+  });
+});
+t(20, 834, 'capacitor: 1 µF', undefined, 15, 'start');
+row(20, 880, 'ESP32 DevKit: second row, antenna end on the left (USB: the PC)',
   ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15'].map(n => [n])
-    .concat([['GND', 'GND', K], ['3V3', 'VCC', RED]]), 62);
+    .concat([['GND', 'column|5', K], ['3V3', 'column|4', RED]]), 62);
 row(20, 1050, 'ESP32 DevKit: first row, antenna end on the left',
-  ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'].map(n => [n])
+  ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'].map(n => n === 'D34' ? [n, 'column|3', BL] : [n])
     .concat([['GND', '6 V|VIN-', K], ['VIN', '6 V|VIN+', RED]]), 62);
 row(20, 1220, 'Boost board 1, the 6 V one', [
   ['VIN+', 'ESP32|VIN', RED], ['VIN-', 'ESP32|GND', K], ['VOUT+', 'motor|white', O], ['VOUT-', 'motor|bare', K]], 110, '#1d4f8f');

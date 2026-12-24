@@ -23,7 +23,7 @@ Keep this file short: rules, traps in a line, the current state. Stories, dates 
 | `docs/traps.md` | the full story of each trap and rule below |
 | `docs/key-board-notes.md`, `docs/MATRIX.md`, `docs/key-board-map.html` | the key board: read before testing keys or chords or opening the toy |
 | `docs/boombox-and-tape.md`, `docs/boombox-base.html`, `docs/recorder-wiring.html`, `docs/tape-ideas.html` | boom box, tape recorders |
-| `docs/tape-wiring.html` | the cassette deck: head, preamp, Freenove module, ESP32 (separate from the piano's page, the user, 2026-12-23) |
+| `docs/tape-wiring.html`, `tape-in/`, `tools/tape_listen.py` | the cassette deck: head, preamp, ESP32 to the PC; its firmware; the PC side (separate from the piano's page, the user, 2026-12-23) |
 | `docs/screen-holder.html`, `enclosure/` | printed parts, `enclosure/pages/caliper.html` = sizes inside the toy |
 | `docs/dj-desk.html` | how DJs use two decks, every Hercules control, how to put songs on the decks |
 | `docs/how-scan-works.html` | the key scan and ghosts, animated |
