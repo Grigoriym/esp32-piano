@@ -214,8 +214,8 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   10-knob plate (2 on ADC1, 8 on two ADS1115s), the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
 - **The 32x8 matrix and the LED strip aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect
   them. If they come back: `docs/wiring.html` has their pins and 5 V (an S3 needs its `IN-OUT` bridge soldered).
-- **Going back to an S3:** the user orders new ones (a diymore 3-pack was looked at: same pin order, same regulator type). Measure 3V3
-  on each first, with the piano firmware running (`WIRING_RULES.md`); then `set-target esp32s3`, the S3 tab, `CABLE`. The old S3s are out of
+- **Going back to an S3:** three new ones are here and passed (2026-12-24: 3V3 = 3.3 V bare with the piano firmware, self-test, LED; MACs in
+  Homebox, all three hold the self-test now). Compare their pin labels with the S3 tab before wiring, measure 3V3 again wired; `set-target esp32s3`, the S3 tab, `CABLE`. The old S3s are out of
   Homebox; what was known about them: `../grappim-watcher/docs/esp32/inventory/removed/2026-12-23-esp32-s3-binghe/`. Why they went
   back: `docs/HISTORY.md`.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
