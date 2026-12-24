@@ -246,4 +246,11 @@ the top. The sound path is done and heard (above), no tape has been heard throug
 - **The tape into the PC (2026-12-24, started):** `tape-in/` = the deck's ESP32 firmware (D34, 192 kHz readings summed by 6 to 32 kHz,
   921600 baud), `tools/tape_listen.py` (IDF python env) plays it and saves a WAV. Flashed on a diymore DevKit (CH340, MAC
   `b4:bf:e9:62:2b:e8`): 32000 samples/s, nothing lost in 12 s, D34 not wired yet (reads 0). The Freenove module and the speaker come off.
-  Between the preamp and D34, on a mini breadboard: 1 uF, two 10k, 1k (`docs/tape-wiring.html`), not built yet.
+  Between the preamp and D34, on a mini breadboard: 1 uF, two 10k, 1k (`docs/tape-wiring.html`).
+- **Wired the same day, the user hears the tape through the PC, "as if underwater".** The pin rests at ~1770 of 4095 with the preamp off.
+  Recorded: the music is gone above ~1.5 kHz while the hiss goes on evenly to 13 kHz, so the treble is likely lost at the head or tape
+  (angle, dirt, contact; not checked), not on the way to the PC. With no tape running: a 50 Hz hum at -23 dB (150 and 250 Hz ~13 dB lower);
+  the music is louder. No clipping (readings 592-2994).
+- It plays by itself while the ESP32 is plugged in: `tape-listen`, a transient user unit made with `systemd-run` (`Restart=always`, gone after a PC restart,
+  log `journalctl --user -u tape-listen`). It holds the port: stop it before a flash.
+  Record what plays: `pw-record --target alsa_playback.aplay`.
