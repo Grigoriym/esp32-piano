@@ -257,3 +257,5 @@ the top. The sound path is done and heard (above), no tape has been heard throug
 - **Why it sounds underwater (2026-12-24, found): PLAY rests too early, so the head doesn't touch the tape firmly.** The head moves with the PLAY button
   and slides back when the user lets go (the user, cassette out). Recorded with PLAY held down hard against PLAY resting: 1-2 kHz +11 dB, 2-4 kHz +15 dB,
   4-8 kHz +12 dB (parts of the tape differ, so rough). Not the new head wires (the user). To do: make PLAY rest deeper, at its catch; not looked at yet.
+- **The catch (2026-12-24, the user's two photos, `2026-12-24-play-catch-*.jpg`):** PLAY's pin hooks under a tooth of the sliding bar. In one the pin touches the
+  tooth, in the other (pressed harder) a gap opens, ~0.5 mm (estimate from the photo, not measured). Being tried: a thin strip in that gap, card first.
