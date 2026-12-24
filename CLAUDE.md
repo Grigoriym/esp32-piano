@@ -69,10 +69,10 @@ milestones.
 - Pages are local HTML, never published as artifacts.
 
 ## Build
-ESP-IDF in C (no Arduino), **two boards, the target picks the pins (`main/board.h`): `esp32` = the plain DevKit, on the toy
-now; `esp32s3` = the S3, coming back** (keep both building; CI builds both). `. ~/esp/esp-idf/export.sh && idf.py build`; fresh
+ESP-IDF in C (no Arduino), **two boards, the target picks the pins (`main/board.h`): `esp32s3` = the S3, on the toy
+now; `esp32` = the plain DevKit** (keep both building; CI builds both). `. ~/esp/esp-idf/export.sh && idf.py build`; fresh
 checkout or another board: `cp main/wifi_secrets.h.example main/wifi_secrets.h` (fill in, gitignored) and `idf.py set-target
-esp32` (it wipes `build/` and `sdkconfig`). Settings: `sdkconfig.defaults` + `.esp32` / `.esp32s3`. After changing
+esp32s3` (it wipes `build/` and `sdkconfig`). Settings: `sdkconfig.defaults` + `.esp32` / `.esp32s3`. After changing
 `sdkconfig.defaults`: `rm sdkconfig` and build again. `bootloader_components/` = the patched bootloader the old S3's XMC
 flash needed (it changes nothing for other flash chips), copied from `../esp32-hw-checks/s3-selftest`; must match the IDF version.
 
@@ -173,8 +173,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-24 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below): keys,
-knobs, screen and sound work, also after a replug (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
+**State 2026-12-24 (next session starts here).** The toy is on a new ESP32-S3 (Hardware, below): the user
+played on it. **The screen flickers very little**, seen on S3 boards 1 and 3, maybe older than them: look into it later (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
@@ -210,14 +210,13 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   --target chicco_tone_out` + `ffmpeg -af astats`.
 
 **Hardware** (pins: `docs/wiring.html`; details: `docs/HISTORY.md`)
-- **Plain ESP32 DevKit** (ELEGOO, MAC `70:4b:ca:4d:f0:1c`) in the boom box since 2026-12-23, 3V3 = 3.312 V with everything wired. On it: the
+- **ESP32-S3** (board 2 of the new three, MAC `44:bd:8d:6d:82:a4`) since 2026-12-24, 3V3 ~3.3 V with everything wired. On it: the
   10-knob plate (2 on ADC1, 8 on two ADS1115s), the VOLUME and TONE sliders, the switch, the Screen knob. Temporary wiring.
 - **The 32x8 matrix and the LED strip aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect
   them. If they come back: `docs/wiring.html` has their pins and 5 V (an S3 needs its `IN-OUT` bridge soldered).
-- **Going back to an S3:** three new ones are here and passed (2026-12-24: 3V3 = 3.3 V bare with the piano firmware, self-test, LED; MACs in
-  Homebox, all three hold the self-test now). Compare their pin labels with the S3 tab before wiring, measure 3V3 again wired; `set-target esp32s3`, the S3 tab, `CABLE`. The old S3s are out of
-  Homebox; what was known about them: `../grappim-watcher/docs/esp32/inventory/removed/2026-12-23-esp32-s3-binghe/`. Why they went
-  back: `docs/HISTORY.md`.
+- **Spare boards:** S3 board 1 (`14:c1:9f:ce:ca:5c`, fine), S3 board 3 (`44:b1:76:c4:a6:70`, its knobs stopped at 121-125), the ELEGOO DevKit
+  (`70:4b:ca:4d:f0:1c`, on the toy 2026-12-23 to 24). To swap: `set-target`, the wiring page's tab, `CABLE`. **Compare boards wired, with the
+  service running for some minutes**: bare they all give 3.3 V. The three tests: `docs/HISTORY.md`.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
@@ -227,7 +226,6 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 
 ## Open
 - The S3 that was on the toy until 2026-12-23 (`cc:68:c7:97:ee:4c`) isn't erased: it may hold the WiFi password, erase it before it goes back.
-- An S3's big RGB LED is turned off at boot (`strip.c`): not seen on a board yet.
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).
 - Riffs clips don't play Pump; TONE isn't saved with a song. `save_song.py` drops a pressed note that is another's Chord

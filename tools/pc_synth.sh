@@ -10,9 +10,10 @@ SF2=${SF2:-/usr/share/sounds/sf2/FluidR3_GM.sf2}
 # The toy's ESP32 on the USB cable: MIDI comes that way. The bridge holds it exclusively: stop the service to
 # flash. The name is this one board's (another board may be plugged in too): after swapping the board, put the new
 # one here (ls /dev/serial/by-id), or there is no sound and the toy's log stays empty.
-#   ELEGOO DevKit (CP2102): the line below; every CP2102 board calls itself 0001, so only one of them at a time.
-#   ESP32-S3 (CH343): /dev/serial/by-id/usb-1a86_USB_Single_Serial_<its number>-if00
-CABLE=${CABLE:-/dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0}
+#   ELEGOO DevKit (CP2102): /dev/serial/by-id/usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_0001-if00-port0;
+#   every CP2102 board calls itself 0001, so only one of them at a time.
+#   ESP32-S3 (CH343): /dev/serial/by-id/usb-1a86_USB_Single_Serial_<its number>-if00; board 1 5C83001918, board 2 5CBC068881, board 3 5CBC067413
+CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5CBC068881-if00}
 
 BRIDGE_SRC=(tools/piano_bridge.c tools/deck_player.c main/deck.c)
 if [ ! -x build-host/piano_bridge ] || [ -n "$(find "${BRIDGE_SRC[@]}" tools/deck_player.h main/deck.h main/keymap.h main/mixer.h -newer build-host/piano_bridge)" ]; then

@@ -3,6 +3,19 @@
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
 The sound try-outs it names (`build-host/audition/`) were deleted 2026-12-22.
 
+## Three new S3s on the toy (2026-12-24)
+
+N16R8 boards with an AMS1117. Bare, piano firmware: 3.3 V each; self-test and LED passed on all. Then each one wired to the toy, PC's USB:
+
+| Board | 3V3 wired (the user) | Knobs on the ADS1115s, service running |
+|---|---|---|
+| 1 `14:c1:9f:ce:ca:5c` | 3.283 | 127 first, 124 after some minutes |
+| 2 `44:bd:8d:6d:82:a4` | "3.3 +/-" | not one step of change in 3 min of playing; not turned to the top |
+| 3 `44:b1:76:c4:a6:70` | 3.2 (3.3 on a phone adapter) | 121-125, 125-126 on the adapter |
+
+A small screen flicker on 1 and 3, none seen on 3 with the adapter. Board 2 stayed. A reading just after a reset is higher than one with the
+service running, so compare only like with like. Not measured: the 5 V that reaches the regulator.
+
 ## The S3s sent back (2026-12-23)
 
 The S3 on the toy (`cc:68:c7:97:ee:4c`) was to be replaced by one of a new 3-pack (Binghe). With `9c:96:d5:e7:d9:b8` wired in, the plate knobs
