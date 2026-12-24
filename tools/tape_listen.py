@@ -2,10 +2,12 @@
 """Plays the cassette deck's sound, coming from the tape ESP32 (tape-in/), on the PC.
 
     ~/.espressif/python_env/idf*_env/bin/python tools/tape_listen.py
-        [--save x.wav] [--seconds N] [--quiet] [--gain 1.0] [--port /dev/ttyUSB0]
+        [--page] [--save x.wav] [--seconds N] [--quiet] [--gain 1.0] [--port /dev/ttyUSB0]
 
 One line a second: the level, where the pin rests (about 2048 of 4095), the lowest and
 highest reading (0 or 4095 = clipped), what got lost. --quiet doesn't play. Needs pyserial, aplay.
+--page shows the levels on http://127.0.0.1:21930/ and waits for the board whenever it's
+unplugged (tape_levels.py).
 """
 import argparse
 import array
@@ -19,6 +21,8 @@ import time
 import wave
 
 import serial
+
+import tape_levels
 
 RATE = 32000  # what the board is asked for; the real one is measured
 OVERSAMPLE = 6
@@ -39,7 +43,7 @@ def packets(port, end):
         if got:
             last = time.time()
         elif time.time() - last > 3:
-            sys.exit("nothing from the board for 3 s")
+            raise serial.SerialException("nothing from the board for 3 s")
         buf += got
         while True:
             at = buf.find(MAGIC)
@@ -83,15 +87,35 @@ class Player:
             self.dropped += 1
 
 
-def main():
+def arguments():
     args = argparse.ArgumentParser()
+    args.add_argument("--page", action="store_true")
     args.add_argument("--save")
     args.add_argument("--seconds", type=float)
     args.add_argument("--quiet", action="store_true")
     args.add_argument("--gain", type=float, default=1.0)
     args.add_argument("--port", default="/dev/ttyUSB0")
-    a = args.parse_args()
+    return args.parse_args()
 
+
+def main():
+    a = arguments()
+    levels = tape_levels.serve() if a.page else None
+    waiting = False
+    while True:
+        try:
+            listen(a, levels)
+            return
+        except (serial.SerialException, OSError) as e:
+            if not a.page:
+                sys.exit(str(e))
+            if not waiting:
+                print(f"waiting for the board: {e}", flush=True)
+            waiting = "could not open" in str(e)
+            time.sleep(1)
+
+
+def listen(a, levels):
     port = serial.Serial(baudrate=921600, timeout=0.05)
     port.port = a.port
     port.dtr = False
@@ -128,6 +152,8 @@ def main():
             low, high = min(low, lo), max(high, hi)
             if a.save:
                 saved.extend(out)
+            if levels:
+                levels.feed([v / 32768 for v in out])
             if player:
                 player.play(out.tobytes())
             elif not a.quiet and now - start > 2:
@@ -145,6 +171,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        port.close()
+        if player:
+            player.proc.kill()
         if a.save and count:
             real = count / max(time.time() - start, 0.001)
             with wave.open(a.save, "wb") as f:

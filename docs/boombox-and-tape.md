@@ -259,3 +259,8 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   4-8 kHz +12 dB (parts of the tape differ, so rough). Not the new head wires (the user). To do: make PLAY rest deeper, at its catch; not looked at yet.
 - **The catch (2026-12-24, the user's two photos, `2026-12-24-play-catch-*.jpg`):** PLAY's pin hooks under a tooth of the sliding bar. In one the pin touches the
   tooth, in the other (pressed harder) a gap opens, ~0.5 mm (estimate from the photo, not measured). Being tried: a thin strip in that gap, card first.
+- **The sound's levels on a page (2026-12-24):** http://127.0.0.1:21930/ while `tape-listen` runs (`tape_listen.py --page`, `tools/tape_levels.py`,
+  `docs/tape-levels.html`). "Bright sound" (2-8 kHz) is the one for the head: about -47 dB with PLAY resting, -32 dB held down, -49.5 dB = only hiss.
+  It waits for the ESP32 when unplugged. Start it again: `systemd-run --user --unit=tape-listen -p Restart=always -p WorkingDirectory=$PWD
+  <IDF python> -u tools/tape_listen.py --page --port /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`.
+- PLAY's pin can't take a heat-shrink tube (the spring wire is in the way, the user). Idea now: a 0.3-0.4 mm piece superglued under the tooth. Not tried.
