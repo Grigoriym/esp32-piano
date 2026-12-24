@@ -9,7 +9,7 @@ h1 { font-size: 1.5rem; margin: 0 0 12px; }
 div { overflow-x: auto; background: #1a1d2a; border-radius: 14px; }
 svg { display: block; width: 100%; min-width: 720px; font-family: monospace; }
 </style>
-<main><h1>Tape wiring: head, preamp, Freenove module, speaker, boost board, motor</h1><div id="d"></div></main>
+<main><h1>Tape wiring: head, preamp, Freenove module, speaker, boost boards, motor</h1><div id="d"></div></main>
 <script>
 const K = '#aab1c6', W = '#ffffff', G = '#4fd394', RED = '#ff6b70', BL = '#6ea8ff', V = '#b794ff', O = '#ffa640';
 let s = '';
@@ -37,7 +37,7 @@ row(20, 200, 'Preamp: IN', [['L'], ['GND', 'head|green + black', K], ['R', 'head
 row(500, 200, 'Preamp: OUT', [
   ['L', 'Freenove|L', BL], ['GND', 'Freenove|G', K], ['R', 'Freenove|R', V]], 110, P);
 row(20, 370, 'Preamp: VCC, blue screw terminal', [
-  ['screw', 'PSU 15 V', RED], ['screw', 'PSU 15 V', RED]], 110, P);
+  ['screw', 'boost 2|VOUT+', BL], ['screw', 'boost 2|VOUT-', K]], 110, P);
 row(500, 370, 'Preamp: DJ, the two K pins', [['K', ' ', O], ['K', ' ', O]], 110, P);
 s += `<polyline points="555,464 665,464" stroke="${O}" stroke-width="3"/>`;
 t(610, 486, 'joined together', O);
@@ -54,11 +54,13 @@ row(20, 880, 'ESP32 DevKit: second row, antenna end on the left (USB: phone char
     .concat([['GND', 'GND', K], ['3V3', 'VCC', RED]]), 62);
 row(20, 1050, 'ESP32 DevKit: first row, antenna end on the left',
   ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13'].map(n => [n])
-    .concat([['GND', 'boost|VIN-', K], ['VIN', 'boost|VIN+', RED]]), 62);
+    .concat([['GND', 'both|VIN-', K], ['VIN', 'both|VIN+', RED]]), 62);
 row(20, 1220, 'Boost board 1, set to 6.0 V', [
   ['VIN+', 'ESP32|VIN', RED], ['VIN-', 'ESP32|GND', K], ['VOUT+', 'motor|white', O], ['VOUT-', 'motor|bare', K]], 110, '#1d4f8f');
 row(620, 1220, "Motor's brown cable", [
-  ['bare', 'boost|VOUT-', K], ['white', 'boost|VOUT+', O]], 110, '#59607f');
+  ['bare', 'boost 1|VOUT-', K], ['white', 'boost 1|VOUT+', O]], 110, '#59607f');
+row(20, 1400, 'Boost board 2, set to 15 V', [
+  ['VIN+', 'ESP32|VIN', RED], ['VIN-', 'ESP32|GND', K], ['VOUT+', 'preamp|screw', BL], ['VOUT-', 'preamp|screw', K]], 110, '#1d4f8f');
 document.getElementById('d').innerHTML =
-  `<svg viewBox="0 0 980 1375" role="img" aria-label="Tape head to preamp to Freenove module to speaker wiring">${s}</svg>`;
+  `<svg viewBox="0 0 980 1555" role="img" aria-label="Tape head to preamp to Freenove module to speaker wiring">${s}</svg>`;
 </script>

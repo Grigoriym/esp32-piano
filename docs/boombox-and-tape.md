@@ -230,3 +230,6 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   the ESP32's `VIN`: "I heard the sound, though not clear". The sound gets tuned once the setup is finished (the user's call).
 - **Plan, USB only (no PSU):** 5 V from the ESP32's `VIN` -> boost board 1 (6.0 V) -> motor; -> boost board 2 (15 V) -> preamp (the listing asks
   for DC 12-22 V). Both from the 10-pack, never powered yet. Not known: whether they add a whine; the total current (estimate ~0.5 A).
+- **Boost boards (2026-12-24, the user's readings):** board 1 set to 6.0 V from 4.7 V, 5.9 V with the motor running from the ESP32's `VIN`.
+  One board went into the PeakTech's current limit (0.3 A) while its screw was turned with no load, set aside as bad (cause not known).
+  Board 2 set to 15 V for the preamp, not connected yet.
