@@ -74,6 +74,7 @@ class Levels:
             if time.time() - second >= 1:
                 second = time.time()
                 self.history.append([round(second), db(self.now[1])])
+                print("loud {} bright {} hum {}".format(*map(db, self.now)), flush=True)
 
     def json(self):
         now = self.now
