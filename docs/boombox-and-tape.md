@@ -276,4 +276,6 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   | No tape playing, the page's values | Hum | Loudness | Bright |
   |---|---|---|---|
   | 2026-12-24, ESP32's USB only (both boosters on its `VIN`) | -44 dB | -36 dB | -44 dB |
-  | the same with the PeakTech on the preamp booster (4.7 V, 0.3 A) | not read yet | | |
+  | the same with the PeakTech on the preamp booster (4.7 V, 0.3 A) | -47 dB | -48 dB | -51 dB |
+
+  So the PeakTech doesn't make the hum; on the ESP32's 5 V the rest (whine, hiss) is 12 dB louder: the B0515S-1W's job. What made the afternoon's -25 dB hum isn't known.
