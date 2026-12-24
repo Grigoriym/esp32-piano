@@ -235,5 +235,6 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   Board 2 set to 15 V for the preamp, not connected yet.
 - **A loud "eeee" with board 2 on the preamp (2026-12-24, the user):** louder than the tape, no tape needed. The same with the motor's board off;
   "quieter for sure" with the PeakTech instead of board 2 (a rest stays, source not known). Being tried: 100 Ohm + 330 uF / 25 V
-  between board 2 and the preamp (drawn in `docs/tape-wiring.html`): "seems it is gone" (the user; no tape, the motor's board off). Built on
+  between board 2 and the preamp (drawn in `docs/tape-wiring.html`): **not tested yet** (a first "it is gone" was with
+  board 2 not connected to `VIN`, so the preamp had no power). Built on
   a small breadboard: `VOUT-` straight to the preamp, `VOUT+` through the resistor, the capacitor across the preamp's side.
