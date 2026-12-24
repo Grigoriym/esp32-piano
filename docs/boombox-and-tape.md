@@ -268,3 +268,4 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   (`2026-12-24-head-screws.jpg`). Against it: 0.5 mm forward would make the new screw holes overlap the old, and a plate under the ears lifts the head off its track;
   the left screw is under old lacquer (already there with the old wires, `2026-12-22-heads-old-wires.jpg`), likely the factory's seal on the head's angle: leave it.
   Offered instead: a printed cap over the tooth.
+- **Decided (the user, 2026-12-24): PLAY and the head stay as they are**, no cap, glue or adapter: some songs already reach the page's "clear" mark. Why PLAY rests early isn't known.

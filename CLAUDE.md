@@ -182,7 +182,9 @@ Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `doc
 (left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. A tape was heard
 through it (not clear yet, tuned later). **Next: USB only, one cable**: the 6 V boost board runs the motor;
 the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), until then the PeakTech feeds it (4.7 V, 0.3 A).
-**Next session: the tape's sound into the PC** through a separate ESP32 (the deck's plain DevKit, not an S3: the deck takes 5 V from `VIN`, an S3's `5Vin` needs its `IN-OUT` bridge soldered; its ADC; the plan is in `docs/boombox-and-tape.md`, 2026-12-16).
+**The tape's sound into the PC works (2026-12-24)**: preamp -> `D34` of the deck's DevKit -> USB -> `tape-listen` (a transient unit, gone after a PC restart;
+how to start it and all findings: the end of `docs/boombox-and-tape.md`). It's a bit dull: PLAY rests early, the user keeps it so. Open: the 50 Hz hum (-23 dB, with no tape too),
+the B0515S-1W when it arrives. The deck takes 5 V from `VIN` (an S3's `5Vin` would need its `IN-OUT` bridge soldered).
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
