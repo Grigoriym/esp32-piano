@@ -174,7 +174,7 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
 **State 2026-12-24 (next session starts here).** The toy is on a new ESP32-S3 (Hardware, below): the user
-played on it. **The screen flickers very little**, seen on S3 boards 1 and 3, maybe older than them: look into it later (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
+played on it, all works. **Next session: the tape** (below; wait for the user to start it). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
@@ -182,7 +182,7 @@ Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `doc
 (left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. A tape was heard
 through it (not clear yet, tuned later). **Next: USB only, one cable**: the 6 V boost board runs the motor;
 the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), until then the PeakTech feeds it (4.7 V, 0.3 A).
-**Next session: the tape's sound into the PC** through a separate ESP32 (its ADC; the plan is in `docs/boombox-and-tape.md`, 2026-12-16).
+**Next session: the tape's sound into the PC** through a separate ESP32 (the deck's plain DevKit, not an S3: the deck takes 5 V from `VIN`, an S3's `5Vin` needs its `IN-OUT` bridge soldered; its ADC; the plan is in `docs/boombox-and-tape.md`, 2026-12-16).
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
@@ -225,6 +225,9 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   needs a belt.
 
 ## Open
+- **Revisit: the screen flickers very little** (the user, 2026-12-24; seen on S3 boards 1 and 3, maybe older than them). Not on board 3 with a phone
+  adapter, so likely the 3V3 dips (the backlight hangs on it). Ask first: does the whole screen dim, or do parts blink (= the redraw, firmware)?
+  Then try ~220 uF across the screen's `VCC`/`GND`; for good: a low-dropout 3.3 V regulator for the screen alone. Neither tried.
 - The S3 that was on the toy until 2026-12-23 (`cc:68:c7:97:ee:4c`) isn't erased: it may hold the WiFi password, erase it before it goes back.
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).
