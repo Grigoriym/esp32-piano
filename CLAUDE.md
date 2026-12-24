@@ -165,13 +165,15 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - **FluidSynth's period size sets the whole desktop's quantum:** not below 256.
 - **HELLO waits until the synth is connected**, or the toy's settings are lost; journal: `synth connected: saying HELLO`.
 - **WiFi, if it comes back:** ufw drops UDP that isn't a reply, answer from port 21928; bursts lost their tail.
+- **Tape: silence isn't a fix.** "The whine is gone" was the preamp without power: ask for its soft hiss first. A boost board that
+  shares 5 V and ground with the amp whines past an output filter.
 - **Pages:** `node --check` the script; headless Firefox with a fresh `--profile` dir, `--no-remote`, `timeout 40`; clamp an
   animation's first frame time (`Math.max(now, t0)`), Chromium's can be before load.
 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-23 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below): keys,
+**State 2026-12-24 (next session starts here).** The toy moved from the S3 to a plain ESP32 DevKit (Hardware, below): keys,
 knobs, screen and sound work, also after a replug (the user). The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
@@ -179,7 +181,8 @@ log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
 Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), the tape spilled in PLAY
 (left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. A tape was heard
 through it (not clear yet, tuned later). **Next: USB only, one cable**: the 6 V boost board runs the motor;
-the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), the PeakTech until then. Then a **separate ESP32** listens.
+the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), until then the PeakTech feeds it (4.7 V, 0.3 A).
+**Next session: the tape's sound into the PC** through a separate ESP32 (its ADC; the plan is in `docs/boombox-and-tape.md`, 2026-12-16).
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
@@ -219,7 +222,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
   buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2 not tried.
-- Tape: started 2026-12-22: head -> TA7668 -> a separate ESP32's ADC -> PC (head and preamp work, the mechanism spills tape). Recording to the Nordmende from `tape/` works; the SL 53
+- Tape: started 2026-12-22: head -> TA7668 -> a separate ESP32's ADC -> PC (a tape plays, dirty sound; tuned once the setup is done, the user). Recording to the Nordmende from `tape/` works; the SL 53
   needs a belt.
 
 ## Open
@@ -237,7 +240,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - Seen once, watch for it: knobs jittering at rest (`tools/pot_watch.py`); "the 4th time cuts the beginning"
   (`loop_check.py`, then `pw-record`).
 - The test 1N4148 in the `AB0` wire (2026-10-22): out or still in? Not confirmed; then fix `docs/wiring.html`.
-- Homebox, each needs the user's OK: the TA7668 preamp (not in it), the Freenove audio module (its input pins are `L G R G`, the entry says L/G/R), the toy entry (cut trace, the diodes, board sizes), the WROVER's port (`/dev/ttyUSB0`,
+- Homebox, each needs the user's OK: the boost boards (one of 10 went bad; 4.7 V in gives 6.0 V out, 5.9 V with the motor on), the TA7668 preamp (not in it), the Freenove audio module (its input pins are `L G R G`, the entry says L/G/R), the toy entry (cut trace, the diodes, board sizes), the WROVER's port (`/dev/ttyUSB0`,
   CH340), the 1.69" TFT (blank with CS on GND, SPI mode 0), the Hercules (not in it).
 - Low value: read the main board's marking (`9105C`, photo only) and the button domes when the toy is open.
 - Ideas for later: the toy's own LED as a recording light, a custom key board with 32 diodes (both in `docs/HISTORY.md`).
