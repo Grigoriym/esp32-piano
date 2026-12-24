@@ -238,3 +238,8 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   between board 2 and the preamp (drawn in `docs/tape-wiring.html`): **not tested yet** (a first "it is gone" was with
   board 2 not connected to `VIN`, so the preamp had no power). Built on
   a small breadboard: `VOUT-` straight to the preamp, `VOUT+` through the resistor, the capacitor across the preamp's side.
+- **The whine's way in (2026-12-24, the user's ears):** with the filter in and board 2 on the ESP32's `VIN` it was still loud; the same board on the
+  PeakTech (4.7 V, own supply, filter kept) "quieter for sure". So the 5 V and ground shared with the ESP32 and the amp carry most of it.
+  A second USB cable for the deck would do it, but the user doesn't want two cables (fine for an MVP). **Ordered: an isolated converter,
+  B0515S-1W** (5 V -> 15 V, 67 mA), to replace board 2; the filter stays. Measure its output before connecting it (unregulated, the
+  preamp takes up to 22 V). Not tested: whether the motor's board, on the same 5 V, adds noise too. Until it arrives: the PeakTech.

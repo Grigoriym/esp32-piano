@@ -178,7 +178,8 @@ like the live keys (the user). SELECT's bar line: "seems ok" (the user). The fas
 log clean. **Next: the cassette deck** (the user, 2026-12-22): head -> preamp ->
 Freenove amp -> speaker works (2026-12-23, a buzz when the head is touched; `docs/tape-wiring.html`), the tape spilled in PLAY
 (left spindle backwards): **a new belt path seems to help, the user is watching it**. Path: the end of `docs/boombox-and-tape.md`. A tape was heard
-through it (not clear yet, tuned later). **Next: USB only**, two boost boards (6 V motor, 15 V preamp). Then a **separate ESP32** listens.
+through it (not clear yet, tuned later). **Next: USB only, one cable**: the 6 V boost board runs the motor;
+the 15 V one whines through the shared 5 V, an isolated B0515S-1W is ordered (2026-12-24), the PeakTech until then. Then a **separate ESP32** listens.
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
