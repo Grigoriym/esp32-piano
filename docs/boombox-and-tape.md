@@ -171,6 +171,11 @@ resistors: the firmware keeps the signal tiny instead. Wiring: `docs/recorder-wi
   [--trim s]` (IDF python env) sends files to it; it starts at once, so for hands-on recording play it on repeat in
   the background. A beat alone: `render_riffs.render()` with no layers (rendered TECHNO to `build-host/tape/`).
   The tone test is `../esp32-hw-checks/pcm5102`.
+- **Song #11 recorded for a reel (2026-12-25, the user: "recorded"; how it sounds on playback not said):** same wiring, now on the
+  ELEGOO `70:4b:ca:4d:f0:1c` (it has the `tape/` firmware, no longer the toy's). `tape_play.py
+  'docs/riffs-audio/17-song-11-all.mp3*40' --trim 14.769` (8 bars at 130 bpm: the mp3 is 0.04 s longer). At the recorder's
+  level the song can't be made out in headphones: for a wiring check, `GAIN` 65536 / 10 in a copy, recorder unplugged, then
+  the normal one back. `the board stopped after 36946 of 36954 chunks` at the very end = all of it played.
 - Not looked at: the PCM5102 wires `L`/`G` the user soldered (not needed now). A cassette's leader (first ~5-10 s)
   takes no recording. The small jack beside `MIC` is likely REMOTE (usual layout, not checked).
 - The 30 min beat stopped after 13 min with `the board stopped after ...`: the user had unplugged the board. Up to then

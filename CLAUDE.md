@@ -216,7 +216,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - **The 32x8 matrix and the LED strip aren't connected, for a long time already** (the user, 2026-12-23): don't suggest or suspect
   them. If they come back: `docs/wiring.html` has their pins and 5 V (an S3 needs its `IN-OUT` bridge soldered).
 - **Spare boards:** S3 board 1 (`14:c1:9f:ce:ca:5c`, fine), S3 board 3 (`44:b1:76:c4:a6:70`, its knobs stopped at 121-125), the ELEGOO DevKit
-  (`70:4b:ca:4d:f0:1c`, on the toy 2026-12-23 to 24). To swap: `set-target`, the wiring page's tab, `CABLE`. **Compare boards wired, with the
+  (`70:4b:ca:4d:f0:1c`, on the toy 2026-12-23 to 24; since 12-25 the tape recorder's, `tape/` firmware). To swap: `set-target`, the wiring page's tab, `CABLE`. **Compare boards wired, with the
   service running for some minutes**: bare they all give 3.3 V. The three tests: `docs/HISTORY.md`.
 - MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
