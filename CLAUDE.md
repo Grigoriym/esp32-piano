@@ -117,6 +117,9 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
   Phaser CC 115 and Wide CC 113 per part (`tools/chicco_synth.c`), TONE CC 117 on channel 16.
 - `ui.c` (pure) draws, `screen.c` runs it on core 1. **A new `ui_state_t` field also goes in `screen.c`'s `same()`.**
   Screens: Status, Play, Layers, Beat, Debug, Spectrum, Check.
+- `ui_wire.c` (pure) + `ui_link.c`: the screen's values down the cable for the tablet (`../galaxy-tab-p1000`), all of them on
+  every page. **A new `ui_state_t` field goes there too**; a changed byte layout raises `UI_WIRE_VERSION`. The tablet's service
+  (`piano-tablet`) compiles `ui_wire.c` from this checkout at its start: **firmware and checkout must match**.
 - `fireworks.c` + `dots.c`: the 32x8 matrix; `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses. `leds.c` + `strip.c`: 1-4 the
   layers, 5-8 the beat's count. `groove.c`: the beat's step grid. `desk.c`: the Hercules' buttons.
 - `deck.c`: **the two decks** (Load A / Load B: the playing loop + beat goes to the PC at a bar line, the looper is empty
@@ -130,6 +133,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - `chicco-piano.service` runs `pc_synth.sh`: bridge (`piano_bridge.c`), synth (`chicco_synth.c`), `tone.py`, `scope.py`,
   `live_server.py` (http://127.0.0.1:21929/ and `/beats`). **On demand only, never enabled** (the user's call). Log:
   `journalctl --user -u chicco-piano`. App menu: `chicco-piano.desktop`. Paths are hardcoded to `~/proj/grappim/esp32-piano`.
+- The bridge passes the toy's screen packets (0xF6 frames) and the spectrum on to 127.0.0.1:21931, for the tablet. Test:
+  `test/bridge_screen.py` (service stopped).
 - **Never block in the bridge's main loop** (it made the hiccups).
 - `deck_player.c` (pure, `test_deck_player.c`): the decks. It keeps what the synth was sent and replays the loop's last
   pass, settings included, into ALSA ports 1 and 2 = synth channels 17-32, 33-48. The desk's faders, EQ and crossfader go
@@ -178,6 +183,8 @@ played on it, all works. The firmware does the same as `6db6dd6` (SELECT on a pl
 faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
 like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
 log clean.
+**2026-12-28: the tablet shows the piano's values** (flashed `ca398a8`): the user played on it with a beat, "ok", log clean. Story:
+the last two sections of `docs/firmware-notes.md`.
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. `tools/tape.sh` starts it (needed after a PC restart), `tools/tape.sh stop` before a flash. A bit dull: PLAY rests early,
 the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
