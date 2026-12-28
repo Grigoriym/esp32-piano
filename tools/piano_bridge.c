@@ -31,6 +31,10 @@
  * 127.0.0.1:SCOPE_PORT and goes down the cable as a line too; so do the list of beats' lines
  * ("BEAT ...", "KEPT ...", tools/beats.py, 2026-12-20).
  *
+ * What the toy's screen shows comes up the cable as frames of its own (0xF6, main/ui_wire.h) and goes on, a
+ * packet each, as UDP to 127.0.0.1:UI_WIRE_PORT for the tablet; nobody listening is fine. Its knob ("KNOB +1")
+ * comes on SCOPE_PORT like the other lines.
+ *
  * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c tools/deck_player.c main/deck.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
  */
@@ -51,6 +55,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "../main/ui_wire.h"
 #include "deck_player.h"
 #include <libusb-1.0/libusb.h>
 
@@ -327,10 +332,21 @@ static int serial_open(const char *path)
     return fd;
 }
 
-/* Splits the cable's bytes into frames (0xF5, length, packet, sum) and log text. */
+/* A packet of the toy's screen to whoever draws it (the tablet's sender). */
+static void screen_out(const uint8_t *pkt, int len)
+{
+    static int out = -1;
+    if (out < 0) out = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
+    struct sockaddr_in to = {
+        .sin_family = AF_INET, .sin_port = htons(UI_WIRE_PORT), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+    sendto(out, pkt, (size_t)len, 0, (struct sockaddr *)&to, sizeof(to));
+}
+
+/* Splits the cable's bytes into frames (0xF5 MIDI or 0xF6 screen, length, packet, sum) and log text. */
 typedef struct {
-    uint8_t buf[16];
-    int n, want; /* want 0: in text */
+    uint8_t buf[UI_WIRE_MAX + 1]; /* packet + sum */
+    int n, want;                  /* want 0: in text */
+    bool screen;                  /* this frame is the screen's, not MIDI */
     char line[256];
     int line_n;
     bool heard; /* a whole frame or a readable line came since the cable was opened */
@@ -346,11 +362,12 @@ static bool readable(const char *s, int n)
     return true;
 }
 
-/* Feeds one byte; returns the packet length when a frame completed (in p->buf). */
+/* Feeds one byte; returns the packet length when a MIDI frame completed (in p->buf). The screen's go out here. */
 static int serial_feed(serial_parser_t *p, uint8_t c)
 {
     if (p->want == 0) {
-        if (c == 0xf5) {
+        if (c == 0xf5 || c == 0xf6) {
+            p->screen = c == 0xf6;
             p->want = -1; /* length next */
             return 0;
         }
@@ -374,7 +391,8 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
         return 0;
     }
     if (p->want == -1) {
-        if (c < HEADER + 1 || c > HEADER + 3) { /* not a frame: back to text */
+        if (p->screen ? c < 2 || c > UI_WIRE_MAX
+                      : c < HEADER + 1 || c > HEADER + 3) { /* not a frame: back to text */
             p->want = 0;
             return 0;
         }
@@ -390,6 +408,10 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
     for (int i = 0; i < len; i++) sum += p->buf[i];
     if (sum != p->buf[len]) return 0;
     p->heard = true;
+    if (p->screen) {
+        screen_out(p->buf, len);
+        return 0;
+    }
     return len;
 }
 

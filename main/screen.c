@@ -41,6 +41,13 @@ static bool same(const ui_state_t *a, const ui_state_t *b)
            && a->scope_live == b->scope_live;
 }
 
+void screen_get(ui_state_t *s)
+{
+    taskENTER_CRITICAL(&s_lock);
+    *s = s_next;
+    taskEXIT_CRITICAL(&s_lock);
+}
+
 static void screen_task(void *arg)
 {
     (void)arg;
@@ -48,9 +55,7 @@ static void screen_task(void *arg)
     bool drawn = false;
     while (true) {
         ui_state_t now;
-        taskENTER_CRITICAL(&s_lock);
-        now = s_next;
-        taskEXIT_CRITICAL(&s_lock);
+        screen_get(&now);
         if (!drawn || !same(&now, &shown)) {
             esp_err_t err = display_frame(draw, &now);
             if (err != ESP_OK) printf("screen: %s\n", esp_err_to_name(err));

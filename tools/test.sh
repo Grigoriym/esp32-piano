@@ -21,6 +21,7 @@ extra_sources() {
         test_font) echo main/font_data.c ;;
         test_canvas) echo main/font.c main/font_data.c ;;
         test_ui) echo main/canvas.c main/font.c main/font_data.c main/chord.c ;;
+        test_ui_wire) echo main/ui.c main/canvas.c main/font.c main/font_data.c main/chord.c main/keymap.c main/rhythm.c ;;
         test_looper) echo main/mixer.c ;;
         test_fx) echo main/mixer.c ;;
         test_deck_player) echo main/deck.c main/looper.c main/mixer.c main/rhythm.c ;;

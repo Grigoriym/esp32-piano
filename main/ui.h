@@ -131,7 +131,7 @@ typedef struct {
 
 #define UI_DECK_NOTE 28
 
-/* Every field here is compared in screen.c's same(): add a new one there too. */
+/* Every field here is compared in screen.c's same() and sent by ui_wire.c: add a new one there too. */
 typedef struct {
     bool pc;            /* the PC bridge answers */
     bool demo;          /* DEMO plays */

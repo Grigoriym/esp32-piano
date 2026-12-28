@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The real bridge (build-host/piano_bridge) against a fake toy on a pty: a one-bar loop goes to deck A, the toy
+"""The real bridge (build-host/piano_bridge, or the one named) against a fake toy on a pty: a one-bar loop goes to deck A, the toy
 goes silent, the deck must play on in time and stop when told (main/deck.h). ~8 s, by hand, with the piano
-service stopped (both would be "Chicco Piano"): test/bridge_deck.py"""
+service stopped (both would be "Chicco Piano"): test/bridge_deck.py [bridge]"""
 import os
 import pty
 import re
@@ -47,7 +47,9 @@ def order(what, at, length, bar):
     os.write(master, f"{text} {total:02x}\r\n".encode())
 
 
-bridge = subprocess.Popen(["build-host/piano_bridge", "nohost.invalid", os.ttyname(slave)], stdout=subprocess.DEVNULL)
+bridge = subprocess.Popen(
+    [sys.argv[1] if len(sys.argv) > 1 else "build-host/piano_bridge", "nohost.invalid", os.ttyname(slave)],
+    stdout=subprocess.DEVNULL)
 time.sleep(1.5)
 dump = subprocess.Popen(["stdbuf", "-oL", "aseqdump", "-p", "Chicco Piano:1"], stdout=subprocess.PIPE, text=True)
 threading.Thread(target=lambda: [got.append((time.monotonic(), line)) for line in dump.stdout], daemon=True).start()

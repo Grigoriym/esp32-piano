@@ -415,3 +415,17 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   messages and log lines; left alone.
 - **Tried and dropped:** a row's write and read as one I2C transaction (`i2c_master_execute_defined_operations`, with
   IODIRB and IPOLA written along for settling time). Every key read as pressed, cause not found, and it saved only 0.3 ms.
+
+## The screen's values on the cable, for the tablet (2026-12-28, branch `screen-link`, not flashed yet)
+
+- The tablet (`../galaxy-tab-p1000`) shows the piano's own screen: toy -> USB -> `piano_bridge` -> its sender, which compiles
+  `ui.c` and draws the same picture. The Waveshare stays as it is.
+- `ui_wire.c` (pure): `ui_state_t` as parts of at most 96 bytes, each its own packet; only what changed goes, all of the shown
+  screen's once a second. **A new `ui_state_t` field goes there too**; another layout needs a new `UI_WIRE_VERSION`.
+- `ui_link.c`: a task on core 1, 30 pictures a second at most, only while the bridge says HELLO. It sends a packet only onto
+  an idle cable, so by calculation a note waits ~1 ms behind one at most (not measured on the toy).
+- On the cable: `0xF6 len packet sum`, not `0xF5`, so never taken for MIDI. The bridge passes each packet on as UDP to
+  127.0.0.1:21931; nobody listening is fine.
+- Back: `KNOB +1`, `KNOB -1`, `KNOB press` to the bridge's port 21930 act like the Screen knob (a press on Layers mutes).
+- Checked on the PC: `test_ui_wire.c` (every screen drawn from the packets is the same picture), `test/bridge_screen.py` (the
+  real bridge, a fake toy: packets, notes and knob lines all come through).

@@ -48,6 +48,17 @@ bool midi_link_desk(uint8_t msg[3]);
 #define MIDI_LINK_LINE 200
 bool midi_link_beat(char line[MIDI_LINK_LINE]);
 
+/* The screen's picture for the tablet (ui_link.c), one ui_wire.h packet a call, on the cable only: framed as
+ * 0xF6 (not 0xF5: never taken for MIDI), length, packet, 8-bit sum. midi_link_cable: the bridge says HELLO there;
+ * midi_link_idle: nothing is waiting to go out, so a note sent next is held up by this one packet only. */
+bool midi_link_cable(void);
+bool midi_link_idle(void);
+void midi_link_screen(const uint8_t *pkt, size_t len);
+
+/* The next turn of the screen's knob from the tablet ("KNOB +1", "KNOB -1", "KNOB press" down the cable): 1, -1,
+ * 0 for a press; false when none is waiting. */
+bool midi_link_knob(int *step);
+
 /* The Spectrum screen's bars (tools/scope.py on the PC, "SCOPE" lines down the cable): the latest
  * MIDI_LINK_SCOPE_N band levels, 0..63, bass first, into out. Returns how many have come so far. */
 #define MIDI_LINK_SCOPE_N 32

@@ -67,6 +67,7 @@
 #include "mixer.h"
 #include "rhythm.h"
 #include "screen.h"
+#include "ui_link.h"
 #include "slider.h"
 #include "stats.h"
 #include "strip.h"
@@ -1426,24 +1427,30 @@ static void fx_run(int64_t now)
 
 /* The knob: turning walks the screens (and the Layers screen's rows), its press on the
  * Layers screen mutes or brings back a layer. */
+static void knob_event(knob_event_t knob)
+{
+    printf("KNOB  %s\n", knob == KNOB_CW ? "CW" : knob == KNOB_CCW ? "CCW" : "PRESS");
+    last_knob = knob == KNOB_CW ? "right" : knob == KNOB_CCW ? "left" : "press";
+    knob_at = esp_timer_get_time();
+    int layers = (int)looper.n_layers; /* a layer being added can't be muted yet */
+    if (knob == KNOB_PRESS) {
+        /* The Layers screen: mute or bring back the row's layer (BLUE BIRD undoes since 2026-11-08). */
+        if (screen_shown == UI_SCREEN_LAYERS) {
+            int64_t at = esp_timer_get_time() + MIDI_LINK_LEAD_US;
+            looper_mute(&looper, (size_t)layer_cursor, at, send_at, &at);
+        }
+    } else {
+        ui_knob_turn(&screen_shown, &layer_cursor, knob == KNOB_CW ? 1 : -1, layers);
+    }
+}
+
+/* The knob on the piano, and the tablet's. */
 static void knob_events(void)
 {
     knob_event_t knob;
-    while (encoder_poll(&knob)) {
-        printf("KNOB  %s\n", knob == KNOB_CW ? "CW" : knob == KNOB_CCW ? "CCW" : "PRESS");
-        last_knob = knob == KNOB_CW ? "right" : knob == KNOB_CCW ? "left" : "press";
-        knob_at = esp_timer_get_time();
-        int layers = (int)looper.n_layers; /* a layer being added can't be muted yet */
-        if (knob == KNOB_PRESS) {
-            /* The Layers screen: mute or bring back the row's layer (BLUE BIRD undoes since 2026-11-08). */
-            if (screen_shown == UI_SCREEN_LAYERS) {
-                int64_t at = esp_timer_get_time() + MIDI_LINK_LEAD_US;
-                looper_mute(&looper, (size_t)layer_cursor, at, send_at, &at);
-            }
-        } else {
-            ui_knob_turn(&screen_shown, &layer_cursor, knob == KNOB_CW ? 1 : -1, layers);
-        }
-    }
+    while (encoder_poll(&knob)) knob_event(knob);
+    int step;
+    while (midi_link_knob(&step)) knob_event(step > 0 ? KNOB_CW : step < 0 ? KNOB_CCW : KNOB_PRESS);
 }
 
 void app_main(void)
@@ -1458,6 +1465,7 @@ void app_main(void)
     screen_init();
     if (USE_WIFI) wifi_connect(WIFI_TIMEOUT_MS);
     midi_link_init("chicco-piano", USE_WIFI);
+    ui_link_init();
     printf("\nesp32-piano key scanner: %u x %u, MIDI over %s\n", N_ROWS, N_COLS,
            USE_WIFI ? "WiFi and the USB cable" : "the USB cable (WiFi off)");
     /* The ROM's own rst: line is at 115200, unreadable at the console's 921600. */

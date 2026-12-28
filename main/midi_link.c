@@ -12,6 +12,7 @@
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 #include "mdns.h"
+#include "ui_wire.h"
 
 #define HELLO_TIMEOUT_US 3000000LL
 #define COPIES           2
@@ -36,9 +37,11 @@ static QueueHandle_t wifi_queue;     /* the scan never waits on WiFi: a stall th
 static uint32_t wifi_dropped;        /* packets the full queue turned away */
 static int64_t last_serial_hello_us; /* 0: never; the bridge on the USB cable */
 static QueueHandle_t beat_queue;     /* the beat list's lines, MIDI_LINK_LINE each */
+static QueueHandle_t knob_queue;     /* the tablet's knob, an int each */
 static QueueHandle_t desk_queue;     /* the desk's messages from the cable, 3 bytes each */
 
-#define SERIAL_UART UART_NUM_0 /* the console: frames go between the log lines */
+#define SERIAL_UART   UART_NUM_0 /* the console: frames go between the log lines */
+#define SERIAL_TX_BUF 4096
 
 static bool recent(int64_t t)
 {
@@ -61,6 +64,19 @@ static void desk_line(const char *line, size_t n)
         msg[i] = (uint8_t)v;
     }
     xQueueSend(desk_queue, msg, 0); /* full: dropped, the scan is far behind anyway */
+}
+
+/* "KNOB +1", "KNOB -1" or "KNOB press": the tablet's, through the bridge. */
+static void knob_line(const char *line)
+{
+    int step = strcmp(line, "KNOB +1") == 0 ? 1 : strcmp(line, "KNOB -1") == 0 ? -1 : 0;
+    if (step == 0 && strcmp(line, "KNOB press") != 0) return;
+    if (knob_queue) xQueueSend(knob_queue, &step, 0); /* full: dropped, 16 turns are waiting */
+}
+
+bool midi_link_knob(int *step)
+{
+    return knob_queue && xQueueReceive(knob_queue, step, 0) == pdTRUE;
 }
 
 static uint8_t scope[MIDI_LINK_SCOPE_N]; /* the latest spectrum, 0..63 a band */
@@ -113,6 +129,9 @@ static void got_line(char *line, size_t n)
     } else if (n > 5 && (memcmp(line, "BEAT ", 5) == 0 || memcmp(line, "KEPT ", 5) == 0)) {
         line[n] = 0;
         if (beat_queue) xQueueSend(beat_queue, line, 0); /* full: dropped, the PC asks again */
+    } else if (n > 0 && line[0] == 'K') {
+        line[n] = 0;
+        knob_line(line);
     } else if (n > 0 && line[0] == 'S') {
         scope_line(line, n);
     } else {
@@ -120,7 +139,7 @@ static void got_line(char *line, size_t n)
     }
 }
 
-/* "HELLO", "DESK", "SCOPE" and the beat list's lines from the bridge on the USB cable. */
+/* "HELLO", "DESK", "KNOB", "SCOPE" and the beat list's lines from the bridge on the USB cable. */
 static void serial_hello_task(void *param)
 {
     static char line[MIDI_LINK_LINE];
@@ -144,11 +163,12 @@ static void serial_hello_task(void *param)
  * the HELLO reader. Log lines keep going out as before. */
 static void serial_init(void)
 {
-    if (uart_driver_install(SERIAL_UART, 2048, 4096, 0, NULL, 0) != ESP_OK) {
+    if (uart_driver_install(SERIAL_UART, 2048, SERIAL_TX_BUF, 0, NULL, 0) != ESP_OK) {
         ESP_LOGE(TAG, "no UART driver: no MIDI on the cable");
         return;
     }
     uart_vfs_dev_use_driver(SERIAL_UART);
+    knob_queue = xQueueCreate(16, sizeof(int));
     desk_queue = xQueueCreate(64, 3);
     beat_queue = xQueueCreate(8, MIDI_LINK_LINE);
     xTaskCreate(serial_hello_task, "midi_serial", 2560, NULL, 5, NULL);
@@ -263,6 +283,31 @@ static bool serial_connected(void)
     int64_t t = last_serial_hello_us;
     taskEXIT_CRITICAL(&lock);
     return recent(t);
+}
+
+bool midi_link_cable(void)
+{
+    return serial_connected();
+}
+
+bool midi_link_idle(void)
+{
+    size_t room = 0;
+    /* An empty buffer reports its size less a header; the last bytes in the UART's own FIFO don't count. */
+    return uart_get_tx_buffer_free_size(SERIAL_UART, &room) == ESP_OK && room >= SERIAL_TX_BUF - 64;
+}
+
+void midi_link_screen(const uint8_t *pkt, size_t len)
+{
+    uint8_t frame[UI_WIRE_MAX + 3] = {0xf6, (uint8_t)len};
+    if (len == 0 || len > UI_WIRE_MAX) return;
+    uint8_t sum = 0;
+    for (size_t i = 0; i < len; i++) {
+        frame[2 + i] = pkt[i];
+        sum += pkt[i];
+    }
+    frame[2 + len] = sum;
+    uart_write_bytes(SERIAL_UART, frame, 3 + len); /* one call, as in serial_send */
 }
 
 bool midi_link_connected(void)
