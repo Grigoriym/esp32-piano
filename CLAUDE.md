@@ -76,7 +76,8 @@ esp32s3` (it wipes `build/` and `sdkconfig`). Settings: `sdkconfig.defaults` + `
 `sdkconfig.defaults`: `rm sdkconfig` and build again. `bootloader_components/` = the patched bootloader the old S3's XMC
 flash needed (it changes nothing for other flash chips), copied from `../esp32-hw-checks/s3-selftest`; must match the IDF version.
 
-**Flashing:** the `esp32-flash-verify` skill. Port `/dev/ttyUSB0` (DevKit) or `/dev/ttyACM0` (S3); the service holds it: `systemctl --user stop chicco-piano`
+**Flashing:** the `esp32-flash-verify` skill. Port: the one `CABLE` in `tools/pc_synth.sh` names (`/dev/serial/by-id/...`);
+the `ttyACM` number moves (the S3 was `ttyACM2` on 2026-12-28, `ttyACM0` another board). The service holds it: `systemctl --user stop chicco-piano`
 first, start it after. A flash **erases the loop on the toy** (capture it first if the user may want it) and a service start
 **truncates `build-host/toy-serial.log`** (copy it first if a loop may be saved)
 and **empties both decks**: ask before either. `idf.py flash` already resets: no esptool
@@ -119,7 +120,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
   Screens: Status, Play, Layers, Beat, Debug, Spectrum, Check.
 - `ui_wire.c` (pure) + `ui_link.c`: the screen's values down the cable for the tablet (`../galaxy-tab-p1000`), all of them on
   every page. **A new `ui_state_t` field goes there too**; a changed byte layout raises `UI_WIRE_VERSION`. The tablet's service
-  (`piano-tablet`) compiles `ui_wire.c` from this checkout at its start: **firmware and checkout must match**.
+  (`piano-tablet`) compiles `ui_wire.c` from this checkout at its start: **firmware and checkout must match**,
+  so an unflashed change to it is made in a `git worktree`, and the checkout switches at the flash.
 - `fireworks.c` + `dots.c`: the 32x8 matrix; `DOTS_IN_AT_TOP` / `DOTS_MIRROR` are guesses. `leds.c` + `strip.c`: 1-4 the
   layers, 5-8 the beat's count. `groove.c`: the beat's step grid. `desk.c`: the Hercules' buttons.
 - `deck.c`: **the two decks** (Load A / Load B: the playing loop + beat goes to the PC at a bar line, the looper is empty
@@ -133,8 +135,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - `chicco-piano.service` runs `pc_synth.sh`: bridge (`piano_bridge.c`), synth (`chicco_synth.c`), `tone.py`, `scope.py`,
   `live_server.py` (http://127.0.0.1:21929/ and `/beats`). **On demand only, never enabled** (the user's call). Log:
   `journalctl --user -u chicco-piano`. App menu: `chicco-piano.desktop`. Paths are hardcoded to `~/proj/grappim/esp32-piano`.
-- The bridge passes the toy's screen packets (0xF6 frames) and the spectrum on to 127.0.0.1:21931, for the tablet. Test:
-  `test/bridge_screen.py` (service stopped).
+- The bridge passes the toy's screen packets (0xF6 frames) and the spectrum on to 127.0.0.1:21931, for the tablet
+  (`piano-tablet.service`, starts and stops with this one). Test: `test/bridge_screen.py` (service stopped).
 - **Never block in the bridge's main loop** (it made the hiccups).
 - `deck_player.c` (pure, `test_deck_player.c`): the decks. It keeps what the synth was sent and replays the loop's last
   pass, settings included, into ALSA ports 1 and 2 = synth channels 17-32, 33-48. The desk's faders, EQ and crossfader go
@@ -178,13 +180,9 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-24 (next session starts here).** The toy is on a new ESP32-S3 (Hardware, below): the user
-played on it, all works. The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
-faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
-like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
-log clean.
-**2026-12-28: the tablet shows the piano's values** (flashed `ca398a8`): the user played on it with a beat, "ok", log clean. Story:
-the last two sections of `docs/firmware-notes.md`.
+**State 2026-12-28 (next session starts here).** The toy (the ESP32-S3, Hardware below) runs `ca398a8` = `master`'s code: as on
+2026-12-24, and it sends all the screen's values to the tablet, which shows them in a layout of its own. The user played on it with a
+beat and a loop: "ok", log clean, and is happy with the tablet. Story: the last two sections of `docs/firmware-notes.md`; the state before: `docs/HISTORY.md`.
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. `tools/tape.sh` starts it (needed after a PC restart), `tools/tape.sh stop` before a flash. A bit dull: PLAY rests early,
 the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its

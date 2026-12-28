@@ -3,6 +3,14 @@
 Moved out of CLAUDE.md on 2026-12-17. Older "State ..." logs, newest first. Read when an old decision or measurement matters.
 The sound try-outs it names (`build-host/audition/`) were deleted 2026-12-22.
 
+## State of 2026-12-24 (moved 2026-12-28)
+
+**State 2026-12-24 .** The toy is on a new ESP32-S3 (Hardware, below): the user
+played on it, all works. The firmware does the same as `6db6dd6` (SELECT on a playing loop's bar line, the
+faster key scan; before them Wide kept by layers and decks, smoothed sliders, DEMO under VOLUME). A layer with Wide sounds
+like the live keys (the user). SELECT's bar line: "seems ok" (the user). The faster scan: the user played on it, no complaint,
+log clean.
+
 ## Three new S3s on the toy (2026-12-24)
 
 N16R8 boards with an AMS1117. Bare, piano firmware: 3.3 V each; self-test and LED passed on all. Then each one wired to the toy, PC's USB:

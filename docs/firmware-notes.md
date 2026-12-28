@@ -443,4 +443,4 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   Waveshare would redraw at every step of a beat it doesn't show.
 - On the toy, idle: 340 bytes/s on the cable, core 1 at 16%, the scan pass 4.05 ms on average (3.93 before: `beat_state`), longest gap
   5 ms. The user playing with a beat and a recording (232 notes): no late note or slow key, core 1 up to 54%, longest gap 9 ms,
-  apart from four stalls of 24-52 ms (one at the start; causes not looked up).
+  apart from the known stalls: 52 ms at the start, 28-29 at RESET, and 24 when a loop closes (a burst of messages and log lines).
