@@ -799,7 +799,7 @@ static void show(const matrix_t *m)
     check_state(&s.check);
     beat_mode_screen();
     s.screen = screen_shown;
-    if (screen_shown == UI_SCREEN_BEAT) beat_state(&s.grid);
+    beat_state(&s.grid);                   /* on every page: the tablet shows it always (ui_link.c) */
     if (screen_shown == UI_SCREEN_SCOPE) { /* the wave from the PC (tools/scope.py) */
         static uint32_t last_frame;
         static int64_t last_at;

@@ -105,16 +105,9 @@ static const char *text_of(const ui_state_t *s, int part)
     return s->layer_sound[part - UI_WIRE_LAYER1];
 }
 
-/* The parts screen's picture is made of. */
-static uint32_t parts_of(ui_screen_t screen)
-{
-    uint32_t parts = BIT(UI_WIRE_PARTS) - 1;
-    if (screen != UI_SCREEN_DEBUG) parts &= ~BIT(UI_WIRE_DEBUG);
-    if (screen != UI_SCREEN_CHECK) parts &= ~BIT(UI_WIRE_CHECK);
-    if (screen != UI_SCREEN_BEAT) parts &= ~BIT(UI_WIRE_GRID);
-    if (screen != UI_SCREEN_SCOPE) parts &= ~BIT(UI_WIRE_SCOPE);
-    return parts;
-}
+#define ALL_PARTS (BIT(UI_WIRE_PARTS) - 1)
+#define TOY_PARTS \
+    (ALL_PARTS & ~BIT(UI_WIRE_SCOPE)) /* the Spectrum's values start on the PC: the bridge sends them */
 
 static size_t encode(const ui_state_t *s, int part, uint8_t *pkt)
 {
@@ -131,12 +124,6 @@ static size_t encode(const ui_state_t *s, int part, uint8_t *pkt)
         case UI_WIRE_DEBUG: put_debug(&o, &s->dbg); break;
         case UI_WIRE_CHECK: put_check(&o, &s->check); break;
         case UI_WIRE_GRID: put_grid(&o, &s->grid); break;
-        case UI_WIRE_SCOPE:
-            put(&o, s->scope_live, 1);
-            put(&o, s->scope_frame, 4);
-            memcpy(o.p + o.n, s->scope, sizeof(s->scope));
-            o.n += sizeof(s->scope);
-            break;
         case UI_WIRE_MAIN: put_main(&o, s); break;
         default: put_text(&o, text_of(s, part)); break;
     }
@@ -150,10 +137,8 @@ void ui_wire_tx_init(ui_wire_tx_t *t)
 
 void ui_wire_put(ui_wire_tx_t *t, const ui_state_t *s, bool all)
 {
-    uint32_t parts = parts_of(s->screen);
-    t->waiting &= parts; /* the screen turned before they went */
     for (int i = 0; i < UI_WIRE_PARTS; i++) {
-        if (!(parts & BIT(i))) continue;
+        if (!(TOY_PARTS & BIT(i))) continue;
         uint8_t pkt[UI_WIRE_MAX];
         size_t n = encode(s, i, pkt);
         if (!all && n == t->len[i] && memcmp(pkt, t->pkt[i], n) == 0) continue;
@@ -173,6 +158,17 @@ size_t ui_wire_next(ui_wire_tx_t *t, uint8_t out[UI_WIRE_MAX])
         return t->len[i];
     }
     return 0;
+}
+
+size_t ui_wire_scope(uint8_t out[UI_WIRE_MAX], const uint8_t levels[UI_SCOPE_N], uint32_t frame, bool live)
+{
+    out_t o = {.p = out};
+    put(&o, UI_WIRE_VERSION, 1);
+    put(&o, UI_WIRE_SCOPE, 1);
+    put(&o, live, 1);
+    put(&o, frame, 4);
+    memcpy(o.p + o.n, levels, UI_SCOPE_N);
+    return o.n + UI_SCOPE_N;
 }
 
 /* ---- Reading ---- */
@@ -351,7 +347,6 @@ ui_wire_result_t ui_wire_read(ui_wire_rx_t *r, const uint8_t *pkt, size_t len)
     if (!good || !in.ok || in.n != len) return UI_WIRE_BAD;
     r->s = s;
     r->seen |= BIT(part);
-    uint32_t need = parts_of(r->s.screen);
-    if (pkt[1] & UI_WIRE_MORE || (r->seen & need) != need) return UI_WIRE_WAIT;
+    if (pkt[1] & UI_WIRE_MORE || r->seen != ALL_PARTS) return UI_WIRE_WAIT;
     return UI_WIRE_DRAW;
 }

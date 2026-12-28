@@ -431,3 +431,13 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   real bridge, a fake toy: packets, notes and knob lines all come through).
 - On the toy, idle: 118 bytes/s on Status, 650 on Spectrum (~12 pictures/s: as often as `tools/scope.py` sent then); a scan pass
   every ~4-6 ms as before, core 1 at 17-33%, `KNOB` lines turn the pages. Notes under real playing: not measured.
+
+## All the screen's values, always (2026-12-28, branch `screen-link-all`, not flashed yet)
+
+- The tablet gets a layout of its own with everything at once, so every part goes whichever page the piano shows: keys, layers,
+  texts and the beat grid (with its step) on change, up to 30 a second; knobs and sliders at most 10; debug 1; all of them again
+  once a second. The byte layout is the same, `UI_WIRE_VERSION` stays 1.
+- The Spectrum's part is made by the bridge from `scope.py`'s line, not sent down the cable and back; only while the toy's
+  packets come, and `scope_live` false once a second when `scope.py` is quiet.
+- `beat_state` now runs every pass. `screen.c`'s `same()` compares debug, check and grid only on their own pages, or the
+  Waveshare would redraw at every step of a beat it doesn't show.

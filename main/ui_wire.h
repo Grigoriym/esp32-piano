@@ -15,8 +15,9 @@
  *   byte 0: UI_WIRE_VERSION
  *   byte 1: the part (ui_wire_part_t), + UI_WIRE_MORE when another packet of the same picture follows
  *   the rest: the part's values, numbers big endian
- * A part goes when it changed, and all of the shown screen's once a second. Each stands alone: a lost one is
- * made up for within a second. Check, Debug, Beat and Spectrum values only go while their screen shows.
+ * A part goes when it changed, and all of them once a second, whichever page the piano shows. Each stands alone:
+ * a lost one is made up for within a second. The Spectrum's part comes from the bridge, not the toy: its values
+ * start on the PC (tools/scope.py).
  *
  * A new ui_state_t field goes here too; a changed layout needs a new UI_WIRE_VERSION. */
 #define UI_WIRE_PORT    21931
@@ -53,11 +54,16 @@ typedef struct {
 
 void ui_wire_tx_init(ui_wire_tx_t *t);
 
-/* Takes a new state: what differs from the last one waits to go; all: every part of the shown screen. */
+/* Takes a new state: what differs from the last one waits to go; all: every part.
+ * All but the Spectrum's, see ui_wire_scope. */
 void ui_wire_put(ui_wire_tx_t *t, const ui_state_t *s, bool all);
 
 /* The next waiting packet into out; its length, 0 when none is left. */
 size_t ui_wire_next(ui_wire_tx_t *t, uint8_t out[UI_WIRE_MAX]);
+
+/* The Spectrum's packet into out, returns its length: levels 0..63, bass first; frame changes with each new
+ * picture; live: false when none came in the last second. */
+size_t ui_wire_scope(uint8_t out[UI_WIRE_MAX], const uint8_t levels[UI_SCOPE_N], uint32_t frame, bool live);
 
 /* ---- Receiving ---- */
 typedef struct {

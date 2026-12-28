@@ -32,10 +32,11 @@
  * ("BEAT ...", "KEPT ...", tools/beats.py, 2026-12-20).
  *
  * What the toy's screen shows comes up the cable as frames of its own (0xF6, main/ui_wire.h) and goes on, a
- * packet each, as UDP to 127.0.0.1:UI_WIRE_PORT for the tablet; nobody listening is fine. Its knob ("KNOB +1")
+ * packet each, as UDP to 127.0.0.1:UI_WIRE_PORT for the tablet; nobody listening is fine. The Spectrum's packet is
+ * made here from scope.py's line, while the toy's come. Its knob ("KNOB +1")
  * comes on SCOPE_PORT like the other lines.
  *
- * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c tools/deck_player.c main/deck.c -lasound -lpthread -lusb-1.0
+ * Build: gcc -O2 -Wall -o build-host/piano_bridge tools/piano_bridge.c tools/deck_player.c main/deck.c main/ui_wire.c -lasound -lpthread -lusb-1.0
  * Usage: piano_bridge [host [serial port]]   (default chicco-piano.local, no cable)
  */
 #define _GNU_SOURCE /* ppoll */
@@ -342,6 +343,42 @@ static void screen_out(const uint8_t *pkt, int len)
     sendto(out, pkt, (size_t)len, 0, (struct sockaddr *)&to, sizeof(to));
 }
 
+/* The Spectrum for the tablet, straight from scope.py: its values needn't go down the cable and back. A picture
+ * goes when it differs, else once a second; live false: none came for a second. Only while the toy's own
+ * packets come, so silence still means the toy is gone. */
+static struct {
+    uint8_t levels[UI_SCOPE_N];
+    uint32_t frame;
+    double came, sent, toy; /* now_s() of scope.py's last line, our last packet, the toy's last one */
+} spectrum = {.came = -10, .sent = -10, .toy = -10};
+
+static void spectrum_out(double t)
+{
+    if (t - spectrum.toy > 2.0) return;
+    uint8_t pkt[UI_WIRE_MAX];
+    size_t n = ui_wire_scope(pkt, spectrum.levels, spectrum.frame, t - spectrum.came < 1.0);
+    screen_out(pkt, (int)n);
+    spectrum.sent = t;
+}
+
+/* "SCOPE " + a char a band ('0' + 0..63); other lines aren't for the tablet. */
+static void spectrum_line(const char *line, ssize_t n, double t)
+{
+    if (n != 6 + UI_SCOPE_N || memcmp(line, "SCOPE ", 6) != 0) return;
+    uint8_t levels[UI_SCOPE_N];
+    for (int i = 0; i < UI_SCOPE_N; i++) {
+        int v = line[6 + i] - '0';
+        if (v < 0 || v > 63) return;
+        levels[i] = (uint8_t)v;
+    }
+    bool same = t - spectrum.came < 1.0 && memcmp(levels, spectrum.levels, sizeof(levels)) == 0;
+    spectrum.came = t;
+    if (same) return; /* the once-a-second one is enough */
+    memcpy(spectrum.levels, levels, sizeof(levels));
+    spectrum.frame++;
+    spectrum_out(t);
+}
+
 /* Splits the cable's bytes into frames (0xF5 MIDI or 0xF6 screen, length, packet, sum) and log text. */
 typedef struct {
     uint8_t buf[UI_WIRE_MAX + 1]; /* packet + sum */
@@ -410,6 +447,7 @@ static int serial_feed(serial_parser_t *p, uint8_t c)
     p->heard = true;
     if (p->screen) {
         screen_out(p->buf, len);
+        spectrum.toy = now_s();
         return 0;
     }
     return len;
@@ -572,6 +610,7 @@ int main(int argc, char **argv)
         double t = now_s();
         if (t >= next_hello) {
             next_hello = t + 1.0;
+            if (t - spectrum.sent >= 0.9) spectrum_out(t);
             pthread_mutex_lock(&found_lock);
             if (found_any) {
                 toy = found_addr;
@@ -655,6 +694,7 @@ int main(int argc, char **argv)
         if (ready > 0 && scope >= 0 && (pfd[3].revents & POLLIN)) { /* a wave for the Scope screen */
             char line[400];
             ssize_t got = recv(scope, line, sizeof(line) - 1, 0);
+            if (got > 0) spectrum_line(line, got, now_s());
             if (got > 0 && ser >= 0 && listening) {
                 line[got++] = '\n';
                 if (write(ser, line, (size_t)got) != got) printf("cable: scope line lost\n");

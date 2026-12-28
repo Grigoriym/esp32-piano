@@ -15,7 +15,7 @@ SF2=${SF2:-/usr/share/sounds/sf2/FluidR3_GM.sf2}
 #   ESP32-S3 (CH343): /dev/serial/by-id/usb-1a86_USB_Single_Serial_<its number>-if00; board 1 5C83001918, board 2 5CBC068881, board 3 5CBC067413
 CABLE=${CABLE:-/dev/serial/by-id/usb-1a86_USB_Single_Serial_5CBC068881-if00}
 
-BRIDGE_SRC=(tools/piano_bridge.c tools/deck_player.c main/deck.c)
+BRIDGE_SRC=(tools/piano_bridge.c tools/deck_player.c main/deck.c main/ui_wire.c)
 if [ ! -x build-host/piano_bridge ] || [ -n "$(find "${BRIDGE_SRC[@]}" tools/deck_player.h main/deck.h main/ui_wire.h main/ui.h main/keymap.h main/mixer.h -newer build-host/piano_bridge)" ]; then
     mkdir -p build-host
     gcc -O2 -Wall -o build-host/piano_bridge "${BRIDGE_SRC[@]}" -lasound -lpthread -lusb-1.0 || exit 1

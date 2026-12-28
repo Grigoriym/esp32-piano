@@ -164,7 +164,7 @@ typedef struct {
     ui_debug_t dbg;
     ui_check_t check;
     ui_beat_t grid;
-    /* Spectrum screen, filled in only while it shows */
+    /* Spectrum screen, on the toy filled in only while it shows */
     uint8_t scope[UI_SCOPE_N]; /* each band's level 0..63, bass first */
     uint32_t scope_frame;      /* changes with each new picture */
     bool scope_live;           /* one came in the last second */

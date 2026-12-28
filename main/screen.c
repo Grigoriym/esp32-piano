@@ -35,10 +35,11 @@ static bool same(const ui_state_t *a, const ui_state_t *b)
            && a->layer_sound[2] == b->layer_sound[2] && a->layer_sound[3] == b->layer_sound[3]
            && a->deck[0] == b->deck[0] && a->deck[1] == b->deck[1]
            && memcmp(a->deck_note, b->deck_note, sizeof(a->deck_note)) == 0
-           && memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0
-           && memcmp(&a->check, &b->check, sizeof(a->check)) == 0
-           && memcmp(&a->grid, &b->grid, sizeof(a->grid)) == 0 && a->scope_frame == b->scope_frame
-           && a->scope_live == b->scope_live;
+           /* Always filled in, for the tablet: no redraw here for what this page doesn't show. */
+           && (a->screen != UI_SCREEN_DEBUG || memcmp(&a->dbg, &b->dbg, sizeof(a->dbg)) == 0)
+           && (a->screen != UI_SCREEN_CHECK || memcmp(&a->check, &b->check, sizeof(a->check)) == 0)
+           && (a->screen != UI_SCREEN_BEAT || memcmp(&a->grid, &b->grid, sizeof(a->grid)) == 0)
+           && a->scope_frame == b->scope_frame && a->scope_live == b->scope_live;
 }
 
 void screen_get(ui_state_t *s)

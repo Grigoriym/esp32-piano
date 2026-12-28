@@ -75,6 +75,15 @@ void tearDown(void)
 {
 }
 
+/* The bridge's part. */
+static void spectrum(void)
+{
+    uint8_t pkt[UI_WIRE_MAX];
+    size_t n = ui_wire_scope(pkt, s.scope, s.scope_frame, s.scope_live);
+    TEST_ASSERT_EQUAL_INT(UI_WIRE_BAD, ui_wire_read(&rx, pkt, n - 1));
+    TEST_ASSERT_NOT_EQUAL(UI_WIRE_BAD, ui_wire_read(&rx, pkt, n));
+}
+
 /* Sends what waits; returns how many packets, *draws: how many of them said "draw". */
 static int pass_on(int *draws)
 {
@@ -104,6 +113,7 @@ static void same_picture(void)
 static void test_every_screen_comes_out_the_same(void)
 {
     int draws;
+    spectrum();
     for (int i = 0; i < UI_SCREEN_COUNT; i++) {
         s.screen = (ui_screen_t)i;
         ui_wire_put(&tx, &s, false);
@@ -116,11 +126,11 @@ static void test_every_screen_comes_out_the_same(void)
 static void test_every_field_arrives(void)
 {
     int draws;
-    for (int i = 0; i < UI_SCREEN_COUNT; i++) {
-        s.screen = (ui_screen_t)i;
-        ui_wire_put(&tx, &s, false);
-        pass_on(&draws);
-    }
+    spectrum();
+    s.screen = UI_SCREEN_PLAY; /* whichever page shows */
+    ui_wire_put(&tx, &s, false);
+    pass_on(&draws);
+    TEST_ASSERT_EQUAL_INT(1, draws);
     const ui_state_t *r = &rx.s;
     TEST_ASSERT_EQUAL_MEMORY(&s.dbg, &r->dbg, sizeof(s.dbg));
     TEST_ASSERT_EQUAL_MEMORY(&s.check, &r->check, sizeof(s.check));
@@ -170,13 +180,12 @@ static void test_texts_that_go_away(void)
 static void test_only_what_changed_goes(void)
 {
     int draws;
+    spectrum();
     ui_wire_put(&tx, &s, false);
     pass_on(&draws);
     ui_wire_put(&tx, &s, false);
     TEST_ASSERT_EQUAL_INT(0, pass_on(&draws));
     s.keys ^= 2;
-    s.dbg.uptime_s++; /* not on this screen */
-    s.check.pot[0]++;
     ui_wire_put(&tx, &s, false);
     TEST_ASSERT_EQUAL_INT(1, pass_on(&draws));
     TEST_ASSERT_EQUAL_INT(1, draws);
@@ -196,6 +205,10 @@ static void test_a_late_listener_waits_for_a_whole_set(void)
     ui_wire_put(&tx, &s, false);
     TEST_ASSERT_EQUAL_INT(2, pass_on(&draws));
     TEST_ASSERT_EQUAL_INT(0, draws);
+    ui_wire_put(&tx, &s, true);
+    pass_on(&draws);
+    TEST_ASSERT_EQUAL_INT(0, draws); /* the Spectrum's is missing */
+    spectrum();
     ui_wire_put(&tx, &s, true);
     pass_on(&draws);
     TEST_ASSERT_EQUAL_INT(1, draws);

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The real bridge (build-host/piano_bridge, or the one named) against a fake toy on a pty: the toy's screen packets
 (0xF6 frames, main/ui_wire.h) between notes and log lines must come out as datagrams on 127.0.0.1:21931, whole and in
-order, every note must still play, and a "KNOB +1" on port 21930 must come down the cable. ~8 s, by hand, with the
-piano service and the tablet's sender stopped: test/bridge_screen.py [bridge]"""
+order, every note must still play, scope.py's lines must come out there too as the Spectrum's part, and a "KNOB +1" on port 21930 must come down the cable. ~8 s, by hand, with the
+piano service and the tablet's sender (piano-tablet) stopped: test/bridge_screen.py [bridge]"""
 import ctypes
 import os
 import pty
@@ -62,20 +62,27 @@ addr = (ctypes.c_ubyte * 2)()
 assert alsa.snd_seq_parse_address(synth, addr, b"Chicco Piano:0") == 0
 assert alsa.snd_seq_connect_from(synth, port, addr[0], addr[1]) == 0
 sent = []
+KEEP = b"\x02keep"  # the toy still sends
+os.write(master, frame(0xF6, KEEP))
+time.sleep(0.1)
 try:
     for seq in range(ROUNDS):
         # any bytes, the frames' own start bytes and line ends among them
-        pkt = bytes(random.choice((0xF5, 0xF6, 10, 9, random.randrange(256))) for _ in range(random.randint(2, 96)))
+        pkt = b"\x02" + bytes(random.choice((0xF5, 0xF6, 10, 9, random.randrange(256))) for _ in range(random.randint(1, 95)))
         sent.append(pkt)
         us = int((time.monotonic() - base) * 1e6) & 0xFFFFFFFF
         note = struct.pack(">HIH", seq, us, 0) + bytes((0x90, 60, 100))
         os.write(master, frame(0xF6, pkt) + b"KEY   a log li" + frame(0xF5, note) + b"ne\r\n")
+        if seq % 10 == 0:
+            listen.sendto(b"SCOPE " + bytes([48 + seq // 10]) * 32, ("127.0.0.1", 21930))
         time.sleep(0.005)
     bad = bytearray(frame(0xF6, b"\x01\x00broken"))
     bad[-1] ^= 1
     os.write(master, bytes(bad) + b"\r\n")
     end = time.monotonic() + 6
-    while b"HELLO" not in down and time.monotonic() < end:
+    quiet = time.monotonic() + 2.5  # longer than the spectrum stays live
+    while time.monotonic() < quiet or (b"HELLO" not in down and time.monotonic() < end):
+        os.write(master, frame(0xF6, KEEP))
         time.sleep(0.1)
     for line in (b"KNOB +1", b"KNOB press"):
         listen.sendto(line, ("127.0.0.1", 21930))
@@ -84,9 +91,14 @@ finally:
     bridge.terminate()
     dump.terminate()
 played = sum("Note on" in line and "note 60" in line for line in notes)
+parts = [p for p in screens if p[:2] == b"\x01\x0c"]  # version 1, part 12: live, frame (4 bytes), 32 levels
+same = [p for p in screens if p[0] == 2 and p != KEEP] == sent
+spectrum = {p[7:] for p in parts if p[2] == 1} == {bytes([i]) * 32 for i in range(ROUNDS // 10)}
+dead = bool(parts) and parts[-1][2] == 0
+print(f"spectrum: {'every picture' if spectrum else 'NOT every picture'}, then {'not live' if dead else 'still LIVE'}")
 knob = b"KNOB +1\nKNOB press\n" in down
-print(f"{len(screens)} of {ROUNDS} screen packets, {'the same' if screens == sent else 'NOT the same'}; "
+print(f"{ROUNDS} screen packets {'came the same' if same else 'did NOT come the same'}; "
       f"{played} of {ROUNDS} notes; the knob's lines {'came' if knob else 'did NOT come'}")
-ok = screens == sent and played == ROUNDS and knob
+ok = same and spectrum and dead and played == ROUNDS and knob
 print("OK" if ok else "FAILED")
 sys.exit(not ok)
