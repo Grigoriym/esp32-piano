@@ -416,7 +416,7 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
 - **Tried and dropped:** a row's write and read as one I2C transaction (`i2c_master_execute_defined_operations`, with
   IODIRB and IPOLA written along for settling time). Every key read as pressed, cause not found, and it saved only 0.3 ms.
 
-## The screen's values on the cable, for the tablet (2026-12-28, branch `screen-link`, not flashed yet)
+## The screen's values on the cable, for the tablet (2026-12-28, branch `screen-link`, flashed the same day)
 
 - The tablet (`../galaxy-tab-p1000`) shows the piano's own screen: toy -> USB -> `piano_bridge` -> its sender, which compiles
   `ui.c` and draws the same picture. The Waveshare stays as it is.
@@ -429,3 +429,5 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
 - Back: `KNOB +1`, `KNOB -1`, `KNOB press` to the bridge's port 21930 act like the Screen knob (a press on Layers mutes).
 - Checked on the PC: `test_ui_wire.c` (every screen drawn from the packets is the same picture), `test/bridge_screen.py` (the
   real bridge, a fake toy: packets, notes and knob lines all come through).
+- On the toy, idle: 118 bytes/s on Status, 650 on Spectrum (~12 pictures/s: as often as `tools/scope.py` sent then); a scan pass
+  every ~4-6 ms as before, core 1 at 17-33%, `KNOB` lines turn the pages. Notes under real playing: not measured.
