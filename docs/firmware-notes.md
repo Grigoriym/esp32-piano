@@ -432,7 +432,7 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
 - On the toy, idle: 118 bytes/s on Status, 650 on Spectrum (~12 pictures/s: as often as `tools/scope.py` sent then); a scan pass
   every ~4-6 ms as before, core 1 at 17-33%, `KNOB` lines turn the pages. Notes under real playing: not measured.
 
-## All the screen's values, always (2026-12-28, branch `screen-link-all`, not flashed yet)
+## All the screen's values, always (2026-12-28, branch `screen-link-all`, flashed the same day)
 
 - The tablet gets a layout of its own with everything at once, so every part goes whichever page the piano shows: keys, layers,
   texts and the beat grid (with its step) on change, up to 30 a second; knobs and sliders at most 10; debug 1; all of them again
@@ -441,3 +441,5 @@ Song B is heard by everyone for now ("make it simple for now, to test the MVP").
   packets come, and `scope_live` false once a second when `scope.py` is quiet.
 - `beat_state` now runs every pass. `screen.c`'s `same()` compares debug, check and grid only on their own pages, or the
   Waveshare would redraw at every step of a beat it doesn't show.
+- On the toy, idle: 340 bytes/s on the cable, core 1 at 16%, the scan pass 4.05 ms on average (3.93 before: `beat_state`), longest gap
+  5 ms. Under real playing: not measured.
