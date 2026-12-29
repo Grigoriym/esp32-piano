@@ -1006,6 +1006,35 @@ const PIECES = [
       ['Bass', 'Chick 5 on, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
     ],
   },
+  {
+    name: '#22 Song #16',
+    compact: true,
+    button: 'DISCO',
+    beat: 'MONDAY',
+    metronome: true,
+    beat_level: 127,
+    about: 'Your own loop (2026-12-29) on DISCO, the MONDAY beat at 130 bpm with the metronome: one layer so far, a bass in held octaves, A G C F E, an octave down with Echo. Saved from what the toy played (songs/2026-12-29-song-16.mid). "As the toy plays it" has the knobs, Drive, Phaser and Echo.',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'G', 'C', 'F'],
+    layers: [
+      {
+        name: 'Bass',
+        color: 'bass',
+        hand: 'two keys an octave apart, keys 1 to 14',
+        octave: -1,
+        program: 81,
+        chicks: ['Echo'],
+        fx: { keys: 127, filter: 86, reverb: 58, pluck: 0, release: 32, tremolo: 0, glide: 20, drive: 38, phaser: 33 },
+        tip: 'TEMPO- once (an octave down), chick 1 (Echo) on. Filter about two thirds, Reverb a bit under the middle, Release and Phaser about a quarter, Glide low, Drive about a third, Pluck and Tremolo at 0. Two keys together, held until the next pair. Bar 1: 1 + 8. Bar 2: 7 + 14. Bar 3: 3 + 10. Bar 4: 6 + 13, then 5 + 12 from beat 3.',
+        notes: '0:1/15 0:8/17 16:7/15 16:14/16 32:3/16 32:10/17 48:13+6/9 56:12/8 57:5/7',
+      },
+    ],
+    plan: [
+      ['Start', 'DISCO, SELECT for the MONDAY beat, FROG for the metronome, TEMPO- once for the octave down.'],
+      ['Bass', 'Chick 1 on, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until
@@ -1321,6 +1350,20 @@ function loopPeriod(events, total) {
   }
   return total;
 }
+/* Keys pressed together but let go (or caught) a step apart are one block, or one would hide the other. */
+function joinTogether(events) {
+  const out = [];
+  for (const e of [...events].sort((a, b) => a.step - b.step)) {
+    const o = out[out.length - 1];
+    const shared = o ? Math.min(o.step + o.len, e.step + e.len) - e.step : 0;
+    if (o && o.keys && e.keys && e.step - o.step <= 1 && shared > Math.min(o.len, e.len) / 2) {
+      o.len = Math.max(o.step + o.len, e.step + e.len) - o.step;
+      o.keys = [...new Set([...o.keys, ...e.keys])].sort((a, b) => b - a);
+    } else out.push({ ...e });
+  }
+  return out;
+}
+
 function compactView(piece, slow, mode) {
   const box = el('div', 'compact');
   const total = piece.bars * 16;
@@ -1390,7 +1433,7 @@ function compactView(piece, slow, mode) {
       c.style.gridColumn = `${i + 1}`; c.style.gridRow = '1';
       lane.append(c); cells.push(c);
     }
-    for (const e of events.filter(e => e.step < period)) {
+    for (const e of joinTogether(events.filter(e => e.step < period))) {
       const n = el('div', 'note' + (e.keys && e.keys.length > 1 ? ' chord' : ''), e.pad ? '●' : e.keys.join('\n'));
       n.style.gridColumn = `${e.step + 1} / span ${Math.min(e.len, period - e.step)}`;
       n.style.background = cssVar(layer.color);
