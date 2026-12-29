@@ -977,6 +977,35 @@ const PIECES = [
       ['High tune', 'Chick 1 on, knobs as in its layer. RECORD, play the tune, RECORD.'],
     ],
   },
+  {
+    name: '#21 Song #15',
+    compact: true,
+    button: 'SLOW ROCK',
+    beat: 'TECHNO',
+    metronome: true,
+    beat_level: 127,
+    about: 'Your own loop (2026-12-29) on SLOW ROCK, the techno beat at 130 bpm with the metronome: one layer so far, a long bass note a bar, A G D E, an octave down with Pump. Saved from what the toy played (songs/2026-12-29-song-15.mid). "As the toy plays it" has the knobs and Drive; not the Pump.',
+    bpm: 130,
+    bars: 4,
+    chords: ['Am', 'G', 'Dm', 'Em'],
+    layers: [
+      {
+        name: 'Bass',
+        color: 'bass',
+        hand: 'one hand, keys 4 to 8',
+        octave: -1,
+        program: 81,
+        chicks: ['Pump'],
+        fx: { keys: 127, filter: 127, reverb: 127, pluck: 0, release: 127, tremolo: 0, glide: 127, drive: 56, phaser: 0 },
+        tip: 'TEMPO- once (an octave down), chick 5 (Pump) on. Filter, Reverb, Release and Glide all the way right, Drive a bit under half. Each key held until the next, so Glide slides between them. Bar 1: key 8. Bar 2: key 7. Bar 3: key 4, just after beat 1. Bar 4: key 5, just after beat 1.',
+        notes: '0:8/17 16:7/19 34:4/17 50:5/14',
+      },
+    ],
+    plan: [
+      ['Start', 'SLOW ROCK, SELECT for the techno beat, FROG for the metronome, TEMPO- once for the octave down.'],
+      ['Bass', 'Chick 5 on, knobs as in its layer. RECORD, play the four bars from a red click, RECORD.'],
+    ],
+  },
 ];
 
 /* Drum pads a layer can use: name -> General MIDI drum note, and where it is. The chicks were these until

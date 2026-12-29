@@ -32,3 +32,4 @@ Moved out of CLAUDE.md on 2026-12-17 (read on demand). How `docs/riffs.html` wor
   (2026-11-09, up to max reverb): not the cause of anything heard so far.
 - #19 Song #13 (2026-12-20, three layers read off `songs/2026-12-20-song-13.mid`: held octaves in the bass, one-key Chord + Wide chords Am F C G, a slow tune with Echo; DISCO/MONDAY, in the mood of Smalltown Boy, from Claude's suggestion).
 - #20 Song #14 (2026-12-20, one layer read off `songs/2026-12-20-song-14.mid`: a held-note bass 1 7 4 5 3 6 5 with Echo + Pump, Drive 55; DISCO/MONDAY; then a second layer, an Arp pulse on 17 + 19 with the Phaser full, from `songs/2026-12-20-song-14-2-layers.mid`; then a third, a high tune on 22-26 with Echo, from `songs/2026-12-20-song-14-3-layers.mid`).
+- #21 Song #15 (2026-12-29, one layer read off `songs/2026-12-29-song-15.mid`: a held bass note a bar, 8 7 4 5 an octave down, with Pump and full Glide; SLOW ROCK/TECHNO).
