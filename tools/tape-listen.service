@@ -1,0 +1,18 @@
+# systemd user service: the cassette deck's sound and its levels page.
+# Starts and stops with chicco-piano.service; tools/tape.sh starts or stops it alone.
+# Waits for the deck's ESP32 when it's unplugged.
+# By hand: systemctl --user enable "$PWD/tools/tape-listen.service" (only hooks it to the piano)
+# Log:     journalctl --user -u tape-listen -f
+[Unit]
+Description=Cassette deck sound to the PC speakers
+PartOf=chicco-piano.service
+After=pipewire.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/proj/grappim/esp32-piano/tools/tape.sh run
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=chicco-piano.service
