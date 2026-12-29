@@ -268,7 +268,7 @@ the top. The sound path is done and heard (above), no tape has been heard throug
   `docs/tape-levels.html`). "Bright sound" (2-8 kHz) is the one for the head: about -47 dB with PLAY resting, -32 dB held down, -49.5 dB = only hiss.
   It waits for the ESP32 when unplugged. Start and stop: `tools/tape.sh`, `tools/tape.sh stop`.
 - **Starts and stops with the piano service since 2026-12-29** (the user's ask): `tools/tape-listen.service`, hooked to `chicco-piano.service`,
-  replaces the transient unit. `tools/tape.sh` still does the tape alone. The PeakTech is still turned on by hand.
+  replaces the transient unit. `tools/tape.sh` still does the tape alone. No PeakTech any more: the ESP32 powers it all (the user).
 - PLAY's pin can't take a heat-shrink tube (the spring wire is in the way, the user). Idea now: a 0.3-0.4 mm piece superglued under the tooth. Not tried.
 - Several cassettes sound the same (the user, 2026-12-24), so it's the deck; the levels page follows a finger on PLAY. The user's idea: a printed adapter at the head's two screws
   (`2026-12-24-head-screws.jpg`). Against it: 0.5 mm forward would make the new screw holes overlap the old, and a plate under the ears lifts the head off its track;

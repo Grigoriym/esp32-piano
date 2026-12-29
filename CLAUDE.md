@@ -186,7 +186,7 @@ beat and a loop: "ok", log clean, and is happy with the tablet. Story: the last 
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. It starts and stops with the piano service (`tape-listen.service`, 2026-12-29); alone: `tools/tape.sh`, `tools/tape.sh stop` (before flashing `tape-in/`). A bit dull: PLAY rests early,
 the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
-output first), then USB only; read the levels page again (USB only today: loudness -36 dB, a whine). Until then the PeakTech feeds the preamp booster (4.7 V, 0.3 A).
+output first); read the levels page again (2026-12-24 on USB only: loudness -36 dB, a whine). **No PeakTech any more: the ESP32 powers it all** (the user, 2026-12-29).
 Seen in the log, not fixed: loud music hits the ADC's end now and then (27 of 918 loud seconds; a voltage divider at `D34` would help).
 The user is still watching the belt path. Story: the end of `docs/boombox-and-tape.md`.
 **Not yet judged by the user:** VOLUME and TONE since they're read on core 1 (not moved in the test), a deck with a Wide
