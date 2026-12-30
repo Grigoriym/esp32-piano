@@ -153,6 +153,11 @@ line for each. A new trap: the story here, the rule there.
   CPU load, 174 xruns 5 min after boot (2026-10-24, found by the system
   session). Now 256 (`pw-top` shows the sink at 256 while it runs). Don't go
   back below 256; if latency matters, try 128 and check `pw-top`'s ERR column.
+  **256 crackles too under heavy CPU load** (2026-12-30, the system session: output ERR 2150 -> 2572 in ~10 min with the piano on; a
+  Unity build at load ~34 without the piano: quantum 512, no new errors in ~25 s; the build with the piano on wasn't tested). Likely why: the piano's audio
+  threads had no realtime priority (`ps -eLo pid,cls,rtprio,comm | grep -E 'data-loop|fluid'` showed `TS`, PipeWire's own `RR 20`; `ulimit -r` 0).
+  Being tried: the user joined the `pipewire` group (rtprio 95 by `/etc/security/limits.d/25-pw-rlimits.conf`), in force after a
+  reboot. Then check: the same `ps` with the piano on shows `RR`/`FF`. If it still crackles: period size 512 (~5 ms more on the keys, the user judges).
 
 - **"No failures" from a test run that never started** (2026-12-22, the decks): `tools/test.sh | grep FAIL` in a shell
   without `$IDF_PATH` printed nothing, read as a pass; the next run's exit code showed no test had run. Same cause as

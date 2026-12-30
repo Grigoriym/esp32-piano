@@ -170,7 +170,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - **MIDI to FluidSynth:** render before building on it, also when only the way of sending changes, with the user's own
   notes and the beat out. CC74 does nothing, CC91 is inaudible; an NRPN goes out whole every time (99, 98, 38, 6).
 - **A bad SoundFont falls back to FluidR3 silently** (e.g. an odd-length INFO string): see the journal.
-- **FluidSynth's period size sets the whole desktop's quantum:** not below 256.
+- **FluidSynth's period size sets the whole desktop's quantum:** not below 256. **All PC sound crackles under CPU load with the piano on:**
+  do its audio threads have realtime priority? (2026-12-30, fix not checked yet: `docs/traps.md`)
 - **HELLO waits until the synth is connected**, or the toy's settings are lost; journal: `synth connected: saying HELLO`.
 - **WiFi, if it comes back:** ufw drops UDP that isn't a reply, answer from port 21928; bursts lost their tail.
 - **Tape: silence isn't a fix.** "The whine is gone" was the preamp without power: ask for its soft hiss first. A boost board that
@@ -188,7 +189,7 @@ beat and a loop: "ok", log clean, and is happy with the tablet. Story: the last 
 answers, dropped out 6 times for a moment, then quiet; "fixed" (the user), cause not known. If the four die together again: its wires first (`grep ads1115` in the toy log).
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. It starts and stops with the piano service (`tape-listen.service`, 2026-12-29); alone: `tools/tape.sh`, `tools/tape.sh stop` (before flashing `tape-in/`). A bit dull: PLAY rests early,
-the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
+the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **The isolated B0515S-1W is here (5 pcs, 2026-12-30), not wired:** it replaces the preamp booster (measure its
 output first); read the levels page again (2026-12-24 on USB only: loudness -36 dB, a whine). **No PeakTech any more: the ESP32 powers it all** (the user, 2026-12-29).
 Seen in the log, not fixed: loud music hits the ADC's end now and then (27 of 918 loud seconds; a voltage divider at `D34` would help).
 The user is still watching the belt path. Story: the end of `docs/boombox-and-tape.md`.
@@ -196,6 +197,8 @@ The user is still watching the belt path. Story: the end of `docs/boombox-and-ta
 layer, Song #13's hopping bass (keys alternating 1 8 1 8), Rumble, Beat tempo on RADIO, putting a
 beat on a button, key 31, the undo fix (BLUE BIRD), the five new beats by ear, Song #12's Pad and Hook, a layer longer than
 the loop growing it, `docs/live.html`.
+**The project's future (2026-12-30, the user is thinking):** not sure about the tape (sounds bad, no clear use with the piano): don't push its wiring.
+Offered: saved songs back on the toy or a deck (first), the tape as a sampler (later).
 **Offered, not answered:** Pump following the kick's real hits, a strength for Pump, Pump in the riffs clips; a lesson page
 that builds a beat step by step with sound (steps as boxes in a row); later effects Crush, Echo amount.
 **Decks MVP (2026-12-22, the user's idea: make song B while the desk plays song A; everyone hears both for now):** built,
