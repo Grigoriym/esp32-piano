@@ -181,10 +181,11 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 ## Now
 Keep one current state here; when a new one is written, the old one moves to `docs/HISTORY.md`.
 
-**State 2026-12-28 (next session starts here).** The toy (the ESP32-S3, Hardware below) runs `ca398a8` = `master`'s code: as on
+**State 2026-12-28 (next session starts here).** The toy (the ESP32-S3, Hardware below) ran `ca398a8`: as on
 2026-12-24, and it sends all the screen's values to the tablet, which shows them in a layout of its own. The user played on it with a
 beat and a loop: "ok", log clean, and is happy with the tablet. Story: the last two sections of `docs/firmware-notes.md`; the state before: `docs/HISTORY.md`.
-**Not flashed yet (2026-12-30):** `USE_SCREEN 0`. The same day ADS1115 #2 (`0x49`: Beat, Keys, Filter, Reverb) stopped answering, likely a wire at it.
+**2026-12-30: flashed `75e2083`** (`USE_SCREEN 0`, else the same). ADS1115 #2 (`0x49`: Beat, Keys, Filter, Reverb) had stopped answering; after the flash it
+answers, but dropped out once for a moment: likely a loose wire at it, not found yet (`grep ads1115` in the toy log).
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. It starts and stops with the piano service (`tape-listen.service`, 2026-12-29); alone: `tools/tape.sh`, `tools/tape.sh stop` (before flashing `tape-in/`). A bit dull: PLAY rests early,
 the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
