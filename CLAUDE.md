@@ -116,7 +116,8 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - `mixer.c`: the 10 plate knobs. **A loop layer keeps the levels it was recorded with** ("we shouldn't touch the
   recordings"); Drive/Keys/Filter/Reverb/Phaser moves in a take are recorded. Filter and Reverb are SF2 NRPNs, Drive CC 116
   Phaser CC 115 and Wide CC 113 per part (`tools/chicco_synth.c`), TONE CC 117 on channel 16.
-- `ui.c` (pure) draws, `screen.c` runs it on core 1. **A new `ui_state_t` field also goes in `screen.c`'s `same()`.**
+- **The toy has no screen of its own since 2026-12-30** (`USE_SCREEN 0` in `main.c`; the tablet shows it all, the drawing code stays):
+  `ui.c` (pure) draws, `screen.c` runs it on core 1 and holds the state for the tablet either way. **A new `ui_state_t` field also goes in `screen.c`'s `same()`.**
   Screens: Status, Play, Layers, Beat, Debug, Spectrum, Check.
 - `ui_wire.c` (pure) + `ui_link.c`: the screen's values down the cable for the tablet (`../galaxy-tab-p1000`), all of them on
   every page. **A new `ui_state_t` field goes there too**; a changed byte layout raises `UI_WIRE_VERSION`. The tablet's service
@@ -150,7 +151,7 @@ Logic is in pure files (no ESP-IDF includes, host-tested); `main.c` scans, logs 
 - Beats: commit `docs/beats.json` when it changed; after changing `beats.html` run `test/beats_page/run.sh`.
 
 ## Traps (stories in `docs/traps.md`)
-**Look at the toy's Check screen first when "something is off".**
+**Look at the Check values first (on the tablet, the toy has no screen) when "something is off".**
 - **No sound, but the matrix reacts:** the audio sink (`pw-top -b -n 2`, `pw-link -l`), then `aseqdump -p "Chicco Piano"`.
 - **No sound and an empty toy log after swapping the ESP32:** `CABLE` in `tools/pc_synth.sh` names one board's USB serial number
   (all CP2102 DevKits share `0001`: a second one plugged in, e.g. the tape's, clashes).
@@ -183,6 +184,7 @@ Keep one current state here; when a new one is written, the old one moves to `do
 **State 2026-12-28 (next session starts here).** The toy (the ESP32-S3, Hardware below) runs `ca398a8` = `master`'s code: as on
 2026-12-24, and it sends all the screen's values to the tablet, which shows them in a layout of its own. The user played on it with a
 beat and a loop: "ok", log clean, and is happy with the tablet. Story: the last two sections of `docs/firmware-notes.md`; the state before: `docs/HISTORY.md`.
+**Not flashed yet (2026-12-30):** `USE_SCREEN 0`. The same day ADS1115 #2 (`0x49`: Beat, Keys, Filter, Reverb) stopped answering, likely a wire at it.
 **The cassette deck: done for now (the user, 2026-12-24).** head -> preamp -> `D34` of its own DevKit (`tape-in/`) -> USB -> the PC's speakers;
 wiring: `docs/tape-wiring.html`. It starts and stops with the piano service (`tape-listen.service`, 2026-12-29); alone: `tools/tape.sh`, `tools/tape.sh stop` (before flashing `tape-in/`). A bit dull: PLAY rests early,
 the user keeps it so. No tape: hum -47 dB, loudness -48 dB. **Continue when the isolated B0515S-1W arrives:** it replaces the preamp booster (measure its
@@ -223,7 +225,7 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
 - **Spare boards:** S3 board 1 (`14:c1:9f:ce:ca:5c`, fine), S3 board 3 (`44:b1:76:c4:a6:70`, its knobs stopped at 121-125), the ELEGOO DevKit
   (`70:4b:ca:4d:f0:1c`, on the toy 2026-12-23 to 24; since 12-25 the tape recorder's, `tape/` firmware). To swap: `set-target`, the wiring page's tab, `CABLE`. **Compare boards wired, with the
   service running for some minutes**: bare they all give 3.3 V. The three tests: `docs/HISTORY.md`.
-- MCP23017 inside the piano, 4 wires out. Screen: Waveshare 2" ST7789VW, landscape, in the printed holder on the piano.
+- MCP23017 inside the piano, 4 wires out. The Waveshare 2" screen is off (the user, 2026-12-30): its pins (`docs/wiring.html`) are free.
 - Hercules DJ Control MP3 e2 = the mixing desk, read by the bridge with libusb (`06f8:b105`), map in `main/desk.h`; since 2026-12-22
   its faders, EQ and crossfader mix the decks (before, the loop layers). Its
   buttons have symbols, not words (▶‖). Its LEDs are dark; CUE, SYNC, right pad 2 not tried.
@@ -231,9 +233,6 @@ decks need different jobs (A drums + bass, B a part from key 10 up, no beat).
   needs a belt.
 
 ## Open
-- **Revisit: the screen flickers very little** (the user, 2026-12-24; seen on S3 boards 1 and 3, maybe older than them). Not on board 3 with a phone
-  adapter, so likely the 3V3 dips (the backlight hangs on it). Ask first: does the whole screen dim, or do parts blink (= the redraw, firmware)?
-  Then try ~220 uF across the screen's `VCC`/`GND`; for good: a low-dropout 3.3 V regulator for the screen alone. Neither tried.
 - The S3 that was on the toy until 2026-12-23 (`cc:68:c7:97:ee:4c`) isn't erased: it may hold the WiFi password, erase it before it goes back.
 - FluidSynth's file player runs ~0.13 s ahead after the first event: riffs clips may be off the playhead, not checked.
 - Song #13's clip was rendered before Wide could be recorded: `render_riffs.py "#19"` would now add it (not done, not asked).

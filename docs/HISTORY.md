@@ -696,3 +696,9 @@ not yet judged by ear.
   loose ("we can always edit"): `archive/enclosure/README.md` and `archive/enclosure/enclosure.scad`
   (MCP23017 at the toy, 4 wires to the box, the free ESP32 mini, amp left out).
 
+## The toy's own screen taken off (2026-12-30)
+The user removed the Waveshare 2" screen: the tablet shows everything. `USE_SCREEN 0` in `main/main.c`; the drawing code stays.
+Closed with it, not solved:
+- **Revisit: the screen flickers very little** (the user, 2026-12-24; seen on S3 boards 1 and 3, maybe older than them). Not on board 3 with a phone
+  adapter, so likely the 3V3 dips (the backlight hangs on it). Ask first: does the whole screen dim, or do parts blink (= the redraw, firmware)?
+  Then try ~220 uF across the screen's `VCC`/`GND`; for good: a low-dropout 3.3 V regulator for the screen alone. Neither tried.

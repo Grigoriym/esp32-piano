@@ -103,6 +103,7 @@
 #define ADS_FULL   25936 /* counts at a pot's top: 3242 mV on the 3V3 rail (measured 2026-11-09) */
 
 #define USE_WIFI        0     /* 0: MIDI over the USB cable only, radio off (the chip ran warm, 2026-12-14) */
+#define USE_SCREEN      0     /* 0: no TFT on the toy, the tablet shows it all (the user, 2026-12-30) */
 #define WIFI_TIMEOUT_MS 10000 /* boot waits this long, then scans anyway */
 #define SETTLE_US       50    /* pull-up (100k) against the toy's wiring */
 #define SCAN_PERIOD_MS  1     /* the pause after a pass; the I2C waits leave core 0 its idle time too */
@@ -1462,7 +1463,7 @@ void app_main(void)
     if (strip_err != ESP_OK) printf("LED strip: %s\n", esp_err_to_name(strip_err));
     esp_err_t dots_err = dots_init();
     if (dots_err != ESP_OK) printf("dot matrix: %s\n", esp_err_to_name(dots_err));
-    screen_init();
+    if (USE_SCREEN) screen_init(); /* the state is kept without it, for ui_link.c */
     if (USE_WIFI) wifi_connect(WIFI_TIMEOUT_MS);
     midi_link_init("chicco-piano", USE_WIFI);
     ui_link_init();
